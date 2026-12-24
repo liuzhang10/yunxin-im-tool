@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>邮箱管理系统</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#ffffff; --line:#e5e9f0; --text:#1f2733; --sub:#6b7686;
+    --brand:#2f6fed; --brand-soft:#eaf1fe;
+    --ok:#1a9d55; --ok-soft:#e6f6ed; --warn:#d97706; --warn-soft:#fdf3e3;
+    --bad:#d13c3c; --bad-soft:#fdecec; --gray:#8a93a2; --gray-soft:#eef1f5;
+    --radius:12px; --shadow:0 1px 3px rgba(23,37,63,.06),0 4px 16px rgba(23,37,63,.05);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;}
+  button{font:inherit; cursor:pointer;}
+  input,select,textarea{font:inherit; color:var(--text);}
+  .hidden{display:none !important;}
+
+  .wrap{max-width:1180px; margin:0 auto; padding:20px 16px 60px;}
+  header.top{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;}
+  .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#2f6fed,#7aa5ff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex:none;}
+  header.top h1{font-size:20px;font-weight:700;}
+  header.top .sub{color:var(--sub);font-size:12px;}
+  .spacer{flex:1;}
+  .btn{border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:8px; padding:7px 14px; transition:.15s;}
+  .btn:hover{border-color:var(--brand); color:var(--brand);}
+  .btn.primary{background:var(--brand); border-color:var(--brand); color:#fff;}
+  .btn.primary:hover{background:#245cd1; color:#fff;}
+  .btn.danger{color:var(--bad); border-color:#f3c6c6;}
+  .btn.danger:hover{background:var(--bad-soft);}
+  .btn.small{padding:4px 10px; font-size:12px; border-radius:6px;}
+  .btn:disabled{opacity:.55; cursor:not-allowed;}
+
+  nav.tabs{display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;}
+  nav.tabs button{border:none; background:transparent; padding:8px 16px; border-radius:8px; color:var(--sub); font-weight:500; display:flex; align-items:center; gap:6px;}
+  nav.tabs button:hover{background:var(--gray-soft); color:var(--text);}
+  nav.tabs button.active{background:var(--card); color:var(--brand); font-weight:600; box-shadow:var(--shadow);}
+  nav.tabs .badge{background:var(--bad); color:#fff; font-size:11px; line-height:16px; min-width:16px; padding:0 5px; border-radius:8px; text-align:center;}
+
+  .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:16px;}
+  .card h3{font-size:15px; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
+  .card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);flex:none;}
+  .section{display:none;}
+  .section.active{display:block;}
+
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px;}
+  .kpi{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 18px;}
+  .kpi .label{color:var(--sub); font-size:12px; margin-bottom:6px;}
+  .kpi .value{font-size:26px; font-weight:700; letter-spacing:-.5px;}
+  .kpi .hint{font-size:12px; color:var(--sub); margin-top:4px;}
+  .kpi.accent-red .value{color:var(--bad);}
+  .kpi.accent-blue .value{color:var(--brand);}
+  .kpi.accent-green .value{color:var(--ok);}
+  .kpi.accent-orange .value{color:var(--warn);}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .grid3{display:grid; grid-template-columns:1.2fr 1fr; gap:16px;}
+
+  .bar-row{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .bar-row .bl{width:120px; flex:none; color:var(--sub); font-size:12px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .bar-row .bt{flex:1; background:var(--gray-soft); border-radius:6px; height:20px; overflow:hidden;}
+  .bar-row .bf{height:100%; border-radius:6px; background:linear-gradient(90deg,#4d84f7,#7aa5ff); min-width:2px; transition:width .5s;}
+  .bar-row .bv{width:44px; flex:none; font-size:12px; font-weight:600;}
+
+  .month-chart{display:flex; align-items:flex-end; gap:8px; height:160px; padding-top:10px;}
+  .month-col{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;}
+  .month-col .mbar{width:70%; max-width:44px; background:linear-gradient(180deg,#7aa5ff,#2f6fed); border-radius:6px 6px 2px 2px; min-height:3px; transition:height .5s;}
+  .month-col .mnum{font-size:11px; color:var(--sub);}
+  .month-col .mlab{font-size:11px; color:var(--sub); white-space:nowrap;}
+
+  .filters{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px;}
+  .filters input[type=text], .filters select{border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:var(--card); min-width:0;}
+  .filters input[type=text]{flex:1; min-width:180px;}
+  .filters input:focus,.filters select:focus{outline:none; border-color:var(--brand);}
+  .fcount{color:var(--sub); font-size:12px;}
+
+  .table-scroll{overflow-x:auto; border:1px solid var(--line); border-radius:10px;}
+  table{width:100%; border-collapse:collapse; min-width:760px;}
+  th{background:#f8fafc; color:var(--sub); font-size:12px; font-weight:600; text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); white-space:nowrap;}
+  td{padding:9px 12px; border-bottom:1px solid #f0f3f7; vertical-align:top; font-size:13px;}
+  tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#fafcff;}
+  td.ellipsis{max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;}
+  td.ellipsis:hover{color:var(--brand);}
+  td.clamp2{max-width:340px; cursor:pointer; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; word-break:break-all; line-height:1.5;}
+  td.clamp2:hover{color:var(--brand);}
+
+  .pill{display:inline-block; font-size:12px; line-height:20px; padding:0 10px; border-radius:10px; white-space:nowrap;}
+  .pill.done{background:var(--ok-soft); color:var(--ok);}
+  .pill.pending{background:var(--bad-soft); color:var(--bad); font-weight:600;}
+  .pill.waiting{background:var(--warn-soft); color:var(--warn); font-weight:600;}
+  .pill.blank{background:var(--gray-soft); color:var(--gray);}
+  .pill.type{background:var(--brand-soft); color:var(--brand);}
+
+  .todo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px;}
+  .todo-card{border:1px solid var(--line); border-radius:10px; padding:14px; background:#fffefb; display:flex; flex-direction:column; gap:8px;}
+  .todo-card.red{background:var(--bad-soft); border-color:#f3c6c6;}
+  .todo-card .tc-top{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .todo-card .tc-title{font-weight:600; font-size:13px;}
+  .todo-card .tc-detail{font-size:12px; color:var(--sub); max-height:88px; overflow:hidden; white-space:pre-wrap; word-break:break-all;}
+  .todo-card .tc-actions{display:flex; gap:8px; margin-top:2px;}
+
+  .empty{color:var(--sub); text-align:center; padding:36px 12px; font-size:13px;}
+  .state-banner{display:none; padding:12px 16px; border-radius:10px; margin-bottom:14px; font-size:13px;}
+  .state-banner.err{display:block; background:var(--bad-soft); color:var(--bad);}
+  .state-banner.loading{display:block; background:var(--brand-soft); color:var(--brand);}
+
+  .modal-mask{display:none; position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:50; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto;}
+  .modal-mask.show{display:flex;}
+  .modal{background:var(--card); border-radius:14px; width:720px; max-width:100%; padding:22px; box-shadow:0 12px 40px rgba(15,23,42,.2);}
+  .modal h3{font-size:16px; margin-bottom:16px;}
+  .fgrid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .fitem{display:flex; flex-direction:column; gap:5px;}
+  .fitem.full{grid-column:1 / -1;}
+  .fitem label{font-size:12px; color:var(--sub);}
+  .fitem input, .fitem select, .fitem textarea{border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; width:100%;}
+  .fitem textarea{min-height:110px; resize:vertical; font-family:inherit;}
+  .fitem input:focus, .fitem select:focus, .fitem textarea:focus{outline:none; border-color:var(--brand);}
+  .modal-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:18px;}
+  .modal-actions .left{margin-right:auto;}
+
+  .footer-note{color:var(--sub); font-size:12px; text-align:center; margin-top:20px;}
+  .toast{position:fixed; bottom:26px; left:50%; transform:translateX(-50%); background:#1f2733; color:#fff; padding:9px 18px; border-radius:8px; font-size:13px; opacity:0; pointer-events:none; transition:.25s; z-index:99;}
+  .toast.show{opacity:.95;}
+
+  /* 登录页 */
+  .login-wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;}
+  .login-card{background:var(--card); border-radius:16px; box-shadow:var(--shadow); width:400px; max-width:100%; padding:30px 28px;}
+  .login-head{display:flex; align-items:center; gap:12px; margin-bottom:6px;}
+  .login-head h1{font-size:18px; font-weight:700;}
+  .login-sub{color:var(--sub); font-size:12px; margin-bottom:20px;}
+  .login-card .fitem{margin-bottom:14px;}
+  .login-err{display:none; background:var(--bad-soft); color:var(--bad); font-size:13px; border-radius:8px; padding:9px 12px; margin-bottom:14px;}
+  .login-err.show{display:block;}
+  .login-card .btn.primary{width:100%; padding:10px;}
+
+  /* 只读详情弹窗 */
+  .vd-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .vd-item{display:flex; flex-direction:column; gap:4px;}
+  .vd-item.full{grid-column:1 / -1;}
+  .vd-item .vl{font-size:12px; color:var(--sub);}
+  .vd-item .vv{font-size:13px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; white-space:pre-wrap; word-break:break-all; max-height:220px; overflow-y:auto;}
+  .vd-item .vv.inline{white-space:normal;}
+
+  /* 自定义日期选择器 */
+  .fitem{position:relative;}
+  .datepick{border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; display:flex; align-items:center; justify-content:space-between; cursor:pointer; transition:.15s; user-select:none;}
+  .datepick:hover,.datepick.open{border-color:var(--brand);}
+  .datepick.open{box-shadow:0 0 0 3px var(--brand-soft);}
+  .datepick .dp-icon{color:var(--sub); font-size:14px;}
+  .datepick.placeholder #dp-text{color:var(--gray);}
+  .dp-pop{position:absolute; top:calc(100% + 6px); left:0; z-index:60; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.16); padding:12px; width:280px;}
+  .dp-head{display:flex; align-items:center; gap:4px; margin-bottom:8px;}
+  .dp-title{flex:1; text-align:center; font-weight:600; font-size:14px;}
+  .dp-nav{border:none; background:transparent; color:var(--sub); width:26px; height:26px; border-radius:6px; font-size:14px; line-height:1;}
+  .dp-nav:hover{background:var(--brand-soft); color:var(--brand);}
+  .dp-week{display:grid; grid-template-columns:repeat(7,1fr); text-align:center; color:var(--sub); font-size:11px; margin-bottom:4px;}
+  .dp-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px;}
+  .dp-day{border:none; background:transparent; height:32px; border-radius:8px; font-size:13px; color:var(--text); transition:.12s;}
+  .dp-day:hover{background:var(--brand-soft); color:var(--brand);}
+  .dp-day.dim{color:#c3cad4;}
+  .dp-day.today{color:var(--brand); font-weight:700; box-shadow:inset 0 0 0 1px var(--brand);}
+  .dp-day.sel{background:var(--brand); color:#fff; font-weight:600;}
+  .dp-day.sel:hover{background:#245cd1; color:#fff;}
+  .dp-foot{display:flex; justify-content:space-between; margin-top:10px; padding-top:10px; border-top:1px solid var(--line);}
+
+  /* 提出人下拉选择 */
+  .pp-hint{color:var(--gray); font-weight:400; font-size:11px;}
+  .pp-select{border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; transition:.15s; user-select:none;}
+  .pp-select:hover,.pp-select.open{border-color:var(--brand);}
+  .pp-select.open{box-shadow:0 0 0 3px var(--brand-soft);}
+  .pp-select .pp-text{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .pp-select.placeholder .pp-text{color:var(--gray);}
+  .pp-select .pp-arrow{color:var(--sub); font-size:12px; transition:.15s; flex:none;}
+  .pp-select.open .pp-arrow{transform:rotate(180deg);}
+  .pp-pop{position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:55; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.16); overflow:hidden;}
+  .pp-search{padding:8px; border-bottom:1px solid var(--line);}
+  .pp-search input{width:100%; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:13px; outline:none;}
+  .pp-search input:focus{border-color:var(--brand);}
+  .pp-list{max-height:220px; overflow-y:auto; padding:4px;}
+  .pp-opt{display:flex; align-items:center; gap:6px; padding:7px 10px; border-radius:8px; font-size:13px; cursor:pointer; transition:.1s;}
+  .pp-opt:hover{background:var(--brand-soft);}
+  .pp-opt.sel{background:var(--brand-soft); color:var(--brand); font-weight:600;}
+  .pp-opt .nm{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .pp-opt .cnt{font-size:10px; color:var(--gray); background:var(--gray-soft); border-radius:8px; padding:0 6px; line-height:16px; flex:none;}
+  .pp-opt .op{border:none; background:transparent; padding:2px 4px; font-size:12px; line-height:1; color:var(--sub); cursor:pointer; border-radius:4px; flex:none;}
+  .pp-opt .op:hover{color:var(--brand); background:#fff;}
+  .pp-opt .op.del:hover{color:var(--bad);}
+  .pp-opt .pp-input{flex:1; border:1px solid var(--brand); border-radius:6px; padding:3px 8px; font-size:13px; outline:none; box-shadow:0 0 0 2px var(--brand-soft); min-width:0;}
+  .pp-opt.add{color:var(--brand); font-weight:500;}
+  .pp-opt.add:hover{background:var(--brand-soft);}
+  .pp-foot{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px; border-top:1px solid var(--line);}
+  .pp-foot .btn.small.active{background:var(--brand-soft); border-color:var(--brand); color:var(--brand); font-weight:600;}
+  .pp-empty{color:var(--gray); font-size:12px; padding:12px 10px; text-align:center;}
+
+  /* 工单类型下拉（复用提出人下拉样式） */
+  .tt-select{border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; transition:.15s; user-select:none;}
+  .tt-select:hover,.tt-select.open{border-color:var(--brand);}
+  .tt-select.open{box-shadow:0 0 0 3px var(--brand-soft);}
+  .tt-select .pp-text{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tt-select.placeholder .pp-text{color:var(--gray);}
+  .tt-select .pp-arrow{color:var(--sub); font-size:12px; transition:.15s; flex:none;}
+  .tt-select.open .pp-arrow{transform:rotate(180deg);}
+
+  @media (max-width:860px){
+    .kpis{grid-template-columns:repeat(2,1fr);}
+    .grid2,.grid3{grid-template-columns:1fr;}
+    .fgrid{grid-template-columns:1fr;}
+    header.top h1{font-size:17px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- 登录界面 -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="login-head">
+      <div class="logo">邮</div>
+      <h1>邮箱管理系统</h1>
+    </div>
+    <div class="login-sub">工单台账 · 待办跟踪　|　请使用后台已创建的账号登录</div>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="fitem">
+        <label>邮箱</label>
+        <input id="loginEmail" type="email" required autocomplete="username" placeholder="name@company.com">
+      </div>
+      <div class="fitem">
+        <label>密码</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <div id="loginError" class="login-err"></div>
+      <button id="loginBtn" type="submit" class="btn primary">登 录</button>
+    </form>
+  </div>
+</div>
+
+<!-- 管理系统主界面（登录后才显示并拉取数据） -->
+<div id="appView" class="wrap hidden">
+  <header class="top">
+    <div class="logo">邮</div>
+    <div>
+      <h1>邮箱管理系统</h1>
+      <div class="sub">工单台账 · 待办跟踪　|　已登录：<span id="userEmail"></span></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="maskToggleBtn" onclick="toggleMask()">显示密码明文</button>
+    <button class="btn" id="btn-refresh">↻ 刷新数据</button>
+    <button class="btn primary" id="btn-new-ticket">＋ 新建工单</button>
+    <button class="btn danger" onclick="handleLogout()">退出登录</button>
+  </header>
+
+  <div class="state-banner loading" id="banner-loading">正在加载数据…</div>
+  <div class="state-banner" id="banner-error">
+    <span id="banner-error-text">数据加载失败。</span>
+    <button class="btn small" style="margin-left:10px;" onclick="loadRecords()">重试</button>
+  </div>
+
+  <nav class="tabs">
+    <button class="active" data-tab="todo">待办事项 <span class="badge" id="todo-badge" style="display:none;">0</span></button>
+    <button data-tab="tickets">工单记录</button>
+    <button data-tab="overview">总览</button>
+  </nav>
+
+  <!-- 总览 -->
+  <section class="section" id="sec-overview">
+    <div class="kpis">
+      <div class="kpi accent-blue">
+        <div class="label">工单总数</div>
+        <div class="value" id="kpi-total">—</div>
+        <div class="hint" id="kpi-total-hint">—</div>
+      </div>
+      <div class="kpi accent-red">
+        <div class="label">待办工单</div>
+        <div class="value" id="kpi-todo">—</div>
+        <div class="hint" id="kpi-todo-hint">未处理 + 待处理 + 状态未填</div>
+      </div>
+      <div class="kpi accent-green">
+        <div class="label">本月新增</div>
+        <div class="value" id="kpi-month">—</div>
+        <div class="hint" id="kpi-month-label">—</div>
+      </div>
+      <div class="kpi accent-orange">
+        <div class="label">已处理</div>
+        <div class="value" id="kpi-done">—</div>
+        <div class="hint" id="kpi-done-hint">—</div>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <h3><span class="dot"></span>月度工单量</h3>
+        <div class="month-chart" id="chart-month"></div>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>工单类型分布</h3>
+        <div id="chart-types"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="dot"></span>提出人 Top 8</h3>
+        <div id="chart-people"></div>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>最近 6 条工单</h3>
+        <div id="recent-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 待办 -->
+  <section class="section active" id="sec-todo">
+    <div class="card">
+      <h3><span class="dot"></span>待处理工单（含状态未填写的历史记录）</h3>
+      <div class="todo-grid" id="todo-grid"></div>
+      <div class="empty" id="todo-empty" style="display:none;">🎉 当前没有待办工单</div>
+    </div>
+  </section>
+
+  <!-- 工单 -->
+  <section class="section" id="sec-tickets">
+    <div class="card">
+      <div class="filters">
+        <input type="text" id="f-search" placeholder="搜索：关键词 / 人名 / 邮箱地址…">
+        <select id="f-status">
+          <option value="">全部状态</option>
+          <option value="done">已处理</option>
+          <option value="pending">未处理</option>
+          <option value="waiting">待处理</option>
+          <option value="blank">待确认（未填）</option>
+        </select>
+        <select id="f-type"><option value="">全部类型</option></select>
+        <select id="f-person"><option value="">全部提出人</option></select>
+        <select id="f-month"><option value="">全部月份</option></select>
+        <span class="fcount" id="f-count"></span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th style="width:96px;">日期</th><th style="width:120px;">提出人</th>
+            <th style="width:96px;">类型</th><th>详情</th><th style="width:200px;">备注</th>
+            <th style="width:80px;">状态</th><th style="width:130px;">操作</th>
+          </tr></thead>
+          <tbody id="tickets-tbody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="tickets-empty" style="display:none;">没有符合条件的工单</div>
+    </div>
+  </section>
+
+  <div class="footer-note">数据实时读写 Supabase · 初始密码等敏感信息请勿外传</div>
+</div>
+
+<!-- 工单弹窗（新建 / 编辑） -->
+<div class="modal-mask" id="ticket-modal">
+  <div class="modal">
+    <h3 id="tm-title">新建工单</h3>
+    <div class="fgrid">
+      <div class="fitem"><label>日期</label>
+        <input type="hidden" id="tm-date">
+        <div class="datepick placeholder" id="dp-trigger">
+          <span id="dp-text">选择日期</span><span class="dp-icon">📅</span>
+        </div>
+        <div class="dp-pop hidden" id="dp-pop">
+          <div class="dp-head">
+            <button type="button" class="dp-nav" id="dp-prev-year" title="上一年">«</button>
+            <button type="button" class="dp-nav" id="dp-prev-month" title="上一月">‹</button>
+            <div class="dp-title" id="dp-title"></div>
+            <button type="button" class="dp-nav" id="dp-next-month" title="下一月">›</button>
+            <button type="button" class="dp-nav" id="dp-next-year" title="下一年">»</button>
+          </div>
+          <div class="dp-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div class="dp-grid" id="dp-grid"></div>
+          <div class="dp-foot">
+            <button type="button" class="btn small" id="dp-clear">清除</button>
+            <button type="button" class="btn small primary" id="dp-today">今天</button>
+          </div>
+        </div>
+      </div>
+      <div class="fitem"><label>提出人（含部门） <span class="pp-hint">下拉可增改删</span></label>
+        <input type="hidden" id="tm-person">
+        <div class="pp-select placeholder" id="pp-trigger">
+          <span class="pp-text" id="pp-text">选择提出人</span><span class="pp-arrow">▾</span>
+        </div>
+        <div class="pp-pop hidden" id="pp-pop">
+          <div class="pp-search"><input type="text" id="pp-search" placeholder="搜索或输入新名字，回车添加" autocomplete="off"></div>
+          <div class="pp-list" id="pp-list"></div>
+          <div class="pp-foot">
+            <button type="button" class="btn small" id="pp-add">＋ 添加人员</button>
+            <button type="button" class="btn small" id="pp-manage">✎ 管理模式</button>
+          </div>
+        </div>
+      </div>
+      <div class="fitem"><label>工单类型 <span class="pp-hint">下拉可增改删</span></label>
+        <input type="hidden" id="tm-type">
+        <div class="tt-select placeholder" id="tt-trigger">
+          <span class="pp-text" id="tt-text">选择类型</span><span class="pp-arrow">▾</span>
+        </div>
+        <div class="pp-pop hidden" id="tt-pop">
+          <div class="pp-search"><input type="text" id="tt-search" placeholder="搜索或输入新类型，回车添加" autocomplete="off"></div>
+          <div class="pp-list" id="tt-list"></div>
+          <div class="pp-foot">
+            <button type="button" class="btn small" id="tt-add">＋ 添加类型</button>
+            <button type="button" class="btn small" id="tt-manage">✎ 管理模式</button>
+          </div>
+        </div>
+      </div>
+      <div class="fitem"><label>状态</label>
+        <select id="tm-status">
+          <option value="未处理">未处理</option>
+          <option value="待处理">待处理</option>
+          <option value="已处理">已处理</option>
+        </select>
+      </div>
+      <div class="fitem full"><label>详情（邮箱账号、密码、操作说明等）</label><textarea id="tm-detail" style="min-height:260px; font-size:13px; line-height:1.7;" placeholder="每行一条，例如：&#10;杨兰心 邮箱账号：elaine@olofamily.com"></textarea></div>
+      <div class="fitem full"><label>备注</label><textarea id="tm-remark" style="min-height:60px;" placeholder="选填"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn danger left" id="tm-delete" style="display:none;">删除工单</button>
+      <button class="btn" id="tm-cancel">取消</button>
+      <button class="btn primary" id="tm-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 工单详情弹窗（只读） -->
+<div class="modal-mask" id="view-modal">
+  <div class="modal">
+    <h3>工单详情</h3>
+    <div class="vd-grid">
+      <div class="vd-item"><span class="vl">日期</span><div class="vv inline" id="vd-date"></div></div>
+      <div class="vd-item"><span class="vl">提出人</span><div class="vv inline" id="vd-person"></div></div>
+      <div class="vd-item"><span class="vl">工单类型</span><div class="vv inline" id="vd-type"></div></div>
+      <div class="vd-item"><span class="vl">状态</span><div class="vv inline" id="vd-status"></div></div>
+      <div class="vd-item full"><span class="vl">详情</span><div class="vv" id="vd-detail"></div></div>
+      <div class="vd-item full"><span class="vl">备注</span><div class="vv" id="vd-remark"></div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="vd-close">关闭</button>
+      <button class="btn primary" id="vd-edit">编辑此工单</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  // ======== 仅限本地保存，勿发公开群/仓库 ========
+  var SUPABASE_URL = 'https://rmrjjcubvskhqndfbkyv.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_ptkFshv7uyw1qhqTjTrnAg_bHR0uWUT';
+  // ==============================================
+
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  var tickets = [];
+  var editingId = null;              // 当前编辑的工单 id（null=新建）
+  var maskPasswords = true;          // 默认脱敏展示密码片段
+  var DRAFT_T = "wb-email-draft-ticket-v2";
+
+  /* ---------- 通用工具 ---------- */
+  function $(id){ return document.getElementById(id); }
+  function txt(v){ return v == null ? "" : String(v); }
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+  function esc(s){
+    return txt(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+  // 脱敏常见写法：如"密码是：xxx"、"初始密码：xxx"、"chengxin@1205"
+  function maskText(text){
+    var raw = txt(text);
+    if (!maskPasswords) return raw;
+    return raw
+      .replace(/((?:初始)?密码(?:是)?[：:\s]*)([^\s\n,，;；]+)/gi, "$1******")
+      .replace(/\b[A-Za-z0-9._%+-]+@\d{4,}\b/g, "******");
+  }
+  window.toggleMask = function(){
+    maskPasswords = !maskPasswords;
+    $("maskToggleBtn").textContent = maskPasswords ? "显示密码明文" : "隐藏密码明文";
+    renderAll();
+  };
+
+  function showErr(msg){
+    $("banner-loading").classList.remove("loading");
+    $("banner-error-text").textContent = msg || "数据加载失败，请刷新重试。";
+    $("banner-error").classList.add("err");
+  }
+  function hideBanners(){
+    $("banner-loading").classList.remove("loading");
+    $("banner-error").classList.remove("err");
+  }
+
+  /* ---------- 登录 / 会话 ---------- */
+  function setLoginError(msg){
+    var el = $("loginError");
+    el.textContent = msg || "";
+    el.classList.toggle("show", Boolean(msg));
+  }
+  window.handleLogin = async function(e){
+    e.preventDefault();
+    setLoginError("");
+    var btn = $("loginBtn");
+    btn.disabled = true; btn.textContent = "登录中…";
+    var email = $("loginEmail").value.trim();
+    var password = $("loginPassword").value;
+    var res = await db.auth.signInWithPassword({ email: email, password: password });
+    btn.disabled = false; btn.textContent = "登 录";
+    if (res.error) setLoginError("登录失败：" + res.error.message);
+  };
+  window.handleLogout = async function(){
+    tickets = [];
+    closeTicketModal();
+    await db.auth.signOut();
+  };
+  function showAuthState(session){
+    var loggedIn = Boolean(session && session.user);
+    $("loginView").classList.toggle("hidden", loggedIn);
+    $("appView").classList.toggle("hidden", !loggedIn);
+    if (loggedIn) {
+      $("userEmail").textContent = session.user.email || "";
+      $("loginPassword").value = "";
+      loadRecords();
+    } else {
+      tickets = [];
+      $("tickets-tbody").innerHTML = "";
+    }
+  }
+
+  /* ---------- 数据加载 ---------- */
+  async function loadRecords(){
+    var s = await db.auth.getSession();
+    if (!s.data.session) return;
+    $("banner-loading").classList.add("loading");
+    $("banner-error").classList.remove("err");
+    var res = await db.from("email_records")
+      .select("*")
+      .order("record_date", { ascending: false, nullsFirst: false })
+      .order("id", { ascending: false });
+    if (res.error) { showErr("读取记录失败：" + res.error.message); return; }
+    tickets = normalizeTickets(res.data || []);
+    hideBanners();
+    renderAll();
+  }
+  window.loadRecords = loadRecords;
+
+  function statusOf(t){
+    var s = txt(t.status).trim();
+    if (s === "已处理") return "done";
+    if (s === "未处理") return "pending";
+    if (s === "待处理") return "waiting";
+    return "blank";
+  }
+  function normalizeTickets(rows){
+    rows.forEach(function(r){
+      r.__status = statusOf(r);
+      r.__date = txt(r.record_date).slice(0, 10);
+    });
+    rows.sort(function(a, b){
+      var da = a.__date || "0000-00-00", dbn = b.__date || "0000-00-00";
+      if (da !== dbn) return da < dbn ? 1 : -1;
+      return (b.id || 0) - (a.id || 0);
+    });
+    return rows;
+  }
+
+  /* ---------- 渲染总入口 ---------- */
+  function renderAll(){ renderKpis(); renderCharts(); renderRecent(); renderTodo(); renderTickets(); fillFilters(); }
+
+  /* ---------- 总览联动：跳转到筛选后的工单记录 / 待办 ---------- */
+  function switchTab(name){
+    var tabs = document.querySelectorAll("nav.tabs button");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle("active", tabs[i].getAttribute("data-tab") === name);
+    }
+    var secs = document.querySelectorAll(".section");
+    for (var k = 0; k < secs.length; k++) secs[k].classList.remove("active");
+    $("sec-" + name).classList.add("active");
+  }
+  function gotoTickets(filters){
+    $("f-search").value = filters.kw || "";
+    $("f-status").value = filters.status || "";
+    $("f-month").value = filters.month || "";
+    // 类型/提出人下拉选项若不存在（如"未分类"），先补一个临时选项
+    [["f-type", filters.type], ["f-person", filters.person]].forEach(function(pair){
+      var sel = $(pair[0]), v = pair[1] || "";
+      if (v && !Array.prototype.some.call(sel.options, function(o){ return o.value === v; })) {
+        var o = document.createElement("option"); o.value = v;
+        o.textContent = v === "__empty__" ? (pair[0] === "f-type" ? "未分类（类型为空）" : "未填写（提出人为空）") : v;
+        sel.appendChild(o);
+      }
+      sel.value = v;
+    });
+    switchTab("tickets");
+    renderTickets();
+    $("sec-tickets").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ---------- KPI ---------- */
+  function renderKpis(){
+    var total = tickets.length;
+    var todo = tickets.filter(function(t){ return t.__status !== "done"; }).length;
+    var strict = tickets.filter(function(t){ return t.__status === "pending" || t.__status === "waiting"; }).length;
+    var done = total - todo;
+    var now = new Date();
+    var ym = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
+    var monthCnt = tickets.filter(function(t){ return t.__date.indexOf(ym) === 0; }).length;
+
+    $("kpi-total").textContent = total;
+    $("kpi-total-hint").textContent = "最早 " + (tickets.length ? (tickets[tickets.length - 1].__date || "无日期") : "—");
+    $("kpi-todo").textContent = todo;
+    $("kpi-todo-hint").textContent = "其中明确未处理/待处理 " + strict + " 条";
+    $("kpi-month").textContent = monthCnt;
+    $("kpi-month-label").textContent = ym;
+    $("kpi-done").textContent = done;
+    $("kpi-done-hint").textContent = total ? ("完成率 " + Math.round(done / total * 100) + "%") : "—";
+
+    // KPI 卡点击联动
+    var kTotal = $("kpi-total").closest(".kpi");
+    var kTodo = $("kpi-todo").closest(".kpi");
+    var kMonth = $("kpi-month").closest(".kpi");
+    var kDone = $("kpi-done").closest(".kpi");
+    kTotal.title = "点击查看全部工单"; kTotal.style.cursor = "pointer";
+    kTotal.onclick = function(){ gotoTickets({}); };
+    kTodo.title = "点击查看待办事项"; kTodo.style.cursor = "pointer";
+    kTodo.onclick = function(){ switchTab("todo"); $("sec-todo").scrollIntoView({ behavior: "smooth" }); };
+    kMonth.title = "点击查看本月工单"; kMonth.style.cursor = "pointer";
+    kMonth.onclick = function(){ gotoTickets({ month: ym }); };
+    kDone.title = "点击查看已处理工单"; kDone.style.cursor = "pointer";
+    kDone.onclick = function(){ gotoTickets({ status: "done" }); };
+  }
+
+  /* ---------- 图表 ---------- */
+  function groupCount(list, keyFn){
+    var m = {}, order = [];
+    list.forEach(function(x){
+      var k = keyFn(x); if (!k) return;
+      if (!(k in m)) { m[k] = 0; order.push(k); }
+      m[k]++;
+    });
+    return { map: m, order: order };
+  }
+  function bars(containerId, items, color, onClick){
+    var box = $(containerId); box.innerHTML = "";
+    if (!items.length) { box.innerHTML = '<div class="empty">暂无数据</div>'; return; }
+    var max = 0;
+    items.forEach(function(it){ if (it.value > max) max = it.value; });
+    items.forEach(function(it){
+      var row = document.createElement("div"); row.className = "bar-row";
+      if (onClick) {
+        row.style.cursor = "pointer";
+        row.title = "点击查看「" + it.label + "」的工单";
+        row.onclick = function(){ onClick(it.label); };
+      }
+      var l = document.createElement("div"); l.className = "bl"; l.textContent = it.label; l.title = it.label;
+      var t = document.createElement("div"); t.className = "bt";
+      var f = document.createElement("div"); f.className = "bf";
+      f.style.width = Math.max(2, Math.round(it.value / max * 100)) + "%";
+      if (color) f.style.background = color;
+      t.appendChild(f);
+      var v = document.createElement("div"); v.className = "bv"; v.textContent = it.value;
+      row.appendChild(l); row.appendChild(t); row.appendChild(v);
+      box.appendChild(row);
+    });
+  }
+  function renderCharts(){
+    // 月度趋势
+    var g = groupCount(tickets.filter(function(t){ return t.__date.length >= 7; }), function(t){ return t.__date.slice(0, 7); });
+    var keys = g.order.slice().sort();
+    var box = $("chart-month"); box.innerHTML = "";
+    var max = 0; keys.forEach(function(k){ if (g.map[k] > max) max = g.map[k]; });
+    keys.forEach(function(k){
+      var col = document.createElement("div"); col.className = "month-col";
+      col.style.cursor = "pointer"; col.title = "点击查看 " + k + " 的工单";
+      col.onclick = function(){ gotoTickets({ month: k }); };
+      var num = document.createElement("div"); num.className = "mnum"; num.textContent = g.map[k];
+      var bar = document.createElement("div"); bar.className = "mbar";
+      bar.style.height = Math.max(4, Math.round(g.map[k] / max * 118)) + "px";
+      var lab = document.createElement("div"); lab.className = "mlab"; lab.textContent = k.slice(5) + "月";
+      col.appendChild(num); col.appendChild(bar); col.appendChild(lab);
+      box.appendChild(col);
+    });
+    if (!keys.length) box.innerHTML = '<div class="empty">暂无数据</div>';
+
+    // 类型分布
+    var gt = groupCount(tickets, function(t){ return txt(t.issue_type).trim() || "未分类"; });
+    var typeItems = gt.order.map(function(k){ return { label: k, value: gt.map[k] }; })
+      .sort(function(a, b){ return b.value - a.value; });
+    bars("chart-types", typeItems, null, function(label){
+      gotoTickets({ type: label === "未分类" ? "__empty__" : label });
+    });
+
+    // 提出人 Top 8
+    var gp = groupCount(tickets, function(t){ return txt(t.requester).trim() || "未填写"; });
+    var people = gp.order.map(function(k){ return { label: k, value: gp.map[k] }; })
+      .sort(function(a, b){ return b.value - a.value; }).slice(0, 8);
+    bars("chart-people", people, "linear-gradient(90deg,#f5a623,#f7c873)", function(label){
+      gotoTickets({ person: label === "未填写" ? "__empty__" : label });
+    });
+  }
+
+  function shortName(person){
+    var p = txt(person).trim();
+    p = p.split("（")[0].split("(")[0];
+    return p || "—";
+  }
+  function statusPill(st, raw){
+    var p = document.createElement("span");
+    if (st === "done") { p.className = "pill done"; p.textContent = "已处理"; }
+    else if (st === "pending") { p.className = "pill pending"; p.textContent = "未处理"; }
+    else if (st === "waiting") { p.className = "pill waiting"; p.textContent = "待处理"; }
+    else { p.className = "pill blank"; p.textContent = "待确认"; }
+    return p;
+  }
+  function renderRecent(){
+    var box = $("recent-list"); box.innerHTML = "";
+    tickets.slice(0, 6).forEach(function(t){
+      var row = document.createElement("div"); row.className = "bar-row"; row.style.cursor = "pointer";
+      var l = document.createElement("div"); l.className = "bl"; l.style.width = "86px";
+      l.textContent = t.__date || "无日期";
+      var mid = document.createElement("div");
+      mid.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;";
+      mid.textContent = shortName(t.requester) + " · " + (txt(t.issue_type).trim() || "未分类");
+      row.appendChild(l); row.appendChild(mid); row.appendChild(statusPill(t.__status));
+      row.onclick = function(){ openViewModal(t); };
+      box.appendChild(row);
+    });
+    if (!tickets.length) box.innerHTML = '<div class="empty">暂无工单</div>';
+  }
+
+  /* ---------- 待办 ---------- */
+  function renderTodo(){
+    var list = tickets.filter(function(t){ return t.__status !== "done"; });
+    var badge = $("todo-badge");
+    badge.textContent = list.length;
+    badge.style.display = list.length ? "inline-block" : "none";
+    var grid = $("todo-grid"); grid.innerHTML = "";
+    list.forEach(function(t){
+      var card = document.createElement("div");
+      card.className = "todo-card" + (t.__status === "pending" ? " red" : "");
+      var top = document.createElement("div"); top.className = "tc-top";
+      var title = document.createElement("div"); title.className = "tc-title";
+      title.textContent = (txt(t.issue_type).trim() || "未分类") + " · " + (txt(t.requester).trim() || "未填写");
+      top.appendChild(title); top.appendChild(statusPill(t.__status));
+      var det = document.createElement("div"); det.className = "tc-detail";
+      det.textContent = maskText(txt(t.details)).slice(0, 200) || "（无详情）";
+      var acts = document.createElement("div"); acts.className = "tc-actions";
+      var b1 = document.createElement("button"); b1.className = "btn small primary"; b1.textContent = "标记已处理";
+      b1.onclick = function(){ setTicketStatus(t, "已处理"); };
+      var b2 = document.createElement("button"); b2.className = "btn small"; b2.textContent = "查看详情";
+      b2.onclick = function(){ openViewModal(t); };
+      acts.appendChild(b1); acts.appendChild(b2);
+      card.appendChild(top); card.appendChild(det); card.appendChild(acts);
+      grid.appendChild(card);
+    });
+    $("todo-empty").style.display = list.length ? "none" : "block";
+  }
+
+  /* ---------- 工单列表 + 筛选 ---------- */
+  function fillFilters(){
+    fillDistinct($("f-type"), tickets, function(t){ return txt(t.issue_type).trim(); });
+    fillDistinct($("f-person"), tickets, function(t){ return txt(t.requester).trim(); });
+    var fm = $("f-month"), cur = fm.value;
+    var g = groupCount(tickets.filter(function(t){ return t.__date.length >= 7; }), function(t){ return t.__date.slice(0, 7); });
+    var keys = g.order.slice().sort().reverse();
+    fm.innerHTML = '<option value="">全部月份</option>';
+    keys.forEach(function(k){
+      var o = document.createElement("option");
+      o.value = k; o.textContent = k + "（" + g.map[k] + "）";
+      fm.appendChild(o);
+    });
+    fm.value = cur;
+    if (fm.selectedIndex === -1) fm.value = "";
+  }
+  function fillDistinct(sel, list, keyFn){
+    var current = sel.value;
+    var g = groupCount(list, keyFn);
+    var opts = g.order.map(function(k){ return { v: k, c: g.map[k] }; })
+      .sort(function(a, b){ return b.c - a.c; });
+    var first = sel.options[0];
+    sel.innerHTML = ""; sel.appendChild(first);
+    opts.forEach(function(o){
+      var e = document.createElement("option");
+      e.value = o.v; e.textContent = o.v + "（" + o.c + "）";
+      sel.appendChild(e);
+    });
+    sel.value = current;
+  }
+  function filteredTickets(){
+    var kw = $("f-search").value.trim().toLowerCase();
+    var st = $("f-status").value;
+    var ty = $("f-type").value;
+    var pe = $("f-person").value;
+    var mo = $("f-month").value;
+    return tickets.filter(function(t){
+      if (st && t.__status !== st) return false;
+      if (ty === "__empty__") { if (txt(t.issue_type).trim()) return false; }
+      else if (ty && txt(t.issue_type).trim() !== ty) return false;
+      if (pe === "__empty__") { if (txt(t.requester).trim()) return false; }
+      else if (pe && txt(t.requester).trim() !== pe) return false;
+      if (mo && t.__date.slice(0, 7) !== mo) return false;
+      if (kw) {
+        var hay = (t.__date + "|" + txt(t.requester) + "|" + txt(t.issue_type) + "|" + txt(t.details) + "|" + txt(t.status) + "|" + txt(t.remarks)).toLowerCase();
+        if (hay.indexOf(kw) === -1) return false;
+      }
+      return true;
+    });
+  }
+  function renderTickets(){
+    var list = filteredTickets();
+    $("f-count").textContent = "显示 " + list.length + " / " + tickets.length + " 条";
+    var tb = $("tickets-tbody"); tb.innerHTML = "";
+    list.forEach(function(t){
+      var tr = document.createElement("tr");
+      var c1 = td(t.__date || "—"); c1.style.whiteSpace = "nowrap";
+      var c2 = td(txt(t.requester) || "—");
+      var c3 = document.createElement("td");
+      var tp = document.createElement("span"); tp.className = "pill type";
+      tp.textContent = txt(t.issue_type).trim() || "未分类";
+      c3.appendChild(tp);
+      var c4 = td((maskText(txt(t.details)) || "—").replace(/\s+/g, " "));
+      c4.classList.add("clamp2"); c4.title = "点击查看完整详情";
+      c4.onclick = function(){ openViewModal(t); };
+      var cr = td((maskText(txt(t.remarks)) || "—").replace(/\s+/g, " "));
+      cr.classList.add("ellipsis"); cr.style.maxWidth = "200px";
+      cr.style.color = "var(--sub)"; cr.title = "点击查看完整信息";
+      cr.onclick = function(){ openViewModal(t); };
+      var c5 = document.createElement("td"); c5.appendChild(statusPill(t.__status));
+      var c6 = document.createElement("td"); c6.style.whiteSpace = "nowrap";
+      if (t.__status !== "done") {
+        var b = document.createElement("button"); b.className = "btn small primary"; b.textContent = "已处理";
+        b.onclick = function(){ setTicketStatus(t, "已处理"); };
+        c6.appendChild(b);
+        c6.appendChild(document.createTextNode(" "));
+      }
+      var be = document.createElement("button"); be.className = "btn small"; be.textContent = "编辑";
+      be.onclick = function(){ openTicketModal(t); };
+      c6.appendChild(be);
+      tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3); tr.appendChild(c4); tr.appendChild(cr); tr.appendChild(c5); tr.appendChild(c6);
+      tb.appendChild(tr);
+    });
+    $("tickets-empty").style.display = list.length ? "none" : "block";
+  }
+  function td(text){
+    var c = document.createElement("td"); c.textContent = text; return c;
+  }
+  ["f-search", "f-status", "f-type", "f-person", "f-month"].forEach(function(id){
+    $(id).addEventListener(id === "f-search" ? "input" : "change", function(){ renderTickets(); });
+  });
+
+  /* ---------- 只读详情弹窗 ---------- */
+  function openViewModal(t){
+    $("vd-date").textContent = t.__date || "—";
+    $("vd-person").textContent = txt(t.requester) || "—";
+    $("vd-type").textContent = txt(t.issue_type).trim() || "未分类";
+    $("vd-status").textContent = txt(t.status).trim() || "待确认";
+    $("vd-detail").textContent = maskText(txt(t.details)) || "（无详情）";
+    $("vd-remark").textContent = maskText(txt(t.remarks)) || "（无备注）";
+    $("vd-edit").onclick = function(){
+      $("view-modal").classList.remove("show");
+      openTicketModal(t);
+    };
+    $("view-modal").classList.add("show");
+  }
+  $("vd-close").addEventListener("click", function(){ $("view-modal").classList.remove("show"); });
+  $("view-modal").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("show"); });
+
+  /* ---------- 自定义日期选择器 ---------- */
+  function pad2(n){ return ("0" + n).slice(-2); }
+  function localToday(){
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  var dpView = { y: 0, m: 0 };   // 日历当前展示的年月（m: 0-11）
+  function dpPopOpen(){ return !$("dp-pop").classList.contains("hidden"); }
+  function setDateValue(v){
+    $("tm-date").value = v || "";
+    $("dp-text").textContent = v || "选择日期";
+    $("dp-trigger").classList.toggle("placeholder", !v);
+  }
+  function dpRender(){
+    $("dp-title").textContent = dpView.y + " 年 " + (dpView.m + 1) + " 月";
+    var grid = $("dp-grid"); grid.innerHTML = "";
+    var lead = (new Date(dpView.y, dpView.m, 1).getDay() + 6) % 7;  // 周一开头
+    var dim = new Date(dpView.y, dpView.m + 1, 0).getDate();
+    var prevDim = new Date(dpView.y, dpView.m, 0).getDate();
+    var sel = $("tm-date").value, today = localToday();
+    var cells = [];
+    for (var i = lead - 1; i >= 0; i--) cells.push({ d: prevDim - i, off: -1 });
+    for (var d = 1; d <= dim; d++) cells.push({ d: d, off: 0 });
+    while (cells.length % 7) cells.push({ d: cells.length - lead - dim + 1, off: 1 });
+    cells.forEach(function(c){
+      var dt = new Date(dpView.y, dpView.m + c.off, c.d);
+      var v = dt.getFullYear() + "-" + pad2(dt.getMonth() + 1) + "-" + pad2(dt.getDate());
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "dp-day"; b.textContent = c.d;
+      if (c.off) b.classList.add("dim");
+      if (v === today) b.classList.add("today");
+      if (v === sel) b.classList.add("sel");
+      b.onclick = function(){ setDateValue(v); dpClose(); };
+      grid.appendChild(b);
+    });
+  }
+  function dpOpen(){
+    var v = $("tm-date").value || localToday();
+    dpView.y = Number(v.slice(0, 4)); dpView.m = Number(v.slice(5, 7)) - 1;
+    dpRender();
+    $("dp-pop").classList.remove("hidden");
+    $("dp-trigger").classList.add("open");
+  }
+  function dpClose(){
+    $("dp-pop").classList.add("hidden");
+    $("dp-trigger").classList.remove("open");
+  }
+  $("dp-trigger").addEventListener("click", function(e){
+    e.stopPropagation();
+    dpPopOpen() ? dpClose() : dpOpen();
+  });
+  $("dp-pop").addEventListener("click", function(e){ e.stopPropagation(); });
+  [["dp-prev-year", -12], ["dp-prev-month", -1], ["dp-next-month", 1], ["dp-next-year", 12]].forEach(function(pair){
+    $(pair[0]).addEventListener("click", function(){
+      var t = dpView.y * 12 + dpView.m + pair[1];
+      dpView.y = Math.floor(t / 12); dpView.m = ((t % 12) + 12) % 12;
+      dpRender();
+    });
+  });
+  $("dp-today").addEventListener("click", function(){ setDateValue(localToday()); dpClose(); });
+  $("dp-clear").addEventListener("click", function(){ setDateValue(""); dpClose(); });
+  document.addEventListener("click", function(){ if (dpPopOpen()) dpClose(); });
+
+  /* ---------- 提出人下拉（现有数据生成，可增改删） ---------- */
+  var PP_CUSTOM = "wb-email-people-custom-v1";   // 手动添加
+  var PP_HIDDEN = "wb-email-people-hidden-v1";   // 手动隐藏（不改历史工单）
+  var ppManage = false;
+  var ppKeyword = "";
+  function ppLoad(key){
+    try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; }
+  }
+  function ppSave(key, list){
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+  }
+  function peopleList(){
+    var g = groupCount(tickets, function(t){ return txt(t.requester).trim(); });
+    var hidden = ppLoad(PP_HIDDEN);
+    var map = {};
+    g.order.forEach(function(k){
+      if (hidden.indexOf(k) === -1) map[k] = { name: k, count: g.map[k] };
+    });
+    ppLoad(PP_CUSTOM).forEach(function(k){
+      if (!map[k]) map[k] = { name: k, count: 0 };
+    });
+    return Object.keys(map).map(function(k){ return map[k]; })
+      .sort(function(a, b){ return b.count - a.count || (a.name < b.name ? -1 : 1); });
+  }
+  function ppPopOpen(){ return !$("pp-pop").classList.contains("hidden"); }
+  function setPersonValue(v){
+    $("tm-person").value = v || "";
+    $("pp-text").textContent = v || "选择提出人";
+    $("pp-trigger").classList.toggle("placeholder", !v);
+    if (!editingId) saveDraft();
+  }
+  function renderPeopleChips(){   // 渲染下拉列表
+    var box = $("pp-list"); box.innerHTML = "";
+    var cur = $("tm-person").value.trim();
+    var kw = ppKeyword.trim().toLowerCase();
+    var list = peopleList().filter(function(p){
+      return !kw || p.name.toLowerCase().indexOf(kw) !== -1;
+    });
+    if (!list.length) {
+      var em = document.createElement("div"); em.className = "pp-empty";
+      em.textContent = kw ? "没有匹配人员，回车添加「" + ppKeyword.trim() + "」" : "暂无人员，点击下方「＋ 添加人员」创建";
+      box.appendChild(em);
+    }
+    list.forEach(function(p){
+      var opt = document.createElement("div");
+      opt.className = "pp-opt" + (p.name === cur ? " sel" : "");
+      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.name; nm.title = p.name;
+      opt.appendChild(nm);
+      if (p.count) {
+        var cnt = document.createElement("span"); cnt.className = "cnt"; cnt.textContent = p.count + " 单";
+        opt.appendChild(cnt);
+      }
+      if (ppManage) {
+        var be = document.createElement("button"); be.type = "button"; be.className = "op"; be.textContent = "✎"; be.title = "改名";
+        be.onclick = function(e){ e.stopPropagation(); ppStartEdit(opt, p.name); };
+        var bd = document.createElement("button"); bd.type = "button"; bd.className = "op del"; bd.textContent = "✕"; bd.title = "删除";
+        bd.onclick = function(e){ e.stopPropagation(); ppRemove(p.name); };
+        opt.appendChild(be); opt.appendChild(bd);
+        opt.onclick = function(){ ppStartEdit(opt, p.name); };
+      } else {
+        opt.onclick = function(){ setPersonValue(p.name); ppClose(); };
+      }
+      box.appendChild(opt);
+    });
+    // 搜索词不在列表中时，提供快捷添加项
+    var raw = ppKeyword.trim();
+    if (raw && !peopleList().some(function(p){ return p.name === raw; })) {
+      var add = document.createElement("div"); add.className = "pp-opt add";
+      add.textContent = "＋ 添加「" + raw + "」";
+      add.onclick = function(){ ppAddNew(raw); };
+      box.appendChild(add);
+    }
+    $("pp-manage").classList.toggle("active", ppManage);
+    $("pp-manage").textContent = ppManage ? "✓ 完成管理" : "✎ 管理模式";
+  }
+  function ppOpen(){
+    ppKeyword = ""; $("pp-search").value = "";
+    renderPeopleChips();
+    $("pp-pop").classList.remove("hidden");
+    $("pp-trigger").classList.add("open");
+    $("pp-search").focus();
+  }
+  function ppClose(){
+    $("pp-pop").classList.add("hidden");
+    $("pp-trigger").classList.remove("open");
+  }
+  function ppAddNew(name){
+    var exists = peopleList().some(function(p){ return p.name === name; });
+    if (!exists) { ppRemember(name); toast("已添加：" + name); }
+    setPersonValue(name);
+    ppClose();
+  }
+  $("pp-trigger").addEventListener("click", function(e){
+    e.stopPropagation();
+    ppPopOpen() ? ppClose() : ppOpen();
+  });
+  $("pp-pop").addEventListener("click", function(e){ e.stopPropagation(); });
+  $("pp-search").addEventListener("input", function(){
+    ppKeyword = this.value;
+    renderPeopleChips();
+  });
+  $("pp-search").addEventListener("keydown", function(e){
+    e.stopPropagation();
+    if (e.key === "Enter") {
+      var raw = this.value.trim();
+      if (raw) ppAddNew(raw);
+    } else if (e.key === "Escape") ppClose();
+  });
+  document.addEventListener("click", function(){ if (ppPopOpen()) ppClose(); });
+  function ppRemember(name){   // 输入的新名字自动进常用列表
+    var custom = ppLoad(PP_CUSTOM);
+    var inData = tickets.some(function(t){ return txt(t.requester).trim() === name; });
+    if (!inData && custom.indexOf(name) === -1) { custom.push(name); ppSave(PP_CUSTOM, custom); }
+    var hidden = ppLoad(PP_HIDDEN);
+    if (hidden.indexOf(name) !== -1) ppSave(PP_HIDDEN, hidden.filter(function(x){ return x !== name; }));
+  }
+  function ppRemove(name){
+    var inData = tickets.some(function(t){ return txt(t.requester).trim() === name; });
+    var msg = inData
+      ? "从常用列表移除「" + name + "」？\n（仅隐藏选项，历史工单数据不受影响）"
+      : "删除常用人员「" + name + "」？";
+    if (!window.confirm(msg)) return;
+    ppSave(PP_CUSTOM, ppLoad(PP_CUSTOM).filter(function(x){ return x !== name; }));
+    if (inData) { var h = ppLoad(PP_HIDDEN); if (h.indexOf(name) === -1) { h.push(name); ppSave(PP_HIDDEN, h); } }
+    renderPeopleChips();
+    toast("已移除：" + name);
+  }
+  function ppStartEdit(chip, oldName){
+    if (chip.querySelector(".pp-input")) return;
+    var input = document.createElement("input");
+    input.type = "text"; input.className = "pp-input"; input.value = oldName;
+    chip.innerHTML = ""; chip.appendChild(input);
+    chip.onclick = function(e){ e.stopPropagation(); };
+    input.focus(); input.select();
+    var done = false;
+    function commit(ok){
+      if (done) return; done = true;
+      var nv = input.value.trim();
+      if (ok && nv && nv !== oldName) ppRename(oldName, nv);
+      else renderPeopleChips();
+    }
+    input.addEventListener("keydown", function(e){
+      e.stopPropagation();
+      if (e.key === "Enter") commit(true);
+      else if (e.key === "Escape") commit(false);
+    });
+    input.addEventListener("blur", function(){ commit(true); });
+    input.addEventListener("click", function(e){ e.stopPropagation(); });
+  }
+  function ppRename(oldName, nv){
+    var exists = peopleList().some(function(p){ return p.name === nv; });
+    if (exists && !window.confirm("「" + nv + "」已存在，仍要改名吗？")) { renderPeopleChips(); return; }
+    var custom = ppLoad(PP_CUSTOM);
+    var ci = custom.indexOf(oldName);
+    if (ci !== -1) { custom[ci] = nv; ppSave(PP_CUSTOM, custom); }
+    else { if (custom.indexOf(nv) === -1) custom.push(nv); ppSave(PP_CUSTOM, custom); }
+    var hidden = ppLoad(PP_HIDDEN);
+    if (hidden.indexOf(oldName) === -1) { hidden.push(oldName); ppSave(PP_HIDDEN, hidden); }
+    if ($("tm-person").value.trim() === oldName) setPersonValue(nv);
+    renderPeopleChips();
+    toast("已改为：" + nv + "（历史工单保持原值）");
+  }
+  $("pp-manage").addEventListener("click", function(){ ppManage = !ppManage; renderPeopleChips(); });
+  $("pp-add").addEventListener("click", function(){
+    var s = $("pp-search");
+    s.focus();
+    s.placeholder = "输入姓名(部门)，回车添加";
+    if (s.value.trim()) ppAddNew(s.value.trim());
+  });
+
+  /* ---------- 工单类型下拉（现有数据生成，可增改删） ---------- */
+  var TT_CUSTOM = "wb-email-types-custom-v1";
+  var TT_HIDDEN = "wb-email-types-hidden-v1";
+  var ttManage = false;
+  var ttKeyword = "";
+  function ttLoad(key){
+    try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; }
+  }
+  function ttSave(key, list){
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+  }
+  function typeList(){
+    var g = groupCount(tickets, function(t){ return txt(t.issue_type).trim(); });
+    var hidden = ttLoad(TT_HIDDEN);
+    var map = {};
+    g.order.forEach(function(k){
+      if (hidden.indexOf(k) === -1) map[k] = { name: k, count: g.map[k] };
+    });
+    ttLoad(TT_CUSTOM).forEach(function(k){
+      if (!map[k]) map[k] = { name: k, count: 0 };
+    });
+    return Object.keys(map).map(function(k){ return map[k]; })
+      .sort(function(a, b){ return b.count - a.count || (a.name < b.name ? -1 : 1); });
+  }
+  function ttPopOpen(){ return !$("tt-pop").classList.contains("hidden"); }
+  function setTypeValue(v){
+    $("tm-type").value = v || "";
+    $("tt-text").textContent = v || "选择类型";
+    $("tt-trigger").classList.toggle("placeholder", !v);
+    if (!editingId) saveDraft();
+  }
+  function renderTypeList(){
+    var box = $("tt-list"); box.innerHTML = "";
+    var cur = $("tm-type").value.trim();
+    var kw = ttKeyword.trim().toLowerCase();
+    var list = typeList().filter(function(p){
+      return !kw || p.name.toLowerCase().indexOf(kw) !== -1;
+    });
+    if (!list.length) {
+      var em = document.createElement("div"); em.className = "pp-empty";
+      em.textContent = kw ? "没有匹配类型，回车添加「" + ttKeyword.trim() + "」" : "暂无类型，点击下方「＋ 添加类型」创建";
+      box.appendChild(em);
+    }
+    list.forEach(function(p){
+      var opt = document.createElement("div");
+      opt.className = "pp-opt" + (p.name === cur ? " sel" : "");
+      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.name; nm.title = p.name;
+      opt.appendChild(nm);
+      if (p.count) {
+        var cnt = document.createElement("span"); cnt.className = "cnt"; cnt.textContent = p.count + " 单";
+        opt.appendChild(cnt);
+      }
+      if (ttManage) {
+        var be = document.createElement("button"); be.type = "button"; be.className = "op"; be.textContent = "✎"; be.title = "改名";
+        be.onclick = function(e){ e.stopPropagation(); ttStartEdit(opt, p.name); };
+        var bd = document.createElement("button"); bd.type = "button"; bd.className = "op del"; bd.textContent = "✕"; bd.title = "删除";
+        bd.onclick = function(e){ e.stopPropagation(); ttRemove(p.name); };
+        opt.appendChild(be); opt.appendChild(bd);
+        opt.onclick = function(){ ttStartEdit(opt, p.name); };
+      } else {
+        opt.onclick = function(){ setTypeValue(p.name); ttClose(); };
+      }
+      box.appendChild(opt);
+    });
+    var raw = ttKeyword.trim();
+    if (raw && !typeList().some(function(p){ return p.name === raw; })) {
+      var add = document.createElement("div"); add.className = "pp-opt add";
+      add.textContent = "＋ 添加「" + raw + "」";
+      add.onclick = function(){ ttAddNew(raw); };
+      box.appendChild(add);
+    }
+    $("tt-manage").classList.toggle("active", ttManage);
+    $("tt-manage").textContent = ttManage ? "✓ 完成管理" : "✎ 管理模式";
+  }
+  function ttOpen(){
+    ttKeyword = ""; $("tt-search").value = "";
+    renderTypeList();
+    $("tt-pop").classList.remove("hidden");
+    $("tt-trigger").classList.add("open");
+    $("tt-search").focus();
+  }
+  function ttClose(){
+    $("tt-pop").classList.add("hidden");
+    $("tt-trigger").classList.remove("open");
+  }
+  function ttRemember(name){
+    var custom = ttLoad(TT_CUSTOM);
+    var inData = tickets.some(function(t){ return txt(t.issue_type).trim() === name; });
+    if (!inData && custom.indexOf(name) === -1) { custom.push(name); ttSave(TT_CUSTOM, custom); }
+    var hidden = ttLoad(TT_HIDDEN);
+    if (hidden.indexOf(name) !== -1) ttSave(TT_HIDDEN, hidden.filter(function(x){ return x !== name; }));
+  }
+  function ttAddNew(name){
+    var exists = typeList().some(function(p){ return p.name === name; });
+    if (!exists) { ttRemember(name); toast("已添加：" + name); }
+    setTypeValue(name);
+    ttClose();
+  }
+  function ttRemove(name){
+    var inData = tickets.some(function(t){ return txt(t.issue_type).trim() === name; });
+    var msg = inData
+      ? "从类型列表移除「" + name + "」？\n（仅隐藏选项，历史工单数据不受影响）"
+      : "删除自定义类型「" + name + "」？";
+    if (!window.confirm(msg)) return;
+    ttSave(TT_CUSTOM, ttLoad(TT_CUSTOM).filter(function(x){ return x !== name; }));
+    if (inData) { var h = ttLoad(TT_HIDDEN); if (h.indexOf(name) === -1) { h.push(name); ttSave(TT_HIDDEN, h); } }
+    renderTypeList();
+    toast("已移除：" + name);
+  }
+  function ttStartEdit(opt, oldName){
+    if (opt.querySelector(".pp-input")) return;
+    var input = document.createElement("input");
+    input.type = "text"; input.className = "pp-input"; input.value = oldName;
+    opt.innerHTML = ""; opt.appendChild(input);
+    opt.onclick = function(e){ e.stopPropagation(); };
+    input.focus(); input.select();
+    var done = false;
+    function commit(ok){
+      if (done) return; done = true;
+      var nv = input.value.trim();
+      if (ok && nv && nv !== oldName) ttRename(oldName, nv);
+      else renderTypeList();
+    }
+    input.addEventListener("keydown", function(e){
+      e.stopPropagation();
+      if (e.key === "Enter") commit(true);
+      else if (e.key === "Escape") commit(false);
+    });
+    input.addEventListener("blur", function(){ commit(true); });
+    input.addEventListener("click", function(e){ e.stopPropagation(); });
+  }
+  function ttRename(oldName, nv){
+    var exists = typeList().some(function(p){ return p.name === nv; });
+    if (exists && !window.confirm("「" + nv + "」已存在，仍要改名吗？")) { renderTypeList(); return; }
+    var custom = ttLoad(TT_CUSTOM);
+    var ci = custom.indexOf(oldName);
+    if (ci !== -1) { custom[ci] = nv; ttSave(TT_CUSTOM, custom); }
+    else { if (custom.indexOf(nv) === -1) custom.push(nv); ttSave(TT_CUSTOM, custom); }
+    var hidden = ttLoad(TT_HIDDEN);
+    if (hidden.indexOf(oldName) === -1) { hidden.push(oldName); ttSave(TT_HIDDEN, hidden); }
+    if ($("tm-type").value.trim() === oldName) setTypeValue(nv);
+    renderTypeList();
+    toast("已改为：" + nv + "（历史工单保持原值）");
+  }
+  $("tt-trigger").addEventListener("click", function(e){
+    e.stopPropagation();
+    ttPopOpen() ? ttClose() : ttOpen();
+  });
+  $("tt-pop").addEventListener("click", function(e){ e.stopPropagation(); });
+  $("tt-search").addEventListener("input", function(){ ttKeyword = this.value; renderTypeList(); });
+  $("tt-search").addEventListener("keydown", function(e){
+    e.stopPropagation();
+    if (e.key === "Enter") {
+      var raw = this.value.trim();
+      if (raw) ttAddNew(raw);
+    } else if (e.key === "Escape") ttClose();
+  });
+  $("tt-manage").addEventListener("click", function(){ ttManage = !ttManage; renderTypeList(); });
+  $("tt-add").addEventListener("click", function(){
+    var s = $("tt-search");
+    s.focus();
+    s.placeholder = "输入类型名称，回车添加";
+    if (s.value.trim()) ttAddNew(s.value.trim());
+  });
+  document.addEventListener("click", function(){ if (ttPopOpen()) ttClose(); });
+
+  /* ---------- 工单弹窗 ---------- */
+  function openTicketModal(t){
+    editingId = t ? t.id : null;
+    $("tm-title").textContent = t ? "编辑工单" : "新建工单";
+    $("tm-delete").style.display = t ? "inline-block" : "none";
+    setDateValue(t ? (t.__date || "") : localToday());
+    dpClose();
+    ppManage = false; ppClose();
+    setPersonValue(t ? txt(t.requester) : "");
+    ttManage = false; ttClose();
+    setTypeValue(t ? txt(t.issue_type) : "");
+    $("tm-status").value = t ? (txt(t.status).trim() || "未处理") : "未处理";
+    $("tm-detail").value = t ? txt(t.details) : "";
+    $("tm-remark").value = t ? txt(t.remarks) : "";
+    if (!t) restoreDraft();
+    renderPeopleChips();
+    $("ticket-modal").classList.add("show");
+  }
+  function closeTicketModal(){ $("ticket-modal").classList.remove("show"); dpClose(); ppClose(); ttClose(); editingId = null; }
+  $("btn-new-ticket").addEventListener("click", function(){ openTicketModal(null); });
+  $("tm-cancel").addEventListener("click", closeTicketModal);
+  $("ticket-modal").addEventListener("click", function(e){ if (e.target === this) closeTicketModal(); });
+
+  $("tm-save").addEventListener("click", async function(){
+    var btn = this;
+    var payload = {
+      record_date: $("tm-date").value || null,
+      requester: $("tm-person").value.trim() || null,
+      issue_type: $("tm-type").value.trim() || null,
+      status: $("tm-status").value,
+      details: $("tm-detail").value.trim() || null,
+      remarks: $("tm-remark").value.trim() || null
+    };
+    if (!payload.issue_type && !payload.details) { toast("请至少填写类型或详情"); return; }
+    var rid = editingId;   // 快照，避免异步期间 UI 状态变化
+    btn.disabled = true;
+    var res = rid
+      ? await db.from("email_records").update(payload).eq("id", rid)
+      : await db.from("email_records").insert([payload]);
+    btn.disabled = false;
+    if (res.error) { toast("保存失败：" + res.error.message); return; }
+    if (payload.requester) ppRemember(payload.requester);
+    if (payload.issue_type) ttRemember(payload.issue_type);
+    clearDraft();
+    closeTicketModal();
+    toast(rid ? "工单已更新" : "工单已创建");
+    loadRecords();
+  });
+
+  $("tm-delete").addEventListener("click", async function(){
+    if (!editingId) return;
+    if (!window.confirm("确认删除这条工单？此操作不可撤销。")) return;
+    var rid = editingId;
+    var res = await db.from("email_records").delete().eq("id", rid);
+    if (res.error) { toast("删除失败：" + res.error.message); return; }
+    closeTicketModal();
+    toast("工单已删除");
+    loadRecords();
+  });
+
+  async function setTicketStatus(t, v){
+    var rid = t.id;   // 快照
+    var res = await db.from("email_records").update({ status: v }).eq("id", rid);
+    if (res.error) { toast("操作失败：" + res.error.message); return; }
+    t.status = v; t.__status = statusOf(t);
+    renderAll();
+    toast("已标记为 " + v);
+  }
+
+  /* ---------- 表单草稿 ---------- */
+  var draftTimer = null;
+  function saveDraft(){
+    try {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(function(){
+        localStorage.setItem(DRAFT_T, JSON.stringify({
+          person: $("tm-person").value, type: $("tm-type").value,
+          detail: $("tm-detail").value, remark: $("tm-remark").value
+        }));
+      }, 300);
+    } catch (e) { /* 存储不可用时静默降级 */ }
+  }
+  function clearDraft(){ try { localStorage.removeItem(DRAFT_T); } catch (e) {} }
+  function restoreDraft(){
+    var raw; try { raw = localStorage.getItem(DRAFT_T); } catch (e) { return; }
+    if (!raw) return;
+    try {
+      var d = JSON.parse(raw);
+      if (d.person) setPersonValue(d.person);
+      if (d.type) setTypeValue(d.type);
+      if (d.detail) $("tm-detail").value = d.detail;
+      if (d.remark) $("tm-remark").value = d.remark;
+    } catch (e) {}
+  }
+  ["input", "change"].forEach(function(ev){
+    document.addEventListener(ev, function(e){
+      var t = e.target;
+      if (!t || !t.id) return;
+      if (["tm-detail", "tm-remark"].indexOf(t.id) !== -1 && !editingId) saveDraft();
+    }, true);
+  });
+
+  /* ---------- Tab 切换 ---------- */
+  var tabs = document.querySelectorAll("nav.tabs button");
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener("click", function(){ switchTab(this.getAttribute("data-tab")); });
+  }
+
+  $("btn-refresh").addEventListener("click", function(){ loadRecords().then(function(){ toast("已刷新"); }); });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    if (dpPopOpen()) { dpClose(); return; }   // 先关浮层，再关弹窗
+    if (ppPopOpen()) { ppClose(); return; }
+    if (ttPopOpen()) { ttClose(); return; }
+    if ($("view-modal").classList.contains("show")) { $("view-modal").classList.remove("show"); return; }
+    closeTicketModal();
+  });
+
+  /* ---------- 启动 ---------- */
+  db.auth.onAuthStateChange(function(_event, session){ showAuthState(session); });
+  db.auth.getSession().then(function(res){ showAuthState(res.data.session); });
+})();
+</script>
+</body>
+</html>

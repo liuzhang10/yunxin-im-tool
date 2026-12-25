@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>刘芷萌 · 疫苗接种管理系统（本地版）</title>
+<!--
+  ============ Supabase 建表 SQL（在 Supabase 控制台 SQL Editor 中执行一次） ============
+
+  create table public.vaccinations (
+    id bigint generated always as identity primary key,
+    vaccine text not null,
+    plan_date date not null,
+    status text not null default '待确认',        -- 待确认 / 待接种 / 已接种
+    pay_type text not null default '免费',        -- 免费 / 自费
+    cost numeric not null default 0,
+    actual_date date,
+    remark text,
+    created_at timestamptz not null default now()
+  );
+
+  alter table public.vaccinations enable row level security;
+  -- 关键：授予 anon 角色表级权限（缺这两句会报 permission denied for table）
+  grant usage on schema public to anon;
+  grant select, insert, update, delete on public.vaccinations to anon;
+  -- 个人使用：允许匿名读写（注意：任何拿到 anon key 的人都能读写此表）
+  drop policy if exists "anon_all" on public.vaccinations;
+  create policy "anon_all" on public.vaccinations
+    for all to anon using (true) with check (true);
+  notify pgrst, 'reload schema';
+
+  -- 导入 24 条初始计划（可选，也可以直接点页面里的「导入初始计划」按钮）
+  insert into public.vaccinations (vaccine, plan_date, status, pay_type, cost, remark) values
+  ('乙肝①','2024-06-12','待确认','免费',0,'在出生的医院接种（出生后）'),
+  ('卡介苗','2024-06-12','待确认','免费',0,'在出生的医院接种（出生24小时内）'),
+  ('乙肝②','2024-07-11','待确认','免费',0,null),
+  ('十三价肺炎①','2024-08-13','待确认','自费',726,'进口'),
+  ('五价轮状①','2024-08-13','待确认','自费',166,'国产'),
+  ('脊灰灭活疫苗①','2024-08-28','待确认','免费',0,null),
+  ('四联疫苗①','2024-09-12','待确认','自费',396,null),
+  ('十三价肺炎②','2024-10-19','待确认','自费',726,'进口'),
+  ('脊灰灭活疫苗②','2024-10-24','待确认','免费',0,null),
+  ('四联疫苗②','2024-10-24','待确认','自费',396,null),
+  ('十三价肺炎③','2024-11-12','待确认','自费',726,'进口'),
+  ('四联疫苗③','2024-11-29','待确认','自费',396,null),
+  ('脊灰灭活疫苗③','2024-12-17','待确认','自费',206,null),
+  ('麻腮风疫苗①','2025-04-08','待确认','免费',0,null),
+  ('A群流脑减毒活疫苗①','2025-05-21','待确认','免费',0,null),
+  ('乙肝③','2025-05-21','待确认','免费',0,null),
+  ('乙脑减毒活疫苗①','2025-06-04','待确认','免费',0,null),
+  ('手足口疫苗①','2025-07-02','待确认','自费',216,null),
+  ('A群流脑减毒活疫苗②','2025-11-04','待确认','免费',0,null),
+  ('水痘疫苗','2025-11-19','待确认','免费',0,null),
+  ('甲肝疫苗','2026-04-04','待确认','免费',0,null),
+  ('四联疫苗④','2026-05-07','待确认','自费',396,null),
+  ('乙脑减毒活疫苗②','2026-08-14','待确认','免费',0,null),
+  ('手足口疫苗②','2026-12-02','待确认','自费',216,null);
+
+  ==============================================================================
+-->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --primary: #0d9488;
+    --primary-dark: #0f766e;
+    --primary-light: #ccfbf1;
+    --bg: #f4f7f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-sub: #64748b;
+    --border: #e2e8f0;
+    --green: #16a34a;
+    --green-bg: #dcfce7;
+    --blue: #2563eb;
+    --blue-bg: #dbeafe;
+    --amber: #d97706;
+    --amber-bg: #fef3c7;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --radius: 14px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 4px 14px rgba(15, 23, 42, .05);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6; padding-bottom: 60px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  img { max-width: 100%; height: auto; }
+
+  .hero {
+    background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);
+    color: #fff; padding: 28px 0 64px; margin-bottom: -40px;
+  }
+  .hero-inner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .avatar {
+    width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.22);
+    display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0;
+  }
+  .hero h1 { font-size: 22px; font-weight: 700; }
+  .hero .sub { font-size: 13px; opacity: .92; }
+  .hero .sub span { margin-right: 14px; }
+  .mode-tag {
+    margin-left: auto; font-size: 12px; padding: 4px 12px; border-radius: 99px;
+    background: rgba(255,255,255,.2); white-space: nowrap;
+  }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+  .kpi .label { font-size: 12px; color: var(--text-sub); }
+  .kpi .value { font-size: 26px; font-weight: 700; margin-top: 2px; }
+  .kpi .hint { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+  .kpi.done .value { color: var(--green); }
+  .kpi.todo .value { color: var(--amber); }
+  .kpi.cost .value { color: var(--primary-dark); }
+
+  .progress-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 18px; margin-bottom: 16px; }
+  .progress-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+  .progress-head .pct { font-weight: 700; color: var(--primary-dark); }
+  .bar { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #14b8a6, #16a34a); border-radius: 99px; transition: width .5s; }
+
+  .next-card {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 16px 18px; margin-bottom: 16px; border-left: 4px solid var(--primary);
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .next-icon { font-size: 26px; }
+  .next-body { flex: 1; min-width: 200px; }
+  .next-title { font-size: 12px; color: var(--text-sub); }
+  .next-name { font-size: 17px; font-weight: 700; }
+  .next-meta { font-size: 12px; color: var(--text-sub); }
+  .next-count { text-align: center; }
+  .next-count .days { font-size: 22px; font-weight: 700; color: var(--primary-dark); }
+  .next-count .days-label { font-size: 11px; color: var(--text-sub); }
+
+  .notice {
+    background: var(--amber-bg); border: 1px solid #fde68a; color: #92400e;
+    border-radius: 10px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .notice.info { background: var(--blue-bg); border-color: #bfdbfe; color: #1e40af; }
+  .notice .grow { flex: 1; min-width: 220px; }
+
+  .toolbar {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 12px 14px; margin-bottom: 14px;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .toolbar input[type="search"], .toolbar select {
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-size: 13px; background: #fff; color: var(--text); outline: none;
+  }
+  .toolbar input[type="search"] { flex: 1; min-width: 150px; }
+  .toolbar input[type="search"]:focus, .toolbar select:focus { border-color: var(--primary); }
+  .btn {
+    border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; cursor: pointer;
+    background: var(--primary); color: #fff; font-weight: 600; transition: background .15s;
+  }
+  .btn:hover { background: var(--primary-dark); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.ghost { background: #fff; color: var(--primary-dark); border: 1px solid var(--primary); }
+  .btn.ghost:hover { background: var(--primary-light); }
+  .btn.small { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+  .btn.danger-ghost { background: #fff; color: var(--red); border: 1px solid #fca5a5; }
+  .btn.danger-ghost:hover { background: var(--red-bg); }
+
+  .table-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .table-head { padding: 14px 18px 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .table-head h2 { font-size: 15px; }
+  .table-head .count { font-size: 12px; color: var(--text-sub); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    text-align: left; padding: 10px 12px; background: #f8fafc; color: var(--text-sub);
+    font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  tbody td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  .vax-name { font-weight: 600; }
+  .date-main { white-space: nowrap; }
+  .date-sub { font-size: 11px; color: var(--text-sub); white-space: nowrap; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .badge.done { background: var(--green-bg); color: var(--green); }
+  .badge.plan { background: var(--blue-bg); color: var(--blue); }
+  .badge.pend { background: var(--amber-bg); color: var(--amber); }
+  .overdue-tag { font-size: 11px; color: var(--red); margin-left: 4px; white-space: nowrap; }
+  .pay-tag { font-size: 11px; padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
+  .pay-tag.free { background: #f1f5f9; color: var(--text-sub); }
+  .pay-tag.self { background: var(--primary-light); color: var(--primary-dark); }
+  .cost-val { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .remark-text { color: var(--text-sub); font-size: 12px; max-width: 180px; }
+  .row-actions { white-space: nowrap; display: flex; gap: 6px; }
+
+  .state-box { padding: 40px 20px; text-align: center; color: var(--text-sub); font-size: 13px; }
+  .state-box .icon { font-size: 30px; margin-bottom: 8px; }
+  .state-box.error { color: var(--red); }
+
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 50;
+    display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto;
+  }
+  .modal-mask.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(15,23,42,.25); }
+  .modal-head { padding: 18px 22px 0; display: flex; justify-content: space-between; align-items: center; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-close { border: none; background: none; font-size: 20px; cursor: pointer; color: var(--text-sub); line-height: 1; }
+  .modal form { padding: 16px 22px 22px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-item { display: flex; flex-direction: column; gap: 4px; }
+  .form-item.full { grid-column: 1 / -1; }
+  .form-item label { font-size: 12px; color: var(--text-sub); font-weight: 600; }
+  .form-item label .req { color: var(--red); }
+  .form-item input, .form-item select, .form-item textarea {
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font-size: 13px;
+    font-family: inherit; color: var(--text); outline: none; background: #fff; width: 100%;
+  }
+  .form-item input:focus, .form-item select:focus, .form-item textarea:focus { border-color: var(--primary); }
+  .form-item textarea { resize: vertical; min-height: 56px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(20px);
+    background: #1e293b; color: #fff; padding: 10px 20px; border-radius: 10px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: all .25s; z-index: 99; max-width: 86vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.err { background: var(--red); }
+
+  @media (max-width: 720px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .hero { padding: 22px 0 56px; }
+    .hero h1 { font-size: 19px; }
+    .mode-tag { margin-left: 0; }
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tbody tr { border: 1px solid var(--border); border-radius: 12px; margin: 10px 12px; padding: 6px 0; width: auto; }
+    tbody td { border-bottom: none; padding: 5px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    tbody td::before { content: attr(data-label); font-size: 12px; color: var(--text-sub); flex-shrink: 0; }
+    .remark-text { max-width: none; text-align: right; }
+    .row-actions { justify-content: flex-end; }
+    .form-grid { grid-template-columns: 1fr; }
+    .next-count { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <div class="avatar">👶</div>
+    <div>
+      <h1>刘芷萌 · 疫苗接种管理系统</h1>
+      <div class="sub">
+        <span>出生日期：2024-06-11</span>
+        <span id="currentAge">当前月龄：计算中…</span>
+      </div>
+    </div>
+    <span class="mode-tag" id="modeTag">检测数据源…</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="notice info" id="modeNotice" style="display:none">
+    <span class="grow" id="modeNoticeText"></span>
+    <button class="btn small ghost" id="seedBtn" type="button" style="display:none">导入 24 条初始计划</button>
+  </div>
+
+  <div class="notice" id="sqlHelp" style="display:none; flex-direction:column; align-items:stretch;">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="grow" id="sqlHelpText">🛠️ 检测到云端还没有 <b>vaccinations</b> 表：打开 Supabase 控制台 → 左侧 <b>SQL Editor</b> → 粘贴下面的 SQL → 点 <b>Run</b>，然后刷新本页即可。</span>
+      <button class="btn small" id="copySqlBtn" type="button">复制 SQL</button>
+    </div>
+    <pre id="sqlPre" style="margin-top:10px; background:#fff; border:1px solid #fde68a; border-radius:8px; padding:12px; font-size:11.5px; line-height:1.5; overflow-x:auto; white-space:pre; color:#334155; max-height:300px; overflow-y:auto;"></pre>
+  </div>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="label">计划总剂次</div>
+      <div class="value" id="kpiTotal">–</div>
+      <div class="hint" id="kpiVaxKinds"></div>
+    </div>
+    <div class="kpi done">
+      <div class="label">已接种</div>
+      <div class="value" id="kpiDone">–</div>
+      <div class="hint" id="kpiDoneHint"></div>
+    </div>
+    <div class="kpi todo">
+      <div class="label">待办剂次</div>
+      <div class="value" id="kpiTodo">–</div>
+      <div class="hint" id="kpiOverdue"></div>
+    </div>
+    <div class="kpi cost">
+      <div class="label">自费合计</div>
+      <div class="value" id="kpiCost">–</div>
+      <div class="hint" id="kpiSpent"></div>
+    </div>
+  </section>
+
+  <section class="progress-card">
+    <div class="progress-head">
+      <span>接种进度</span>
+      <span class="pct" id="progressPct">0%</span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="progressFill" style="width:0%"></div></div>
+  </section>
+
+  <section class="next-card" id="nextCard" style="display:none">
+    <div class="next-icon">💉</div>
+    <div class="next-body">
+      <div class="next-title" id="nextTitle">下一针</div>
+      <div class="next-name" id="nextName"></div>
+      <div class="next-meta" id="nextMeta"></div>
+    </div>
+    <div class="next-count">
+      <div class="days" id="nextDays"></div>
+      <div class="days-label" id="nextDaysLabel"></div>
+    </div>
+  </section>
+
+  <div class="notice" id="confirmNotice" style="display:none">
+    <span class="grow">⚠️ 原始计划表没有接种状态字段，已到期的剂次初始为「待确认」。请核对后逐条标记，或一键全部确认。</span>
+    <button class="btn small ghost" id="bulkDoneBtn" type="button">一键全部标记已接种</button>
+  </div>
+
+  <section class="toolbar">
+    <input type="search" id="searchInput" placeholder="搜索疫苗名称 / 备注…" aria-label="搜索">
+    <select id="statusFilter" aria-label="按状态筛选">
+      <option value="">全部状态</option>
+      <option value="待确认">待确认</option>
+      <option value="待接种">待接种</option>
+      <option value="已接种">已接种</option>
+    </select>
+    <select id="payFilter" aria-label="按费用类型筛选">
+      <option value="">全部费用</option>
+      <option value="免费">免费</option>
+      <option value="自费">自费</option>
+    </select>
+    <select id="sortOrder" aria-label="排序">
+      <option value="asc">日期 早→晚</option>
+      <option value="desc">日期 晚→早</option>
+    </select>
+    <button class="btn" id="addBtn" type="button">＋ 新增剂次</button>
+  </section>
+
+  <section class="table-card">
+    <div class="table-head">
+      <h2>接种记录</h2>
+      <span class="count" id="rowCount"></span>
+    </div>
+    <div id="tableArea">
+      <div class="state-box" id="loadingBox"><div class="icon">⏳</div>数据加载中…</div>
+      <table id="vaxTable" style="display:none">
+        <thead>
+          <tr>
+            <th>疫苗</th><th>计划日期</th><th>状态</th><th>费用</th><th>实际接种</th><th>备注</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="vaxTbody"></tbody>
+      </table>
+      <div class="state-box" id="emptyBox" style="display:none"><div class="icon">🗂️</div>暂无符合条件的记录</div>
+      <div class="state-box error" id="errorBox" style="display:none"><div class="icon">⚠️</div><span id="errorMsg">数据加载失败，请刷新重试</span></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">新增剂次</h3>
+      <button class="modal-close" id="modalClose" type="button" aria-label="关闭">✕</button>
+    </div>
+    <form id="vaxForm">
+      <div class="form-grid">
+        <div class="form-item full">
+          <label>疫苗名称 <span class="req">*</span></label>
+          <input type="text" name="vaccine" required maxlength="60" placeholder="如：乙肝①、十三价肺炎②">
+        </div>
+        <div class="form-item">
+          <label>计划接种日期 <span class="req">*</span></label>
+          <input type="date" name="plan_date" required>
+        </div>
+        <div class="form-item">
+          <label>接种状态</label>
+          <select name="status">
+            <option value="待确认">待确认</option>
+            <option value="待接种">待接种</option>
+            <option value="已接种">已接种</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label>是否自费</label>
+          <select name="pay_type">
+            <option value="免费">免费</option>
+            <option value="自费">自费</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label>费用（元）</label>
+          <input type="number" name="cost" min="0" step="0.01" value="0">
+        </div>
+        <div class="form-item full">
+          <label>实际接种日期</label>
+          <input type="date" name="actual_date">
+        </div>
+        <div class="form-item full">
+          <label>备注</label>
+          <textarea name="remark" maxlength="300" placeholder="接种地点、进口/国产等"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="cancelBtn" type="button">取消</button>
+        <button class="btn" id="saveBtn" type="submit">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+// ======== 在这里填入你的 Supabase 项目信息 ========
+const SUPABASE_URL = 'https://rmrjjcubvskhqndfbkyv.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ptkFshv7uyw1qhqTjTrnAg_bHR0uWUT';
+// 填好后保存本文件并刷新页面即自动切换为 Supabase 云端存储；
+// 未填写（保持 xxx）时使用浏览器 localStorage 本地存储，双击即可离线使用。
+// 建表 SQL 见本文件顶部注释。
+// =================================================
+
+(function () {
+  'use strict';
+  var BIRTH = new Date(2024, 5, 11); // 2024-06-11
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  var LS_KEY = 'vaxRecords:v1';
+  var DRAFT_KEY = 'vaxFormDraft:local:v1';
+  var TABLE = 'vaccinations';
+
+  /* ---------- 24 条初始计划（与原始 Excel 一致，已修正笔误） ---------- */
+  var SEED = [
+    { vaccine: '乙肝①', plan_date: '2024-06-12', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: '在出生的医院接种（出生后）' },
+    { vaccine: '卡介苗', plan_date: '2024-06-12', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: '在出生的医院接种（出生24小时内）' },
+    { vaccine: '乙肝②', plan_date: '2024-07-11', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '十三价肺炎①', plan_date: '2024-08-13', status: '待确认', pay_type: '自费', cost: 726, actual_date: null, remark: '进口' },
+    { vaccine: '五价轮状①', plan_date: '2024-08-13', status: '待确认', pay_type: '自费', cost: 166, actual_date: null, remark: '国产' },
+    { vaccine: '脊灰灭活疫苗①', plan_date: '2024-08-28', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '四联疫苗①', plan_date: '2024-09-12', status: '待确认', pay_type: '自费', cost: 396, actual_date: null, remark: null },
+    { vaccine: '十三价肺炎②', plan_date: '2024-10-19', status: '待确认', pay_type: '自费', cost: 726, actual_date: null, remark: '进口' },
+    { vaccine: '脊灰灭活疫苗②', plan_date: '2024-10-24', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '四联疫苗②', plan_date: '2024-10-24', status: '待确认', pay_type: '自费', cost: 396, actual_date: null, remark: null },
+    { vaccine: '十三价肺炎③', plan_date: '2024-11-12', status: '待确认', pay_type: '自费', cost: 726, actual_date: null, remark: '进口' },
+    { vaccine: '四联疫苗③', plan_date: '2024-11-29', status: '待确认', pay_type: '自费', cost: 396, actual_date: null, remark: null },
+    { vaccine: '脊灰灭活疫苗③', plan_date: '2024-12-17', status: '待确认', pay_type: '自费', cost: 206, actual_date: null, remark: null },
+    { vaccine: '麻腮风疫苗①', plan_date: '2025-04-08', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: 'A群流脑减毒活疫苗①', plan_date: '2025-05-21', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '乙肝③', plan_date: '2025-05-21', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '乙脑减毒活疫苗①', plan_date: '2025-06-04', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '手足口疫苗①', plan_date: '2025-07-02', status: '待确认', pay_type: '自费', cost: 216, actual_date: null, remark: null },
+    { vaccine: 'A群流脑减毒活疫苗②', plan_date: '2025-11-04', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '水痘疫苗', plan_date: '2025-11-19', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '甲肝疫苗', plan_date: '2026-04-04', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '四联疫苗④', plan_date: '2026-05-07', status: '待确认', pay_type: '自费', cost: 396, actual_date: null, remark: null },
+    { vaccine: '乙脑减毒活疫苗②', plan_date: '2026-08-14', status: '待确认', pay_type: '免费', cost: 0, actual_date: null, remark: null },
+    { vaccine: '手足口疫苗②', plan_date: '2026-12-02', status: '待确认', pay_type: '自费', cost: 216, actual_date: null, remark: null }
+  ];
+
+  /* ---------- 数据适配层：Supabase 或 localStorage ---------- */
+  var supa = null;
+  var useSupabase = false;
+  var configured = SUPABASE_URL.indexOf('xxx') === -1 && SUPABASE_ANON_KEY.indexOf('xxx') === -1 &&
+    /^https:\/\/.+\.supabase\.(co|in)/.test(SUPABASE_URL);
+  if (configured && window.supabase && window.supabase.createClient) {
+    try {
+      supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      useSupabase = true;
+    } catch (err) { console.error('[supabase] 初始化失败:', err); }
+  }
+
+  function lsRead() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (err) {}
+    return null;
+  }
+  function lsWrite(rows) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(rows)); }
+    catch (err) { toast('本地存储写入失败（可能是隐私模式）', true); }
+  }
+  function lsInit() {
+    var rows = lsRead();
+    if (rows === null) {
+      rows = SEED.map(function (r, i) {
+        var c = {}; for (var k in r) c[k] = r[k];
+        c.id = 'local-' + (i + 1);
+        return c;
+      });
+      lsWrite(rows);
+    }
+    return rows;
+  }
+  function newLocalId() { return 'local-' + Date.now() + '-' + Math.floor(Math.random() * 1e6); }
+
+  var api = {
+    list: function () {
+      if (useSupabase) {
+        return supa.from(TABLE).select('*').order('plan_date', { ascending: true }).order('id')
+          .then(function (res) {
+            if (res.error) throw res.error;
+            return res.data || [];
+          });
+      }
+      return Promise.resolve(lsInit().slice().sort(function (a, b) {
+        return String(a.plan_date).localeCompare(String(b.plan_date));
+      }));
+    },
+    add: function (row) {
+      if (useSupabase) {
+        return supa.from(TABLE).insert(row).then(function (res) { if (res.error) throw res.error; });
+      }
+      var rows = lsInit();
+      var c = {}; for (var k in row) c[k] = row[k];
+      c.id = newLocalId();
+      rows.push(c); lsWrite(rows);
+      return Promise.resolve();
+    },
+    update: function (id, patch) {
+      if (useSupabase) {
+        return supa.from(TABLE).update(patch).eq('id', id).then(function (res) { if (res.error) throw res.error; });
+      }
+      var rows = lsInit();
+      for (var i = 0; i < rows.length; i++) {
+        if (String(rows[i].id) === String(id)) { for (var k in patch) rows[i][k] = patch[k]; break; }
+      }
+      lsWrite(rows);
+      return Promise.resolve();
+    },
+    remove: function (id) {
+      if (useSupabase) {
+        return supa.from(TABLE).delete().eq('id', id).then(function (res) { if (res.error) throw res.error; });
+      }
+      var rows = lsInit().filter(function (r) { return String(r.id) !== String(id); });
+      lsWrite(rows);
+      return Promise.resolve();
+    },
+    seed: function () {
+      if (useSupabase) {
+        return supa.from(TABLE).insert(SEED).then(function (res) { if (res.error) throw res.error; });
+      }
+      lsWrite([]); // 清空后由 lsInit 重新播种
+      try { localStorage.removeItem(LS_KEY); } catch (err) {}
+      lsInit();
+      return Promise.resolve();
+    }
+  };
+
+  /* ---------- 工具 ---------- */
+  var allRows = [];
+  var editingId = '';
+  var toastTimer = null;
+  var draftTimer = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function toast(msg, isErr) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = isErr ? 'show err' : 'show';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = ''; }, 2600);
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseDate(v) {
+    if (!v) return null;
+    var s = String(v).slice(0, 10).split('-');
+    if (s.length !== 3) return null;
+    var d = new Date(+s[0], +s[1] - 1, +s[2]);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function today() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function dayDiff(a, b) { return Math.round((a.getTime() - b.getTime()) / 86400000); }
+  function ageText(date, withYear) {
+    if (!date || date < BIRTH) return '';
+    var months = (date.getFullYear() - BIRTH.getFullYear()) * 12 + (date.getMonth() - BIRTH.getMonth());
+    var anchor = new Date(BIRTH.getFullYear(), BIRTH.getMonth() + months, BIRTH.getDate());
+    if (anchor > date) { months -= 1; anchor = new Date(BIRTH.getFullYear(), BIRTH.getMonth() + months, BIRTH.getDate()); }
+    var days = dayDiff(date, anchor);
+    if (withYear && months >= 12) return Math.floor(months / 12) + '岁' + (months % 12) + '月' + days + '天';
+    return months + '月' + days + '天';
+  }
+  function statusClass(s) {
+    if (s === '已接种') return 'done';
+    if (s === '待接种') return 'plan';
+    return 'pend';
+  }
+
+  /* ---------- 建表 SQL（与文件顶部注释一致，供页面内一键复制） ---------- */
+  var SETUP_SQL = [
+    "create table public.vaccinations (",
+    "  id bigint generated always as identity primary key,",
+    "  vaccine text not null,",
+    "  plan_date date not null,",
+    "  status text not null default '待确认',",
+    "  pay_type text not null default '免费',",
+    "  cost numeric not null default 0,",
+    "  actual_date date,",
+    "  remark text,",
+    "  created_at timestamptz not null default now()",
+    ");",
+    "",
+    "alter table public.vaccinations enable row level security;",
+    "",
+    "-- 关键：先给 anon 角色授予表级权限（缺这句就会 permission denied）",
+    "grant usage on schema public to anon;",
+    "grant select, insert, update, delete on public.vaccinations to anon;",
+    "",
+    "-- RLS 策略（可重复执行）",
+    "drop policy if exists \"anon_all\" on public.vaccinations;",
+    "create policy \"anon_all\" on public.vaccinations",
+    "  for all to anon using (true) with check (true);",
+    "",
+    "notify pgrst, 'reload schema';"
+  ].join('\n');
+
+  var FIX_PERMISSION_SQL = [
+    "grant usage on schema public to anon;",
+    "grant select, insert, update, delete on public.vaccinations to anon;",
+    "",
+    "drop policy if exists \"anon_all\" on public.vaccinations;",
+    "create policy \"anon_all\" on public.vaccinations",
+    "  for all to anon using (true) with check (true);",
+    "",
+    "notify pgrst, 'reload schema';"
+  ].join('\n');
+
+  function isMissingTable(err) {
+    var msg = String(err && err.message || '');
+    var code = String(err && err.code || '');
+    return code === '42P01' || code === 'PGRST205' ||
+      /does not exist/i.test(msg) || /schema cache/i.test(msg) ||
+      /Could not find the table/i.test(msg);
+  }
+  function isPermissionDenied(err) {
+    var msg = String(err && err.message || '');
+    var code = String(err && err.code || '');
+    return code === '42501' || /permission denied/i.test(msg) ||
+      /row-level security/i.test(msg) || /violates row-level security policy/i.test(msg);
+  }
+  var currentSql = '';
+  function showSqlHelp(kind) {
+    currentSql = kind === 'permission' ? FIX_PERMISSION_SQL : SETUP_SQL;
+    $('sqlPre').textContent = currentSql;
+    $('sqlHelpText').innerHTML = kind === 'permission'
+      ? '🔑 表已存在但 <b>anon 角色没有权限</b>：打开 Supabase 控制台 → <b>SQL Editor</b> → 粘贴下面的授权 SQL → 点 <b>Run</b>，然后刷新本页即可。'
+      : '🛠️ 云端还没有 <b>vaccinations</b> 表：打开 Supabase 控制台 → 左侧 <b>SQL Editor</b> → 粘贴下面的 SQL → 点 <b>Run</b>，然后刷新本页即可。';
+    $('sqlHelp').style.display = 'flex';
+  }
+  $('copySqlBtn').addEventListener('click', function () {
+    var btn = this;
+    function ok() { btn.textContent = '已复制 ✓'; setTimeout(function () { btn.textContent = '复制 SQL'; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(currentSql || SETUP_SQL).then(ok).catch(function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = currentSql || SETUP_SQL;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        ok();
+      } catch (err) { toast('复制失败，请手动选中下方 SQL 复制', true); }
+    }
+  });
+
+  /* ---------- 模式提示 ---------- */
+  function setModeUI() {
+    if (useSupabase) {
+      $('modeTag').textContent = '☁️ Supabase 云端';
+      $('modeNotice').style.display = 'none';
+    } else {
+      $('modeTag').textContent = '💾 本地离线模式';
+      $('modeNotice').style.display = 'flex';
+      $('modeNoticeText').textContent = configured
+        ? '已填写 Supabase 配置，但客户端脚本未加载（可能离线）。当前使用浏览器本地存储，联网刷新后自动切换云端。'
+        : '当前为本地离线模式：数据保存在此浏览器的 localStorage 中，双击文件即可使用。在文件顶部填入 Supabase 配置后自动切换云端存储。';
+    }
+  }
+
+  /* ---------- 加载与渲染 ---------- */
+  function loadData() {
+    api.list().then(function (rows) {
+      allRows = rows || [];
+      render();
+      if (useSupabase) {
+        $('sqlHelp').style.display = 'none';
+        if (!allRows.length) {
+          $('modeNotice').style.display = 'flex';
+          $('modeNoticeText').textContent = '云端表 vaccinations 为空。可一键导入 24 条初始计划。';
+          $('seedBtn').style.display = 'inline-block';
+        } else {
+          $('seedBtn').style.display = 'none';
+          $('modeNotice').style.display = 'none';
+        }
+      }
+    }).catch(function (err) {
+      console.error('[data] 加载失败:', err);
+      var msg = '数据加载失败';
+      if (useSupabase) {
+        if (isMissingTable(err)) {
+          msg = '云端还没有 vaccinations 表（或表刚建好、接口缓存未刷新）。请按下方指引执行建表 SQL 后刷新本页；若刚执行过 SQL，等几秒再刷新一次即可。';
+          showSqlHelp('create');
+        } else if (isPermissionDenied(err)) {
+          msg = '表已存在，但 anon（匿名）角色缺少读写权限。请在 Supabase SQL Editor 执行下方的授权 SQL（grant + 策略），然后刷新本页。';
+          showSqlHelp('permission');
+        } else {
+          msg += '：' + (err && err.message ? err.message : '请检查 Supabase 配置、网络与建表 SQL');
+        }
+      }
+      showError(msg);
+    });
+  }
+  function showError(msg) {
+    $('loadingBox').style.display = 'none';
+    $('vaxTable').style.display = 'none';
+    $('emptyBox').style.display = 'none';
+    $('errorBox').style.display = 'block';
+    $('errorMsg').textContent = msg;
+  }
+
+  function render() {
+    $('currentAge').textContent = '当前月龄：' + ageText(today(), true);
+    var total = allRows.length;
+    var done = 0, todo = 0, overdue = 0, selfTotal = 0, spent = 0;
+    var kinds = {};
+    var t = today();
+    allRows.forEach(function (r) {
+      var name = String(r.vaccine || '').replace(/[①②③④⑤\s]/g, '');
+      if (name) kinds[name] = 1;
+      var st = r.status || '待确认';
+      var cost = Number(r.cost) || 0;
+      var isSelf = r.pay_type === '自费';
+      if (isSelf) selfTotal += cost;
+      if (st === '已接种') { done += 1; if (isSelf) spent += cost; }
+      else {
+        todo += 1;
+        var d = parseDate(r.plan_date);
+        if (d && d < t) overdue += 1;
+      }
+    });
+    $('kpiTotal').textContent = total;
+    $('kpiVaxKinds').textContent = '覆盖 ' + Object.keys(kinds).length + ' 种疫苗';
+    $('kpiDone').textContent = done;
+    $('kpiDoneHint').textContent = total ? '完成率 ' + Math.round(done / total * 100) + '%' : '';
+    $('kpiTodo').textContent = todo;
+    $('kpiOverdue').textContent = overdue ? '其中 ' + overdue + ' 剂已到期' : '无到期未确认';
+    $('kpiCost').textContent = '¥' + selfTotal.toLocaleString('zh-CN');
+    $('kpiSpent').textContent = '已支出 ¥' + spent.toLocaleString('zh-CN');
+    var pct = total ? Math.round(done / total * 100) : 0;
+    $('progressPct').textContent = done + ' / ' + total + ' 剂 · ' + pct + '%';
+    $('progressFill').style.width = pct + '%';
+    renderNext(t);
+    $('confirmNotice').style.display = overdue > 0 ? 'flex' : 'none';
+    renderTable(t);
+  }
+
+  function renderNext(t) {
+    var upcoming = null, pending = null;
+    allRows.forEach(function (r) {
+      if ((r.status || '待确认') === '已接种') return;
+      var d = parseDate(r.plan_date);
+      if (!d) return;
+      if (d >= t) { if (!upcoming || d < parseDate(upcoming.plan_date)) upcoming = r; }
+      else if (!pending || d < parseDate(pending.plan_date)) pending = r;
+    });
+    var target = upcoming || pending;
+    var card = $('nextCard');
+    if (!target) {
+      if (allRows.length) {
+        card.style.display = 'flex';
+        $('nextTitle').textContent = '接种计划';
+        $('nextName').textContent = '全部剂次已完成 🎉';
+        $('nextMeta').textContent = '共 ' + allRows.length + ' 剂，继续保持！';
+        $('nextDays').textContent = '✓';
+        $('nextDaysLabel').textContent = '';
+      } else { card.style.display = 'none'; }
+      return;
+    }
+    card.style.display = 'flex';
+    var d = parseDate(target.plan_date);
+    var diff = dayDiff(d, t);
+    $('nextTitle').textContent = upcoming ? '下一针提醒' : '最早待确认剂次';
+    $('nextName').textContent = String(target.vaccine || '');
+    $('nextMeta').textContent = fmtDate(d) + ' ' + WEEK[d.getDay()] + ' · 月龄 ' + ageText(d, false) +
+      (target.pay_type === '自费' ? ' · 自费 ¥' + (Number(target.cost) || 0) : ' · 免费');
+    $('nextDays').textContent = Math.abs(diff);
+    $('nextDaysLabel').textContent = diff >= 0 ? '天后' : '天前到期';
+  }
+
+  function currentFiltered() {
+    var kw = $('searchInput').value.trim().toLowerCase();
+    var st = $('statusFilter').value;
+    var pay = $('payFilter').value;
+    var rows = allRows.filter(function (r) {
+      if (st && (r.status || '') !== st) return false;
+      if (pay && (r.pay_type || '') !== pay) return false;
+      if (kw) {
+        var hay = (String(r.vaccine || '') + ' ' + String(r.remark || '')).toLowerCase();
+        if (hay.indexOf(kw) === -1) return false;
+      }
+      return true;
+    });
+    if ($('sortOrder').value === 'desc') rows = rows.slice().reverse();
+    return rows;
+  }
+
+  function renderTable(t) {
+    $('loadingBox').style.display = 'none';
+    $('errorBox').style.display = 'none';
+    var rows = currentFiltered();
+    $('rowCount').textContent = '共 ' + rows.length + ' 条' + (rows.length !== allRows.length ? '（全部 ' + allRows.length + ' 条）' : '');
+    var tbody = $('vaxTbody');
+    tbody.innerHTML = '';
+    if (!rows.length) {
+      $('vaxTable').style.display = 'none';
+      $('emptyBox').style.display = 'block';
+      return;
+    }
+    $('emptyBox').style.display = 'none';
+    $('vaxTable').style.display = 'table';
+
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      var d = parseDate(r.plan_date);
+      var st = r.status || '待确认';
+      var isOverdue = st !== '已接种' && d && d < t;
+
+      var td1 = document.createElement('td'); td1.setAttribute('data-label', '疫苗');
+      var nameEl = document.createElement('span'); nameEl.className = 'vax-name';
+      nameEl.textContent = String(r.vaccine || ''); td1.appendChild(nameEl);
+
+      var td2 = document.createElement('td'); td2.setAttribute('data-label', '计划日期');
+      var dm = document.createElement('span'); dm.className = 'date-main';
+      dm.textContent = d ? fmtDate(d) : '—';
+      var ds = document.createElement('span'); ds.className = 'date-sub';
+      ds.textContent = d ? ' ' + WEEK[d.getDay()] + ' · ' + ageText(d, false) : '';
+      td2.appendChild(dm); td2.appendChild(ds);
+
+      var td3 = document.createElement('td'); td3.setAttribute('data-label', '状态');
+      var badge = document.createElement('span'); badge.className = 'badge ' + statusClass(st);
+      badge.textContent = st; td3.appendChild(badge);
+      if (isOverdue) {
+        var od = document.createElement('span'); od.className = 'overdue-tag'; od.textContent = '已到期';
+        td3.appendChild(od);
+      }
+
+      var td4 = document.createElement('td'); td4.setAttribute('data-label', '费用');
+      var pay = document.createElement('span');
+      pay.className = 'pay-tag ' + (r.pay_type === '自费' ? 'self' : 'free');
+      pay.textContent = r.pay_type || '免费';
+      var cv = document.createElement('span'); cv.className = 'cost-val';
+      cv.textContent = r.pay_type === '自费' ? ' ¥' + (Number(r.cost) || 0).toLocaleString('zh-CN') : '';
+      td4.appendChild(pay); td4.appendChild(cv);
+
+      var td5 = document.createElement('td'); td5.setAttribute('data-label', '实际接种');
+      var actualEl = document.createElement('span'); actualEl.className = 'date-main';
+      var ad = parseDate(r.actual_date);
+      actualEl.textContent = ad ? fmtDate(ad) : '—'; td5.appendChild(actualEl);
+
+      var td6 = document.createElement('td'); td6.setAttribute('data-label', '备注');
+      var rm = document.createElement('span'); rm.className = 'remark-text';
+      rm.textContent = String(r.remark || '').trim() || '—'; td6.appendChild(rm);
+
+      var td7 = document.createElement('td'); td7.setAttribute('data-label', '操作');
+      var acts = document.createElement('span'); acts.className = 'row-actions';
+      if (st !== '已接种') {
+        var doneBtn = document.createElement('button');
+        doneBtn.className = 'btn small'; doneBtn.type = 'button'; doneBtn.textContent = '✓ 已接种';
+        doneBtn.addEventListener('click', function () { markDone(r, doneBtn); });
+        acts.appendChild(doneBtn);
+      }
+      var editBtn = document.createElement('button');
+      editBtn.className = 'btn small ghost'; editBtn.type = 'button'; editBtn.textContent = '编辑';
+      editBtn.addEventListener('click', function () { openModal(r); });
+      acts.appendChild(editBtn);
+      var delBtn = document.createElement('button');
+      delBtn.className = 'btn small danger-ghost'; delBtn.type = 'button'; delBtn.textContent = '删除';
+      delBtn.addEventListener('click', function () { removeRow(r); });
+      acts.appendChild(delBtn);
+      td7.appendChild(acts);
+
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      tr.appendChild(td4); tr.appendChild(td5); tr.appendChild(td6); tr.appendChild(td7);
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ---------- 写操作 ---------- */
+  function markDone(r, btn) {
+    var id = r.id;
+    var d = parseDate(r.plan_date);
+    var actual = d && d <= today() ? fmtDate(d) : fmtDate(today());
+    btn.disabled = true; btn.textContent = '提交中…';
+    api.update(id, { status: '已接种', actual_date: actual })
+      .then(function () { toast('已标记接种：' + (r.vaccine || '')); loadData(); })
+      .catch(function (err) { console.error('[data] 更新失败:', err); toast('操作失败：' + (err && err.message || '请重试'), true); })
+      .then(function () { btn.disabled = false; btn.textContent = '✓ 已接种'; });
+  }
+
+  function removeRow(r) {
+    if (!window.confirm('确定删除「' + (r.vaccine || '') + '（' + String(r.plan_date || '').slice(0, 10) + '）」这条记录吗？删除后不可恢复。')) return;
+    api.remove(r.id)
+      .then(function () { toast('已删除'); loadData(); })
+      .catch(function (err) { console.error('[data] 删除失败:', err); toast('删除失败：' + (err && err.message || '请重试'), true); });
+  }
+
+  $('bulkDoneBtn').addEventListener('click', function () {
+    var t = today();
+    var targets = allRows.filter(function (r) {
+      var d = parseDate(r.plan_date);
+      return (r.status || '') !== '已接种' && d && d < t;
+    });
+    if (!targets.length) { toast('没有待确认的到期剂次'); return; }
+    if (!window.confirm('将把 ' + targets.length + ' 条已到期的待确认/待接种记录全部标记为「已接种」（实际日期按计划日期），确定吗？')) return;
+    var btn = $('bulkDoneBtn');
+    btn.disabled = true; btn.textContent = '处理中 0/' + targets.length;
+    var i = 0, failed = 0;
+    function step() {
+      if (i >= targets.length) {
+        btn.disabled = false; btn.textContent = '一键全部标记已接种';
+        toast(failed ? '完成，但有 ' + failed + ' 条失败，请刷新核对' : '已全部标记为已接种', !!failed);
+        loadData();
+        return;
+      }
+      var r = targets[i];
+      var d = parseDate(r.plan_date);
+      api.update(r.id, { status: '已接种', actual_date: fmtDate(d) })
+        .then(function () { i += 1; btn.textContent = '处理中 ' + i + '/' + targets.length; setTimeout(step, useSupabase ? 120 : 0); })
+        .catch(function (err) { console.error('[data] 批量更新失败:', err); failed += 1; i += 1; setTimeout(step, 120); });
+    }
+    step();
+  });
+
+  $('seedBtn').addEventListener('click', function () {
+    if (!window.confirm('向云端表导入 24 条初始接种计划？')) return;
+    var btn = $('seedBtn');
+    btn.disabled = true; btn.textContent = '导入中…';
+    api.seed()
+      .then(function () { toast('已导入 24 条初始计划'); loadData(); })
+      .catch(function (err) {
+        console.error('[data] 导入失败:', err);
+        if (isMissingTable(err)) { showSqlHelp('create'); toast('表不存在，请先执行下方建表 SQL', true); }
+        else if (isPermissionDenied(err)) { showSqlHelp('permission'); toast('权限不足，请先执行下方授权 SQL', true); }
+        else { toast('导入失败：' + (err && err.message || '请重试'), true); }
+      })
+      .then(function () { btn.disabled = false; btn.textContent = '导入 24 条初始计划'; });
+  });
+
+  /* ---------- 弹窗表单 ---------- */
+  var form = $('vaxForm');
+  var DRAFT_FIELDS = ['vaccine', 'plan_date', 'status', 'pay_type', 'cost', 'actual_date', 'remark'];
+
+  function openModal(row) {
+    editingId = row ? row.id : '';
+    $('modalTitle').textContent = row ? '编辑剂次' : '新增剂次';
+    form.reset();
+    if (row) {
+      form.querySelector('[name="vaccine"]').value = String(row.vaccine || '');
+      var d = parseDate(row.plan_date);
+      form.querySelector('[name="plan_date"]').value = d ? fmtDate(d) : '';
+      var ad = parseDate(row.actual_date);
+      form.querySelector('[name="actual_date"]').value = ad ? fmtDate(ad) : '';
+      form.querySelector('[name="cost"]').value = Number(row.cost) || 0;
+      form.querySelector('[name="remark"]').value = String(row.remark || '').trim();
+      form.querySelector('[name="status"]').value = row.status || '待确认';
+      form.querySelector('[name="pay_type"]').value = row.pay_type || '免费';
+    } else {
+      form.querySelector('[name="status"]').value = '待接种';
+      form.querySelector('[name="pay_type"]').value = '免费';
+      restoreDraft();
+    }
+    $('modalMask').className = 'modal-mask open';
+  }
+  function closeModal() { $('modalMask').className = 'modal-mask'; editingId = ''; }
+
+  $('addBtn').addEventListener('click', function () { openModal(null); });
+  $('modalClose').addEventListener('click', closeModal);
+  $('cancelBtn').addEventListener('click', closeModal);
+  $('modalMask').addEventListener('click', function (e) { if (e.target === $('modalMask')) closeModal(); });
+
+  form.querySelector('[name="pay_type"]').addEventListener('change', function () {
+    if (this.value === '免费') form.querySelector('[name="cost"]').value = 0;
+  });
+
+  function saveDraft() {
+    if (editingId) return;
+    try {
+      var data = {};
+      DRAFT_FIELDS.forEach(function (n) {
+        var el = form.querySelector('[name="' + n + '"]');
+        if (el) data[n] = el.value;
+      });
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    } catch (err) {}
+  }
+  function restoreDraft() {
+    if (editingId) return;
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      DRAFT_FIELDS.forEach(function (n) {
+        var el = form.querySelector('[name="' + n + '"]');
+        if (el && data[n] !== undefined && data[n] !== '') el.value = data[n];
+      });
+    } catch (err) {}
+  }
+  function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (err) {} }
+  form.addEventListener('input', function () {
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 300);
+  });
+  form.addEventListener('change', function () {
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 300);
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var id = editingId;
+    var vaccine = form.querySelector('[name="vaccine"]').value.trim();
+    var planDate = form.querySelector('[name="plan_date"]').value;
+    if (!vaccine || !planDate) { toast('请填写疫苗名称和计划日期', true); return; }
+    var row = {
+      vaccine: vaccine,
+      plan_date: planDate,
+      status: form.querySelector('[name="status"]').value,
+      pay_type: form.querySelector('[name="pay_type"]').value,
+      cost: parseFloat(form.querySelector('[name="cost"]').value) || 0,
+      actual_date: form.querySelector('[name="actual_date"]').value || null,
+      remark: form.querySelector('[name="remark"]').value.trim() || null
+    };
+    var btn = $('saveBtn');
+    btn.disabled = true; btn.textContent = '保存中…';
+    var p = id ? api.update(id, row) : api.add(row);
+    p.then(function () {
+      toast(id ? '已保存修改' : '已新增剂次');
+      if (!id) { clearDraft(); form.reset(); }
+      closeModal();
+      loadData();
+    }).catch(function (err) {
+      console.error('[data] 保存失败:', err);
+      toast('保存失败：' + (err && err.message || '请稍后重试'), true);
+    }).then(function () { btn.disabled = false; btn.textContent = '保存'; });
+  });
+
+  ['searchInput', 'statusFilter', 'payFilter', 'sortOrder'].forEach(function (id) {
+    $(id).addEventListener('input', function () { renderTable(today()); });
+    $(id).addEventListener('change', function () { renderTable(today()); });
+  });
+
+  /* ---------- 启动 ---------- */
+  setModeUI();
+  $('currentAge').textContent = '当前月龄：' + ageText(today(), true);
+  loadData();
+})();
+</script>
+</body>
+</html>

@@ -1275,7 +1275,7 @@
     $("view-modal").classList.add("show");
   }
   $("vd-close").addEventListener("click", function(){ $("view-modal").classList.remove("show"); });
-  $("view-modal").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("show"); });
+  // 详情弹窗同样：点击外部不关闭，仅 关闭按钮 / Esc 可关闭
 
   /* ---------- 自定义日期选择器 ---------- */
   function pad2(n){ return ("0" + n).slice(-2); }
@@ -1732,7 +1732,7 @@
   function closeTicketModal(){ $("ticket-modal").classList.remove("show"); dpClose(); ppClose(); ttClose(); editingId = null; }
   $("btn-new-ticket").addEventListener("click", function(){ openTicketModal(null); });
   $("tm-cancel").addEventListener("click", tryCloseTicketModal);
-  $("ticket-modal").addEventListener("click", function(e){ if (e.target === this) tryCloseTicketModal(); });
+  // 点击弹窗外不关闭（防误触丢失编辑内容），只能通过 保存 / 取消 / Esc 关闭
 
   $("tm-save").addEventListener("click", async function(){
     var btn = this;

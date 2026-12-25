@@ -263,7 +263,7 @@
       <div class="sub">工单台账 · 待办跟踪　|　已登录：<span id="userEmail"></span></div>
     </div>
     <div class="spacer"></div>
-    <button class="btn" id="maskToggleBtn" onclick="toggleMask()">显示密码明文</button>
+    <button class="btn" id="maskToggleBtn" onclick="toggleMask()">隐藏密码明文</button>
     <button class="btn" id="btn-refresh">↻ 刷新数据</button>
     <button class="btn primary" id="btn-new-ticket">＋ 新建工单</button>
     <button class="btn danger" onclick="handleLogout()">退出登录</button>
@@ -475,7 +475,7 @@
   var db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   var tickets = [];
   var editingId = null;              // 当前编辑的工单 id（null=新建）
-  var maskPasswords = true;          // 默认脱敏展示密码片段
+  var maskPasswords = false;         // 默认显示密码明文，可一键脱敏
   var DRAFT_T = "wb-email-draft-ticket-v2";
 
   /* ---------- 通用工具 ---------- */
@@ -767,11 +767,13 @@
       top.appendChild(title); top.appendChild(statusPill(t.__status));
       var det = document.createElement("div"); det.className = "tc-detail";
       det.textContent = maskText(txt(t.details)).slice(0, 200) || "（无详情）";
+      det.style.cursor = "pointer"; det.title = "点击查看/编辑";
+      det.onclick = function(){ openTicketModal(t); };
       var acts = document.createElement("div"); acts.className = "tc-actions";
       var b1 = document.createElement("button"); b1.className = "btn small primary"; b1.textContent = "标记已处理";
       b1.onclick = function(){ setTicketStatus(t, "已处理"); };
-      var b2 = document.createElement("button"); b2.className = "btn small"; b2.textContent = "查看详情";
-      b2.onclick = function(){ openViewModal(t); };
+      var b2 = document.createElement("button"); b2.className = "btn small"; b2.textContent = "查看/编辑";
+      b2.onclick = function(){ openTicketModal(t); };
       acts.appendChild(b1); acts.appendChild(b2);
       card.appendChild(top); card.appendChild(det); card.appendChild(acts);
       grid.appendChild(card);
@@ -1294,6 +1296,18 @@
   document.addEventListener("click", function(){ if (ttPopOpen()) ttClose(); });
 
   /* ---------- 工单弹窗 ---------- */
+  var tmSnapshot = "";   // 打开弹窗时的表单快照，用于检测未保存修改
+  function tmState(){
+    return JSON.stringify([
+      $("tm-date").value, $("tm-person").value, $("tm-type").value,
+      $("tm-status").value, $("tm-detail").value, $("tm-remark").value
+    ]);
+  }
+  function tmDirty(){ return tmState() !== tmSnapshot; }
+  function tryCloseTicketModal(){
+    if (tmDirty() && !window.confirm("当前工单有未保存的修改，确定放弃并关闭吗？")) return;
+    closeTicketModal();
+  }
   function openTicketModal(t){
     editingId = t ? t.id : null;
     $("tm-title").textContent = t ? "编辑工单" : "新建工单";
@@ -1309,12 +1323,13 @@
     $("tm-remark").value = t ? txt(t.remarks) : "";
     if (!t) restoreDraft();
     renderPeopleChips();
+    tmSnapshot = tmState();   // 记录初始状态（含草稿恢复后的值）
     $("ticket-modal").classList.add("show");
   }
   function closeTicketModal(){ $("ticket-modal").classList.remove("show"); dpClose(); ppClose(); ttClose(); editingId = null; }
   $("btn-new-ticket").addEventListener("click", function(){ openTicketModal(null); });
-  $("tm-cancel").addEventListener("click", closeTicketModal);
-  $("ticket-modal").addEventListener("click", function(e){ if (e.target === this) closeTicketModal(); });
+  $("tm-cancel").addEventListener("click", tryCloseTicketModal);
+  $("ticket-modal").addEventListener("click", function(e){ if (e.target === this) tryCloseTicketModal(); });
 
   $("tm-save").addEventListener("click", async function(){
     var btn = this;
@@ -1408,7 +1423,7 @@
     if (ppPopOpen()) { ppClose(); return; }
     if (ttPopOpen()) { ttClose(); return; }
     if ($("view-modal").classList.contains("show")) { $("view-modal").classList.remove("show"); return; }
-    closeTicketModal();
+    if ($("ticket-modal").classList.contains("show")) tryCloseTicketModal();
   });
 
   /* ---------- 启动 ---------- */

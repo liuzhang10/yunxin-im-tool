@@ -32,6 +32,36 @@
   header.top h1{font-size:20px;font-weight:700;}
   header.top .sub{color:var(--sub);font-size:12px;}
   .spacer{flex:1;}
+  /* 头部：设置图标 + 我的账号 */
+  .icon-btn{width:36px; height:36px; flex:none; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); background:var(--card); color:var(--sub); border-radius:10px; transition:.15s;}
+  .icon-btn:hover{color:var(--brand); border-color:var(--brand); box-shadow:0 2px 8px rgba(47,111,237,.12);}
+  .icon-btn.active{color:var(--brand); border-color:var(--brand); background:rgba(47,111,237,.07);}
+  .icon-btn.active svg{transform:rotate(45deg);}
+  .icon-btn svg{transition:transform .25s;}
+  .icon-btn.spinning svg{animation:spinOnce .7s ease;}
+  @keyframes spinOnce{from{transform:rotate(0);} to{transform:rotate(360deg);}}
+  .user-wrap{position:relative; flex:none;}
+  .user-chip{display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--card); border-radius:22px; padding:4px 12px 4px 4px; transition:.15s;}
+  .user-chip:hover{border-color:var(--brand); box-shadow:0 2px 8px rgba(47,111,237,.12);}
+  .avatar{width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#2f6fed,#7aa5ff); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex:none; text-transform:uppercase;}
+  .avatar.big{width:42px; height:42px; font-size:18px;}
+  .user-chip .user-name{font-size:13px; font-weight:600; color:var(--text); max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .user-chip .chev{color:var(--sub); transition:transform .2s;}
+  .user-wrap.open .user-chip{border-color:var(--brand);}
+  .user-wrap.open .chev{transform:rotate(180deg);}
+  .user-pop{display:none; position:absolute; right:0; top:calc(100% + 8px); width:264px; background:var(--card); border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.18); border:1px solid var(--line); z-index:60; overflow:hidden;}
+  .user-wrap.open .user-pop{display:block; animation:upIn .16s ease;}
+  @keyframes upIn{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
+  .user-pop .up-head{display:flex; align-items:center; gap:12px; padding:14px 16px 10px;}
+  .user-pop .up-meta{min-width:0;}
+  .user-pop .up-name{font-size:14px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .user-pop .up-mail{font-size:12px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .user-pop .up-status{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--ok); padding:0 16px 10px; border-bottom:1px solid var(--line);}
+  .user-pop .up-dot{width:7px; height:7px; border-radius:50%; background:var(--ok); flex:none; box-shadow:0 0 0 3px rgba(34,154,22,.15);}
+  .user-pop .up-item{display:flex; align-items:center; gap:9px; width:100%; border:none; background:transparent; padding:10px 16px; font-size:13px; color:var(--text); text-align:left; transition:.12s;}
+  .user-pop .up-item:hover{background:rgba(47,111,237,.07); color:var(--brand);}
+  .user-pop .up-item.danger{color:var(--bad); border-top:1px solid var(--line);}
+  .user-pop .up-item.danger:hover{background:var(--bad-soft); color:var(--bad);}
   .btn{border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:8px; padding:7px 14px; transition:.15s;}
   .btn:hover{border-color:var(--brand); color:var(--brand); box-shadow:0 2px 8px rgba(47,111,237,.12);}
   .btn:active{transform:translateY(1px);}
@@ -51,6 +81,18 @@
   .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:16px;}
   .card h3{font-size:15px; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
   .card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);flex:none;}
+  /* 设置页 */
+  .set-row{display:flex; align-items:center; gap:16px; padding:14px 2px; border-bottom:1px solid var(--line);}
+  .set-row .set-info{flex:1; min-width:0;}
+  .set-row .set-name{font-size:13.5px; font-weight:600; color:var(--text); margin-bottom:3px;}
+  .set-row .set-desc{font-size:12px; color:var(--sub); line-height:1.6;}
+  .set-row .btn{flex:none; white-space:nowrap;}
+  .switch{position:relative; display:inline-block; width:44px; height:24px; flex:none; cursor:pointer;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .slider{position:absolute; inset:0; background:#cbd5e1; border-radius:24px; transition:background .2s;}
+  .switch .slider::before{content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; background:#fff; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s;}
+  .switch input:checked + .slider{background:var(--brand);}
+  .switch input:checked + .slider::before{transform:translateX(20px);}
   .section{display:none;}
   .section.active{display:block; animation:fadein .22s ease-out;}
   @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
@@ -185,7 +227,10 @@
   .memo-search-input:focus{border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
 
   .memo-statbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
-  .memo-stat{background:var(--card); border-radius:10px; box-shadow:var(--shadow); padding:8px 16px; display:flex; align-items:baseline; gap:8px; font-size:12px; color:var(--sub);}
+  .memo-stat{background:var(--card); border-radius:10px; box-shadow:var(--shadow); padding:8px 16px; display:flex; align-items:baseline; gap:8px; font-size:12px; color:var(--sub); cursor:pointer; border:1.5px solid transparent; transition:border-color .15s, transform .15s; user-select:none;}
+  .memo-stat:hover{transform:translateY(-1px); border-color:var(--line);}
+  .memo-stat.sel{border-color:var(--brand); background:linear-gradient(180deg, rgba(47,111,237,.06), rgba(47,111,237,.02));}
+  .memo-stat.sel span{color:var(--brand); font-weight:600;}
   .memo-stat b{font-size:18px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;}
   .memo-stat.s-active b{color:var(--brand);}
   .memo-stat.s-done b{color:var(--ok);}
@@ -210,7 +255,7 @@
   .memo-card.purple{background:linear-gradient(180deg,#faf8ff,#f1ecfe);} .memo-card.purple::before{background:#a78bfa;}
   .memo-card.gray{background:linear-gradient(180deg,#fbfcfe,#f2f4f8);}   .memo-card.gray::before{background:#c3cad4;}
   .memo-card .mm-head{display:flex; align-items:center; gap:8px; font-size:11px; color:var(--sub);}
-  .memo-card .mm-head .mm-date{flex:1;}
+  .memo-card .mm-head .mm-date{flex:1; font-variant-numeric:tabular-nums; white-space:nowrap;}
   .memo-card .mm-pin{font-size:12px;}
   .memo-card .mm-done-tag{font-size:10px; background:var(--ok-soft); color:var(--ok); border-radius:8px; padding:1px 8px; font-weight:600;}
   .memo-card .mm-text{font-size:13.5px; white-space:pre-wrap; word-break:break-all; max-height:200px; overflow-y:auto; cursor:pointer; line-height:1.7; flex:1;}
@@ -343,16 +388,41 @@
     <div class="logo">邮</div>
     <div>
       <h1>邮箱管理系统</h1>
-      <div class="sub">工单台账 · 待办跟踪　|　已登录：<span id="userEmail"></span></div>
+      <div class="sub">工单台账 · 待办跟踪</div>
     </div>
     <div class="spacer"></div>
-    <button class="btn" id="maskToggleBtn" onclick="toggleMask()">隐藏密码明文</button>
-    <button class="btn" id="btn-refresh">↻ 刷新数据</button>
-    <button class="btn" id="btn-backup" title="下载全部数据 JSON 备份 + 本机自动快照">⬇ 备份</button>
-    <button class="btn" id="btn-restore" title="从备份 JSON 恢复/合并数据到云端">⬆ 恢复</button>
-    <input type="file" id="restore-file" accept=".json,application/json" class="hidden">
+    <button class="icon-btn" id="btn-refresh" title="刷新数据">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
     <button class="btn primary" id="btn-new-ticket">＋ 新建工单</button>
-    <button class="btn danger" onclick="handleLogout()">退出登录</button>
+    <button class="icon-btn" id="btn-settings" title="设置">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <div class="user-wrap">
+      <button class="user-chip" id="user-chip" title="我的账号">
+        <span class="avatar" id="user-avatar">·</span>
+        <span class="user-name" id="user-name-short">未登录</span>
+        <svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="user-pop" id="user-pop">
+        <div class="up-head">
+          <span class="avatar big" id="user-avatar-big">·</span>
+          <div class="up-meta">
+            <div class="up-name" id="user-name-full">—</div>
+            <div class="up-mail" id="userEmail">—</div>
+          </div>
+        </div>
+        <div class="up-status"><span class="up-dot"></span>已登录 · 数据实时同步 Supabase</div>
+        <button class="up-item" id="up-settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+          系统设置
+        </button>
+        <button class="up-item danger" id="up-logout">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          退出登录
+        </button>
+      </div>
+    </div>
   </header>
 
   <div class="state-banner loading" id="banner-loading">正在加载数据…</div>
@@ -574,6 +644,56 @@
     </div>
   </section>
 
+  <!-- 设置 -->
+  <section class="section" id="sec-settings">
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="dot"></span>显示与安全</h3>
+        <div class="set-row">
+          <div class="set-info">
+            <div class="set-name">隐藏密码明文</div>
+            <div class="set-desc">开启后，列表 / 详情 / 待办中的初始密码自动打码为 ******；导出 Excel 时也会按此状态处理。</div>
+          </div>
+          <label class="switch" title="切换密码脱敏">
+            <input type="checkbox" id="mask-switch">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="set-row" style="border-bottom:none;">
+          <div class="set-info">
+            <div class="set-name">当前状态</div>
+            <div class="set-desc" id="mask-state-text">密码明文显示中 —— 截图或分享页面前建议开启脱敏。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span>数据备份与恢复</h3>
+        <div class="set-row">
+          <div class="set-info">
+            <div class="set-name">下载全量备份</div>
+            <div class="set-desc">导出全部工单 + 备忘录为 JSON 文件，可存网盘 / U 盘离线保管。</div>
+          </div>
+          <button class="btn" id="btn-backup" title="下载全部数据 JSON 备份">⬇ 备份</button>
+        </div>
+        <div class="set-row">
+          <div class="set-info">
+            <div class="set-name">从备份恢复</div>
+            <div class="set-desc">选择备份 JSON，按 id 对比后只补入云端缺失的记录，不覆盖现有数据。</div>
+          </div>
+          <button class="btn" id="btn-restore" title="从备份 JSON 恢复/合并数据到云端">⬆ 恢复</button>
+          <input type="file" id="restore-file" accept=".json,application/json" class="hidden">
+        </div>
+        <div class="set-row" style="border-bottom:none;">
+          <div class="set-info">
+            <div class="set-name">本机自动快照</div>
+            <div class="set-desc" id="settings-snap-text">每次加载数据后自动在本机保留最近 5 份快照，忘备份也能兜底。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="footer-note">数据实时读写 Supabase · 初始密码等敏感信息请勿外传<br><span id="backup-status" style="font-size:11px;"></span></div>
 </div>
 
@@ -703,9 +823,15 @@
       .replace(/((?:初始)?密码(?:是)?[：:\s]*)([^\s\n,，;；]+)/gi, "$1******")
       .replace(/\b[A-Za-z0-9._%+-]+@\d{4,}\b/g, "******");
   }
+  function syncMaskUI(){
+    $("mask-switch").checked = maskPasswords;
+    $("mask-state-text").textContent = maskPasswords
+      ? "脱敏已开启 —— 页面与导出中的密码均显示为 ******。"
+      : "密码明文显示中 —— 截图或分享页面前建议开启脱敏。";
+  }
   window.toggleMask = function(){
     maskPasswords = !maskPasswords;
-    $("maskToggleBtn").textContent = maskPasswords ? "显示密码明文" : "隐藏密码明文";
+    syncMaskUI();
     renderAll();
   };
 
@@ -746,12 +872,21 @@
     $("loginView").classList.toggle("hidden", loggedIn);
     $("appView").classList.toggle("hidden", !loggedIn);
     if (loggedIn) {
-      $("userEmail").textContent = session.user.email || "";
+      var mail = session.user.email || "";
+      var namePart = mail.split("@")[0] || "用户";
+      $("userEmail").textContent = mail;
+      $("userEmail").title = mail;
+      $("user-name-short").textContent = namePart;
+      $("user-name-short").title = mail;
+      $("user-name-full").textContent = namePart;
+      $("user-avatar").textContent = namePart.charAt(0);
+      $("user-avatar-big").textContent = namePart.charAt(0);
       $("loginPassword").value = "";
       loadRecords();
     } else {
       tickets = [];
       $("tickets-tbody").innerHTML = "";
+      userPopClose();
     }
   }
 
@@ -806,6 +941,7 @@
     var secs = document.querySelectorAll(".section");
     for (var k = 0; k < secs.length; k++) secs[k].classList.remove("active");
     $("sec-" + name).classList.add("active");
+    if (typeof syncSettingsIcon === "function") syncSettingsIcon();
   }
   function gotoTickets(filters){
     $("f-search").value = filters.kw || "";
@@ -1714,21 +1850,29 @@
   function memoSaveLocal(){
     try { localStorage.setItem(MEMO_LS, JSON.stringify(memos)); } catch (e) {}
   }
-  var memoFilterSt = "active";     // active | done | all
+  var memoFilterSt = "active";     // active | done | all | pin
   var memoFilterColor = "";        // ""=全部
   var MEMO_COLORS = ["yellow", "blue", "green", "red", "purple", "gray"];
   var MEMO_COLOR_NAMES = { yellow: "琥珀", blue: "天青", green: "豆绿", red: "绯红", purple: "黛紫", gray: "月白" };
   function memoRelTime(v){
     var s = txt(v); if (!s) return "";
     var d = new Date(s); if (isNaN(d.getTime())) return s.slice(0, 10);
-    var diff = Date.now() - d.getTime();
-    var day = Math.floor(diff / 86400000);
-    if (diff < 60000) return "刚刚";
-    if (diff < 3600000) return Math.floor(diff / 60000) + " 分钟前";
-    if (day === 0) return Math.floor(diff / 3600000) + " 小时前";
-    if (day === 1) return "昨天";
-    if (day < 7) return day + " 天前";
-    return s.slice(0, 10);
+    var p = function(n){ return (n < 10 ? "0" : "") + n; };
+    var now = new Date();
+    var hm = p(d.getHours()) + ":" + p(d.getMinutes());
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return "今天 " + hm;
+    var yest = new Date(now.getTime() - 86400000);
+    if (d.getFullYear() === yest.getFullYear() && d.getMonth() === yest.getMonth() && d.getDate() === yest.getDate()) return "昨天 " + hm;
+    var md = p(d.getMonth() + 1) + "-" + p(d.getDate());
+    if (d.getFullYear() === now.getFullYear()) return md + " " + hm;
+    return d.getFullYear() + "-" + md + " " + hm;
+  }
+  function memoSetStatus(st){
+    memoFilterSt = st;
+    Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(b){
+      b.classList.toggle("active", b.getAttribute("data-st") === st);
+    });
+    renderMemos();
   }
   function renderMemos(){
     var kw = $("memo-search").value.trim().toLowerCase();
@@ -1738,17 +1882,22 @@
     var activeCnt = total - doneCnt;
     var pinCnt = memos.filter(function(m){ return m.pinned && !m.done; }).length;
     var sb = $("memo-statbar"); sb.innerHTML = "";
-    [["全部备忘", total, ""], ["进行中", activeCnt, "s-active"], ["已完成", doneCnt, "s-done"], ["置顶", pinCnt, "s-pin"]].forEach(function(it){
-      var d = document.createElement("div"); d.className = "memo-stat " + it[2];
+    [["全部备忘", total, "", "all"], ["进行中", activeCnt, "s-active", "active"], ["已完成", doneCnt, "s-done", "done"], ["置顶", pinCnt, "s-pin", "pin"]].forEach(function(it){
+      var d = document.createElement("div");
+      d.className = "memo-stat " + it[2] + (memoFilterSt === it[3] ? " sel" : "");
+      d.title = "点击查看：" + it[0];
       var b = document.createElement("b"); b.textContent = it[1];
       var s = document.createElement("span"); s.textContent = it[0];
-      d.appendChild(b); d.appendChild(s); sb.appendChild(d);
+      d.appendChild(b); d.appendChild(s);
+      d.onclick = function(){ memoSetStatus(it[3]); };
+      sb.appendChild(d);
     });
     $("memo-clear-done").style.display = doneCnt ? "inline-block" : "none";
 
     var list = memos.filter(function(m){
       if (memoFilterSt === "active" && m.done) return false;
       if (memoFilterSt === "done" && !m.done) return false;
+      if (memoFilterSt === "pin" && (!m.pinned || m.done)) return false;
       if (memoFilterColor && txt(m.color) !== memoFilterColor) return false;
       return !kw || txt(m.content).toLowerCase().indexOf(kw) !== -1;
     });
@@ -1773,7 +1922,7 @@
       var head = document.createElement("div"); head.className = "mm-head";
       var date = document.createElement("span"); date.className = "mm-date";
       date.textContent = memoRelTime(m.created_at);
-      date.title = txt(m.created_at).slice(0, 16).replace("T", " ");
+      date.title = "创建时间：" + txt(m.created_at).slice(0, 19).replace("T", " ");
       head.appendChild(date);
       if (m.done) {
         var tag = document.createElement("span"); tag.className = "mm-done-tag"; tag.textContent = "已完成";
@@ -1915,12 +2064,7 @@
   });
   $("memo-search").addEventListener("input", renderMemos);
   Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(btn){
-    btn.addEventListener("click", function(){
-      Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(b){ b.classList.remove("active"); });
-      this.classList.add("active");
-      memoFilterSt = this.getAttribute("data-st");
-      renderMemos();
-    });
+    btn.addEventListener("click", function(){ memoSetStatus(this.getAttribute("data-st")); });
   });
   Array.prototype.forEach.call(document.querySelectorAll("#memo-filter-colors .cdot"), function(dot){
     dot.addEventListener("click", function(){
@@ -2115,10 +2259,17 @@
   function updateBackupStatus(){
     var snaps = snapLoad();
     var el = $("backup-status");
-    if (!el) return;
-    el.textContent = snaps.length
-      ? "本机自动快照 " + snaps.length + " 份 · 最近 " + txt(snaps[0].exported_at).slice(0, 16).replace("T", " ") + "（「⬇ 备份」可下载 JSON 文件存档）"
-      : "尚无本机快照";
+    if (el) {
+      el.textContent = snaps.length
+        ? "本机自动快照 " + snaps.length + " 份 · 最近 " + txt(snaps[0].exported_at).slice(0, 16).replace("T", " ") + "（设置页「⬇ 备份」可下载 JSON 文件存档）"
+        : "尚无本机快照";
+    }
+    var st = $("settings-snap-text");
+    if (st) {
+      st.textContent = snaps.length
+        ? "已保留 " + snaps.length + " / " + SNAP_MAX + " 份快照，最近一份：" + txt(snaps[0].exported_at).slice(0, 16).replace("T", " ") + "（工单 " + (snaps[0].counts ? snaps[0].counts.tickets : "?") + " · 备忘 " + (snaps[0].counts ? snaps[0].counts.memos : "?") + "）。快照存于本机浏览器，清缓存会丢失，重要节点请「⬇ 备份」下载文件。"
+        : "每次加载数据后自动在本机保留最近 " + SNAP_MAX + " 份快照，忘备份也能兜底。当前尚无快照。";
+    }
   }
   function downloadBackup(){
     var payload = backupPayload();
@@ -2133,6 +2284,9 @@
     autoSnapshot();
     toast("备份文件已下载（工单 " + payload.counts.tickets + " + 备忘 " + payload.counts.memos + "）");
   }
+  $("mask-switch").addEventListener("change", function(){ toggleMask(); });
+  syncMaskUI();
+  updateBackupStatus();
   $("btn-backup").addEventListener("click", downloadBackup);
   $("btn-restore").addEventListener("click", function(){ $("restore-file").click(); });
   $("restore-file").addEventListener("change", async function(){
@@ -2188,9 +2342,41 @@
     tabs[i].addEventListener("click", function(){ switchTab(this.getAttribute("data-tab")); });
   }
 
-  $("btn-refresh").addEventListener("click", function(){ loadRecords().then(function(){ toast("已刷新"); }); });
+  /* ---------- 头部：设置图标 + 我的账号面板 ---------- */
+  function userPopOpen(){ return $("user-pop").parentNode.classList.contains("open"); }
+  function userPopClose(){ $("user-pop").parentNode.classList.remove("open"); }
+  function syncSettingsIcon(){
+    $("btn-settings").classList.toggle("active", $("sec-settings").classList.contains("active"));
+  }
+  $("btn-settings").addEventListener("click", function(){
+    userPopClose();
+    if ($("sec-settings").classList.contains("active")) { switchTab("todo"); }
+    else { switchTab("settings"); $("sec-settings").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    syncSettingsIcon();
+  });
+  $("user-chip").addEventListener("click", function(e){
+    e.stopPropagation();
+    $("user-pop").parentNode.classList.toggle("open");
+  });
+  $("user-pop").addEventListener("click", function(e){ e.stopPropagation(); });
+  document.addEventListener("click", function(){ if (userPopOpen()) userPopClose(); });
+  $("up-settings").addEventListener("click", function(){
+    userPopClose();
+    switchTab("settings"); syncSettingsIcon();
+    $("sec-settings").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("up-logout").addEventListener("click", function(){ userPopClose(); handleLogout(); });
+
+  $("btn-refresh").addEventListener("click", function(){
+    var btn = this;
+    btn.classList.remove("spinning");
+    void btn.offsetWidth;               // 重置动画
+    btn.classList.add("spinning");
+    loadRecords().then(function(){ toast("已刷新"); btn.classList.remove("spinning"); });
+  });
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape") return;
+    if (userPopOpen()) { userPopClose(); return; }
     if (dpPopOpen()) { dpClose(); return; }   // 先关浮层，再关弹窗
     if (ppPopOpen()) { ppClose(); return; }
     if (ttPopOpen()) { ttClose(); return; }

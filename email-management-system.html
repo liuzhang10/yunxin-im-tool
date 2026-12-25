@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>邮箱管理系统</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/pinyin-pro"></script>
+<script src="./xlsx.full.min.js"></script>
+<script>if (typeof XLSX === "undefined") document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');</script>
 <style>
   :root{
     --bg:#f4f6fa; --card:#ffffff; --line:#e5e9f0; --text:#1f2733; --sub:#6b7686;
@@ -98,7 +101,7 @@
   tbody tr:hover{background:var(--brand-soft);}
   td.ellipsis{max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;}
   td.ellipsis:hover{color:var(--brand);}
-  td.clamp2{max-width:340px; cursor:pointer;}
+  td.clamp2{max-width:460px; cursor:pointer;}
   td.clamp2 .clamp-inner{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; word-break:break-all; line-height:1.5; max-height:3em;}
   td.clamp2:hover{color:var(--brand);}
 
@@ -152,6 +155,86 @@
   .login-err{display:none; background:var(--bad-soft); color:var(--bad); font-size:13px; border-radius:8px; padding:9px 12px; margin-bottom:14px;}
   .login-err.show{display:block;}
   .login-card .btn.primary{width:100%; padding:10px;}
+
+  /* 备忘录 */
+  .memo-compose{display:flex; gap:14px; align-items:stretch;}
+  .memo-compose .memo-input{flex:1; min-width:0;}
+  .memo-side{display:flex; flex-direction:column; gap:8px; justify-content:space-between; flex:none; width:210px;}
+  .memo-side .btn.primary{width:100%;}
+  .memo-side .pin-toggle{width:100%;}
+  .memo-side .color-dots{justify-content:space-between;}
+  @media (max-width:700px){
+    .memo-compose{flex-direction:column;}
+    .memo-side{width:100%; flex-direction:row; align-items:center; flex-wrap:wrap;}
+    .memo-side .btn.primary,.memo-side .pin-toggle{width:auto;}
+  }
+  .memo-input{min-height:88px; border:1px solid var(--line); border-radius:10px; padding:9px 12px; background:var(--bg); transition:border-color .15s, background .15s; line-height:1.6; width:100%;}
+  .memo-input:focus{background:#fff; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); outline:none;}
+  .color-dots{display:flex; gap:8px; align-items:center; padding:6px 10px; background:var(--bg); border-radius:20px;}
+  .cdot{width:22px; height:22px; border-radius:50%; border:2px solid transparent; cursor:pointer; transition:.15s; position:relative; flex:none; padding:0;}
+  .cdot:hover{transform:scale(1.15);}
+  .cdot.sel{border-color:var(--text); box-shadow:0 0 0 2px #fff inset;}
+  .cdot.sel::after{content:"✓"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:rgba(31,39,51,.75);}
+  .cdot.yellow{background:#f7c948;} .cdot.blue{background:#5b9bf5;}
+  .cdot.green{background:#4cc38a;} .cdot.red{background:#f26d6d;}
+  .cdot.purple{background:#a78bfa;} .cdot.gray{background:#c3cad4;}
+  .pin-toggle{border:1px solid var(--line); background:#fff; border-radius:16px; padding:5px 14px; font-size:12px; color:var(--sub); transition:.15s;}
+  .pin-toggle:hover{border-color:var(--warn); color:var(--warn);}
+  .pin-toggle.on{background:var(--warn-soft); border-color:var(--warn); color:var(--warn); font-weight:600;}
+  .memo-search-input{border:1px solid var(--line); border-radius:16px; padding:6px 14px; width:200px; font-size:13px; outline:none; transition:.15s;}
+  .memo-search-input:focus{border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+
+  .memo-statbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+  .memo-stat{background:var(--card); border-radius:10px; box-shadow:var(--shadow); padding:8px 16px; display:flex; align-items:baseline; gap:8px; font-size:12px; color:var(--sub);}
+  .memo-stat b{font-size:18px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;}
+  .memo-stat.s-active b{color:var(--brand);}
+  .memo-stat.s-done b{color:var(--ok);}
+  .memo-stat.s-pin b{color:var(--warn);}
+  .memo-filterbar{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:14px;}
+  .seg{display:inline-flex; background:#e9edf4; border-radius:9px; padding:3px; gap:2px;}
+  .seg button{border:none; background:transparent; padding:5px 14px; border-radius:7px; font-size:12.5px; color:var(--sub); font-weight:500; transition:.15s;}
+  .seg button.active{background:#fff; color:var(--brand); font-weight:600; box-shadow:0 1px 3px rgba(23,37,63,.12);}
+  .color-dots.small{padding:4px 8px; gap:6px;}
+  .color-dots.small .cdot{width:17px; height:17px;}
+  .color-dots.small .cdot.sel::after{font-size:9px;}
+  .cdot.all{background:conic-gradient(#f7c948,#4cc38a,#5b9bf5,#a78bfa,#f26d6d,#f7c948);}
+  .memo-sort{border:1px solid var(--line); border-radius:8px; padding:6px 10px; background:#fff; font-size:12.5px; color:var(--sub);}
+  .memo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px;}
+  .memo-card{border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; transition:.18s; position:relative; border:1px solid rgba(23,37,63,.06); box-shadow:0 1px 3px rgba(23,37,63,.05); overflow:hidden;}
+  .memo-card::before{content:""; position:absolute; top:0; left:0; right:0; height:4px;}
+  .memo-card:hover{transform:translateY(-3px); box-shadow:0 10px 24px rgba(23,37,63,.12);}
+  .memo-card.yellow{background:linear-gradient(180deg,#fffdf3,#fff8e1);} .memo-card.yellow::before{background:#f7c948;}
+  .memo-card.blue{background:linear-gradient(180deg,#f6faff,#e9f2fe);}   .memo-card.blue::before{background:#5b9bf5;}
+  .memo-card.green{background:linear-gradient(180deg,#f5fcf8,#e7f6ee);}  .memo-card.green::before{background:#4cc38a;}
+  .memo-card.red{background:linear-gradient(180deg,#fff8f8,#fdecec);}    .memo-card.red::before{background:#f26d6d;}
+  .memo-card.purple{background:linear-gradient(180deg,#faf8ff,#f1ecfe);} .memo-card.purple::before{background:#a78bfa;}
+  .memo-card.gray{background:linear-gradient(180deg,#fbfcfe,#f2f4f8);}   .memo-card.gray::before{background:#c3cad4;}
+  .memo-card .mm-head{display:flex; align-items:center; gap:8px; font-size:11px; color:var(--sub);}
+  .memo-card .mm-head .mm-date{flex:1;}
+  .memo-card .mm-pin{font-size:12px;}
+  .memo-card .mm-done-tag{font-size:10px; background:var(--ok-soft); color:var(--ok); border-radius:8px; padding:1px 8px; font-weight:600;}
+  .memo-card .mm-text{font-size:13.5px; white-space:pre-wrap; word-break:break-all; max-height:200px; overflow-y:auto; cursor:pointer; line-height:1.7; flex:1;}
+  .memo-card .mm-text.done{color:var(--gray); text-decoration:line-through;}
+  .memo-card .mm-colors{display:flex; gap:5px; align-items:center;}
+  .memo-card .mm-colors .cdot{width:14px; height:14px; border-width:1.5px;}
+  .memo-card .mm-colors .cdot.sel::after{font-size:8px;}
+  .memo-card .mm-actions{display:flex; gap:6px; margin-top:2px; opacity:0; transition:.15s; flex-wrap:wrap; align-items:center;}
+  .memo-card .mm-actions .btn{white-space:nowrap; flex:none;}
+  .memo-card:hover .mm-actions{opacity:1;}
+  .memo-card .mm-actions .btn.small{background:rgba(255,255,255,.85); backdrop-filter:blur(2px);}
+  .memo-card .mm-actions .btn.small.primary{background:linear-gradient(135deg,#2f6fed,#4d84f7); border-color:var(--brand); color:#fff;}
+  .memo-card .mm-actions .btn.small.primary:hover{background:linear-gradient(135deg,#245cd1,#2f6fed); color:#fff;}
+  .memo-card .mm-actions .btn.small.danger{color:var(--bad);}
+  .memo-card.editing .mm-actions{opacity:1;}
+  .memo-card textarea{width:100%; min-height:110px; border:1px solid var(--brand); border-radius:8px; padding:8px 10px; font:inherit; font-size:13px; outline:none; box-shadow:0 0 0 3px var(--brand-soft); resize:vertical; background:#fff;}
+  @media (hover:none){ .memo-card .mm-actions{opacity:1;} }
+
+  /* 群发系统工具 */
+  .sql-box{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.6; background:#f8fafc;}
+  .mm-params{display:flex; gap:10px; flex-wrap:wrap;}
+  .mm-params .fitem{flex:1; min-width:130px;}
+  .mm-check{display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--sub); cursor:pointer; white-space:nowrap;}
+  .mm-result{background:#1e2430; color:#d7dde8; padding:14px 16px; border-radius:10px; font-size:12.5px; line-height:1.6; overflow-x:auto; white-space:pre-wrap; word-break:break-all; max-height:260px; overflow-y:auto; margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
 
   /* 只读详情弹窗 */
   .vd-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
@@ -265,6 +348,9 @@
     <div class="spacer"></div>
     <button class="btn" id="maskToggleBtn" onclick="toggleMask()">隐藏密码明文</button>
     <button class="btn" id="btn-refresh">↻ 刷新数据</button>
+    <button class="btn" id="btn-backup" title="下载全部数据 JSON 备份 + 本机自动快照">⬇ 备份</button>
+    <button class="btn" id="btn-restore" title="从备份 JSON 恢复/合并数据到云端">⬆ 恢复</button>
+    <input type="file" id="restore-file" accept=".json,application/json" class="hidden">
     <button class="btn primary" id="btn-new-ticket">＋ 新建工单</button>
     <button class="btn danger" onclick="handleLogout()">退出登录</button>
   </header>
@@ -278,6 +364,8 @@
   <nav class="tabs">
     <button class="active" data-tab="todo">待办事项 <span class="badge" id="todo-badge" style="display:none;">0</span></button>
     <button data-tab="tickets">工单记录</button>
+    <button data-tab="memos">备忘录 <span class="badge" id="memo-badge" style="display:none;background:var(--brand);">0</span></button>
+    <button data-tab="massmail">群发系统</button>
     <button data-tab="overview">总览</button>
   </nav>
 
@@ -354,12 +442,13 @@
         <select id="f-person"><option value="">全部提出人</option></select>
         <select id="f-month"><option value="">全部月份</option></select>
         <span class="fcount" id="f-count"></span>
+        <button class="btn small" id="btn-export" title="导出当前筛选结果为 Excel">⬇ 导出 Excel</button>
       </div>
       <div class="table-scroll">
         <table>
           <thead><tr>
-            <th style="width:96px;">日期</th><th style="width:120px;">提出人</th>
-            <th style="width:96px;">类型</th><th>详情</th><th style="width:200px;">备注</th>
+            <th style="width:96px;">日期</th><th style="width:160px;">提出人</th>
+            <th style="width:96px;">类型</th><th>详情</th><th style="width:130px;">备注</th>
             <th style="width:80px;">状态</th><th style="width:130px;">操作</th>
           </tr></thead>
           <tbody id="tickets-tbody"></tbody>
@@ -369,7 +458,123 @@
     </div>
   </section>
 
-  <div class="footer-note">数据实时读写 Supabase · 初始密码等敏感信息请勿外传</div>
+  <!-- 备忘录 -->
+  <section class="section" id="sec-memos">
+    <div class="card">
+      <h3><span class="dot"></span>快速备忘　<span class="fcount">⌘/Ctrl + Enter 快速保存</span>
+        <span class="spacer"></span>
+        <input type="text" id="memo-search" placeholder="搜索备忘…" class="memo-search-input">
+      </h3>
+      <div class="memo-compose">
+        <textarea id="memo-input" class="memo-input" placeholder="记点什么…如：周五前给或安续费 orangelogis.com 域名"></textarea>
+        <div class="memo-side">
+          <div class="color-dots" id="memo-colors">
+            <button type="button" class="cdot yellow sel" data-color="yellow" title="琥珀"></button>
+            <button type="button" class="cdot blue" data-color="blue" title="天青"></button>
+            <button type="button" class="cdot green" data-color="green" title="豆绿"></button>
+            <button type="button" class="cdot red" data-color="red" title="绯红"></button>
+            <button type="button" class="cdot purple" data-color="purple" title="黛紫"></button>
+            <button type="button" class="cdot gray" data-color="gray" title="月白"></button>
+          </div>
+          <input type="hidden" id="memo-color" value="yellow">
+          <button type="button" class="pin-toggle" id="memo-pin" title="置顶这条备忘">📌 置顶</button>
+          <button class="btn primary" id="memo-add">＋ 添加备忘</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="memo-statbar" id="memo-statbar"></div>
+
+    <div class="memo-filterbar">
+      <div class="seg" id="memo-status-seg">
+        <button class="active" data-st="active">进行中</button>
+        <button data-st="done">已完成</button>
+        <button data-st="all">全部</button>
+      </div>
+      <div class="color-dots small" id="memo-filter-colors">
+        <button type="button" class="cdot all sel" data-color="" title="全部颜色"></button>
+        <button type="button" class="cdot yellow" data-color="yellow" title="琥珀"></button>
+        <button type="button" class="cdot blue" data-color="blue" title="天青"></button>
+        <button type="button" class="cdot green" data-color="green" title="豆绿"></button>
+        <button type="button" class="cdot red" data-color="red" title="绯红"></button>
+        <button type="button" class="cdot purple" data-color="purple" title="黛紫"></button>
+        <button type="button" class="cdot gray" data-color="gray" title="月白"></button>
+      </div>
+      <div class="spacer"></div>
+      <select id="memo-sort" class="memo-sort">
+        <option value="new">最新优先</option>
+        <option value="old">最早优先</option>
+        <option value="color">按颜色分组</option>
+      </select>
+      <button class="btn small danger" id="memo-clear-done" style="display:none;">清空已完成</button>
+    </div>
+
+    <div class="memo-grid" id="memo-grid"></div>
+    <div class="empty" id="memo-empty" style="display:none;">暂无备忘录，写一条吧</div>
+    <div class="state-banner" id="memo-banner" style="display:none;"></div>
+  </section>
+
+  <!-- 群发系统 -->
+  <section class="section" id="sec-massmail">
+    <div class="state-banner" id="mm-backend-banner" style="display:block; background:var(--warn-soft); color:var(--warn);">
+      正在检测本地执行服务（http://localhost:3000）…
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="dot"></span>新建群发系统账号</h3>
+        <div class="fitem" style="margin-bottom:12px;">
+          <label>姓名（中文）</label>
+          <input type="text" id="mm-name" placeholder="例如：郭宇航" autocomplete="off">
+        </div>
+        <div class="fitem" style="margin-bottom:12px;">
+          <label>生成的账号（拼音全拼，可手动改）</label>
+          <input type="text" id="mm-username" placeholder="自动生成" autocomplete="off">
+        </div>
+        <div class="fitem" style="margin-bottom:12px;">
+          <label>开户 SQL</label>
+          <textarea id="mm-account-sql" class="sql-box" style="min-height:96px;" placeholder="输入姓名后自动生成…"></textarea>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="mm-copy-account">复制 SQL</button>
+          <button class="btn primary" id="mm-exec-account">直接执行并开户</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span>批量删除邮箱 SQL 生成</h3>
+        <div class="mm-params">
+          <div class="fitem"><label>目标表</label><input type="text" id="mm-table" value="[AutoEmail].[dbo].[Email]"></div>
+          <div class="fitem"><label>邮箱字段</label><input type="text" id="mm-column" value="EmailUserName"></div>
+          <div class="fitem" style="max-width:90px;"><label>每行个数</label><input type="number" id="mm-line-limit" value="4" min="1" max="20"></div>
+        </div>
+        <div style="display:flex; gap:16px; margin:10px 0;">
+          <label class="mm-check"><input type="checkbox" id="mm-dedup" checked> 自动去重</label>
+          <label class="mm-check"><input type="checkbox" id="mm-lower"> 统一小写</label>
+          <span class="fcount" id="mm-stats">识别 0 · 有效 0</span>
+        </div>
+        <div class="fitem" style="margin-bottom:12px;">
+          <label>邮箱列表（支持多行 / 逗号 / 空格分隔）</label>
+          <textarea id="mm-emails" style="min-height:90px;" placeholder="粘贴邮箱列表，例如：&#10;zhangyy@olonetwork.cn&#10;zhangyy@olofamily.cn, zhangyuanyuan@olonetwork.cn"></textarea>
+        </div>
+        <div class="fitem" style="margin-bottom:12px;">
+          <label>Delete SQL</label>
+          <textarea id="mm-delete-sql" class="sql-box" style="min-height:110px;" placeholder="粘贴邮箱后自动生成…"></textarea>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="mm-copy-delete">复制 SQL</button>
+          <button class="btn danger" id="mm-exec-delete">直接执行删除语句</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="dot"></span>数据库执行结果</h3>
+      <pre class="mm-result" id="mm-result">等待操作…（后端服务未连接时，可复制 SQL 到数据库管理工具手动执行）</pre>
+    </div>
+  </section>
+
+  <div class="footer-note">数据实时读写 Supabase · 初始密码等敏感信息请勿外传<br><span id="backup-status" style="font-size:11px;"></span></div>
 </div>
 
 <!-- 工单弹窗（新建 / 编辑） -->
@@ -564,6 +769,8 @@
     tickets = normalizeTickets(res.data || []);
     hideBanners();
     renderAll();
+    loadMemos().then(function(){ autoSnapshot(); });
+    mmCheckBackend();
   }
   window.loadRecords = loadRecords;
 
@@ -850,7 +1057,7 @@
       c4.appendChild(c4in);
       c4.onclick = function(){ openViewModal(t); };
       var cr = document.createElement("td");
-      cr.classList.add("clamp2"); cr.style.maxWidth = "200px";
+      cr.classList.add("clamp2"); cr.style.maxWidth = "130px";
       cr.style.color = "var(--sub)"; cr.title = "点击查看完整信息";
       var crin = document.createElement("div"); crin.className = "clamp-inner";
       crin.textContent = (maskText(txt(t.remarks)) || "—").replace(/\s+/g, " ");
@@ -877,6 +1084,44 @@
   }
   ["f-search", "f-status", "f-type", "f-person", "f-month"].forEach(function(id){
     $(id).addEventListener(id === "f-search" ? "input" : "change", function(){ renderTickets(); });
+  });
+
+  /* ---------- 导出 Excel（当前筛选结果，含完整详情/备注） ---------- */
+  $("btn-export").addEventListener("click", function(){
+    if (typeof XLSX === "undefined") { toast("Excel 组件未加载，请检查网络后刷新"); return; }
+    var list = filteredTickets();
+    if (!list.length) { toast("当前筛选结果为空，无可导出数据"); return; }
+    var withPlain = list.some(function(t){ return /密码/.test(txt(t.details) + txt(t.remarks)); });
+    var mask = maskPasswords;
+    if (withPlain && !mask) {
+      mask = !window.confirm("导出内容包含明文密码。\n\n确定 = 按明文导出（请妥善保管文件）\n取消 = 密码打码后导出");
+    }
+    function fmt(text){
+      var raw = txt(text);
+      if (!mask) return raw;
+      return raw
+        .replace(/((?:初始)?密码(?:是)?[：:\s]*)([^\s\n,，;；]+)/gi, "$1******")
+        .replace(/\b[A-Za-z0-9._%+-]+@\d{4,}\b/g, "******");
+    }
+    var rows = list.map(function(t){
+      return {
+        "日期": t.__date || "",
+        "提出人": txt(t.requester),
+        "问题类型": txt(t.issue_type),
+        "详情": fmt(t.details),
+        "状态": txt(t.status).trim() || "待确认",
+        "备注": fmt(t.remarks)
+      };
+    });
+    var ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [{ wch: 12 }, { wch: 18 }, { wch: 14 }, { wch: 70 }, { wch: 8 }, { wch: 30 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "工单记录");
+    var now = new Date();
+    var stamp = now.getFullYear() + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
+    var fname = "邮箱工单记录_" + stamp + (list.length < tickets.length ? "_筛选" + list.length + "条" : "_全量" + list.length + "条") + ".xlsx";
+    XLSX.writeFile(wb, fname);
+    toast("已导出 " + list.length + " 条 → " + fname);
   });
 
   /* ---------- 只读详情弹窗 ---------- */
@@ -1108,18 +1353,29 @@
     input.addEventListener("blur", function(){ commit(true); });
     input.addEventListener("click", function(e){ e.stopPropagation(); });
   }
-  function ppRename(oldName, nv){
+  async function ppRename(oldName, nv){
     var exists = peopleList().some(function(p){ return p.name === nv; });
     if (exists && !window.confirm("「" + nv + "」已存在，仍要改名吗？")) { renderPeopleChips(); return; }
     var custom = ppLoad(PP_CUSTOM);
     var ci = custom.indexOf(oldName);
     if (ci !== -1) { custom[ci] = nv; ppSave(PP_CUSTOM, custom); }
     else { if (custom.indexOf(nv) === -1) custom.push(nv); ppSave(PP_CUSTOM, custom); }
-    var hidden = ppLoad(PP_HIDDEN);
-    if (hidden.indexOf(oldName) === -1) { hidden.push(oldName); ppSave(PP_HIDDEN, hidden); }
+    var affected = tickets.filter(function(t){ return txt(t.requester).trim() === oldName; }).length;
+    var syncHistory = affected > 0 && window.confirm("有 " + affected + " 条历史工单的提出人是「" + oldName + "」。\n\n确定 = 同步改为「" + nv + "」（写入数据库）\n取消 = 仅改选项列表，历史工单保持原值");
+    if (!syncHistory) {
+      var hidden = ppLoad(PP_HIDDEN);
+      if (hidden.indexOf(oldName) === -1) { hidden.push(oldName); ppSave(PP_HIDDEN, hidden); }
+    }
     if ($("tm-person").value.trim() === oldName) setPersonValue(nv);
-    renderPeopleChips();
-    toast("已改为：" + nv + "（历史工单保持原值）");
+    if (syncHistory) {
+      var res = await db.from("email_records").update({ requester: nv }).eq("requester", oldName);
+      if (res.error) { toast("历史工单更新失败：" + res.error.message); renderPeopleChips(); return; }
+      toast("已改名并同步 " + affected + " 条历史工单");
+      loadRecords();
+    } else {
+      renderPeopleChips();
+      toast("已改为：" + nv + (affected ? "（历史工单保持原值）" : ""));
+    }
   }
   $("pp-manage").addEventListener("click", function(){ ppManage = !ppManage; renderPeopleChips(); });
   $("pp-add").addEventListener("click", function(){
@@ -1260,18 +1516,29 @@
     input.addEventListener("blur", function(){ commit(true); });
     input.addEventListener("click", function(e){ e.stopPropagation(); });
   }
-  function ttRename(oldName, nv){
+  async function ttRename(oldName, nv){
     var exists = typeList().some(function(p){ return p.name === nv; });
     if (exists && !window.confirm("「" + nv + "」已存在，仍要改名吗？")) { renderTypeList(); return; }
     var custom = ttLoad(TT_CUSTOM);
     var ci = custom.indexOf(oldName);
     if (ci !== -1) { custom[ci] = nv; ttSave(TT_CUSTOM, custom); }
     else { if (custom.indexOf(nv) === -1) custom.push(nv); ttSave(TT_CUSTOM, custom); }
-    var hidden = ttLoad(TT_HIDDEN);
-    if (hidden.indexOf(oldName) === -1) { hidden.push(oldName); ttSave(TT_HIDDEN, hidden); }
+    var affected = tickets.filter(function(t){ return txt(t.issue_type).trim() === oldName; }).length;
+    var syncHistory = affected > 0 && window.confirm("有 " + affected + " 条历史工单的类型是「" + oldName + "」。\n\n确定 = 同步改为「" + nv + "」（写入数据库）\n取消 = 仅改选项列表，历史工单保持原值");
+    if (!syncHistory) {
+      var hidden = ttLoad(TT_HIDDEN);
+      if (hidden.indexOf(oldName) === -1) { hidden.push(oldName); ttSave(TT_HIDDEN, hidden); }
+    }
     if ($("tm-type").value.trim() === oldName) setTypeValue(nv);
-    renderTypeList();
-    toast("已改为：" + nv + "（历史工单保持原值）");
+    if (syncHistory) {
+      var res = await db.from("email_records").update({ issue_type: nv }).eq("issue_type", oldName);
+      if (res.error) { toast("历史工单更新失败：" + res.error.message); renderTypeList(); return; }
+      toast("已改名并同步 " + affected + " 条历史工单");
+      loadRecords();
+    } else {
+      renderTypeList();
+      toast("已改为：" + nv + (affected ? "（历史工单保持原值）" : ""));
+    }
   }
   $("tt-trigger").addEventListener("click", function(e){
     e.stopPropagation();
@@ -1408,6 +1675,511 @@
       if (!t || !t.id) return;
       if (["tm-detail", "tm-remark"].indexOf(t.id) !== -1 && !editingId) saveDraft();
     }, true);
+  });
+
+  /* ---------- 备忘录（Supabase 表 memos；表不存在时降级 localStorage） ---------- */
+  var memos = [];
+  var memoLocal = false;                       // true=本地降级模式
+  var MEMO_LS = "wb-email-memos-local-v1";
+  var memoEditId = null;
+
+  function memoBanner(msg, isErr){
+    var b = $("memo-banner");
+    if (!msg) { b.style.display = "none"; return; }
+    b.style.display = "block";
+    b.style.background = isErr ? "var(--warn-soft)" : "var(--brand-soft)";
+    b.style.color = isErr ? "var(--warn)" : "var(--brand)";
+    b.innerHTML = msg;
+  }
+  async function loadMemos(){
+    var res = await db.from("memos").select("*")
+      .order("pinned", { ascending: false })
+      .order("created_at", { ascending: false });
+    if (res.error) {
+      // 表未建（PGRST205）或其他错误 → 本地模式
+      memoLocal = true;
+      try { memos = JSON.parse(localStorage.getItem(MEMO_LS)) || []; } catch (e) { memos = []; }
+      memos.sort(function(a, b){
+        if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+        return txt(b.created_at) < txt(a.created_at) ? -1 : 1;
+      });
+      memoBanner("⚠️ 云端 memos 表尚未创建，备忘录暂存本机浏览器（换设备不同步）。在 Supabase SQL Editor 执行建表语句后刷新即可自动切换云端。", true);
+    } else {
+      memoLocal = false;
+      memos = res.data || [];
+      memoBanner("");
+    }
+    renderMemos();
+  }
+  function memoSaveLocal(){
+    try { localStorage.setItem(MEMO_LS, JSON.stringify(memos)); } catch (e) {}
+  }
+  var memoFilterSt = "active";     // active | done | all
+  var memoFilterColor = "";        // ""=全部
+  var MEMO_COLORS = ["yellow", "blue", "green", "red", "purple", "gray"];
+  var MEMO_COLOR_NAMES = { yellow: "琥珀", blue: "天青", green: "豆绿", red: "绯红", purple: "黛紫", gray: "月白" };
+  function memoRelTime(v){
+    var s = txt(v); if (!s) return "";
+    var d = new Date(s); if (isNaN(d.getTime())) return s.slice(0, 10);
+    var diff = Date.now() - d.getTime();
+    var day = Math.floor(diff / 86400000);
+    if (diff < 60000) return "刚刚";
+    if (diff < 3600000) return Math.floor(diff / 60000) + " 分钟前";
+    if (day === 0) return Math.floor(diff / 3600000) + " 小时前";
+    if (day === 1) return "昨天";
+    if (day < 7) return day + " 天前";
+    return s.slice(0, 10);
+  }
+  function renderMemos(){
+    var kw = $("memo-search").value.trim().toLowerCase();
+    // 统计条
+    var total = memos.length;
+    var doneCnt = memos.filter(function(m){ return m.done; }).length;
+    var activeCnt = total - doneCnt;
+    var pinCnt = memos.filter(function(m){ return m.pinned && !m.done; }).length;
+    var sb = $("memo-statbar"); sb.innerHTML = "";
+    [["全部备忘", total, ""], ["进行中", activeCnt, "s-active"], ["已完成", doneCnt, "s-done"], ["置顶", pinCnt, "s-pin"]].forEach(function(it){
+      var d = document.createElement("div"); d.className = "memo-stat " + it[2];
+      var b = document.createElement("b"); b.textContent = it[1];
+      var s = document.createElement("span"); s.textContent = it[0];
+      d.appendChild(b); d.appendChild(s); sb.appendChild(d);
+    });
+    $("memo-clear-done").style.display = doneCnt ? "inline-block" : "none";
+
+    var list = memos.filter(function(m){
+      if (memoFilterSt === "active" && m.done) return false;
+      if (memoFilterSt === "done" && !m.done) return false;
+      if (memoFilterColor && txt(m.color) !== memoFilterColor) return false;
+      return !kw || txt(m.content).toLowerCase().indexOf(kw) !== -1;
+    });
+    var sortMode = $("memo-sort").value;
+    list.sort(function(a, b){
+      if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+      if (sortMode === "color") {
+        var ca = MEMO_COLORS.indexOf(txt(a.color)), cb = MEMO_COLORS.indexOf(txt(b.color));
+        if (ca !== cb) return ca - cb;
+      }
+      var ta = txt(a.created_at), tb = txt(b.created_at);
+      if (sortMode === "old") return ta < tb ? -1 : 1;
+      return ta < tb ? 1 : -1;
+    });
+    var badge = $("memo-badge");
+    badge.textContent = activeCnt;
+    badge.style.display = activeCnt ? "inline-block" : "none";
+    var grid = $("memo-grid"); grid.innerHTML = "";
+    list.forEach(function(m){
+      var card = document.createElement("div");
+      card.className = "memo-card " + (txt(m.color) || "yellow") + (memoEditId === m.id ? " editing" : "");
+      var head = document.createElement("div"); head.className = "mm-head";
+      var date = document.createElement("span"); date.className = "mm-date";
+      date.textContent = memoRelTime(m.created_at);
+      date.title = txt(m.created_at).slice(0, 16).replace("T", " ");
+      head.appendChild(date);
+      if (m.done) {
+        var tag = document.createElement("span"); tag.className = "mm-done-tag"; tag.textContent = "已完成";
+        head.appendChild(tag);
+      }
+      if (m.pinned) {
+        var pin = document.createElement("span"); pin.className = "mm-pin"; pin.textContent = "📌"; pin.title = "已置顶";
+        head.appendChild(pin);
+      }
+      card.appendChild(head);
+      if (memoEditId === m.id) {
+        var ta = document.createElement("textarea"); ta.value = txt(m.content);
+        card.appendChild(ta);
+        var saveRow = document.createElement("div"); saveRow.className = "mm-actions";
+        saveRow.style.justifyContent = "flex-end";
+        var bs = document.createElement("button"); bs.className = "btn small primary"; bs.textContent = "✓ 保存";
+        bs.title = "保存修改（⌘/Ctrl+Enter）";
+        bs.onclick = function(){ memoUpdate(m, { content: ta.value.trim() || txt(m.content) }); memoEditId = null; };
+        var bc = document.createElement("button"); bc.className = "btn small"; bc.textContent = "取消";
+        bc.title = "放弃修改（Esc）";
+        bc.onclick = function(){ memoEditId = null; renderMemos(); };
+        saveRow.appendChild(bs); saveRow.appendChild(bc);
+        card.appendChild(saveRow);
+        setTimeout(function(){ ta.focus(); }, 0);
+        ta.addEventListener("keydown", function(e){
+          e.stopPropagation();
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) bs.click();
+          if (e.key === "Escape") bc.click();
+        });
+      } else {
+        var body = document.createElement("div");
+        body.className = "mm-text" + (m.done ? " done" : "");
+        body.textContent = txt(m.content);
+        body.title = "点击编辑";
+        body.onclick = function(){ memoEditId = m.id; renderMemos(); };
+        card.appendChild(body);
+        var acts = document.createElement("div"); acts.className = "mm-actions";
+        var bDone = document.createElement("button"); bDone.className = "btn small";
+        bDone.textContent = m.done ? "↩ 恢复" : "✓ 完成";
+        bDone.onclick = function(){ memoUpdate(m, { done: !m.done }); };
+        var bPin = document.createElement("button"); bPin.className = "btn small";
+        bPin.textContent = m.pinned ? "取消置顶" : "置顶";
+        bPin.onclick = function(){ memoUpdate(m, { pinned: !m.pinned }); };
+        var bDel = document.createElement("button"); bDel.className = "btn small danger"; bDel.textContent = "删除";
+        bDel.onclick = function(){
+          if (!window.confirm("删除这条备忘？")) return;
+          memoDelete(m);
+        };
+        var bCopy = document.createElement("button"); bCopy.className = "btn small"; bCopy.textContent = "复制";
+        bCopy.title = "复制备忘内容";
+        bCopy.onclick = function(){ mmCopyText(txt(m.content)); };
+        acts.appendChild(bDone); acts.appendChild(bPin); acts.appendChild(bCopy); acts.appendChild(bDel);
+        // 换色小色点
+        var colors = document.createElement("div"); colors.className = "mm-colors";
+        colors.style.marginLeft = "auto";
+        MEMO_COLORS.forEach(function(c){
+          var dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "cdot " + c + (txt(m.color) === c ? " sel" : "");
+          dot.title = "换为" + MEMO_COLOR_NAMES[c];
+          dot.onclick = function(){ if (txt(m.color) !== c) memoUpdate(m, { color: c }); };
+          colors.appendChild(dot);
+        });
+        acts.appendChild(colors);
+        card.appendChild(acts);
+      }
+      grid.appendChild(card);
+    });
+    $("memo-empty").style.display = list.length ? "none" : "block";
+  }
+  async function memoAdd(){
+    var content = $("memo-input").value.trim();
+    if (!content) { toast("请先写点内容"); return; }
+    var row = {
+      content: content,
+      color: $("memo-color").value,
+      pinned: $("memo-pin").classList.contains("on"),
+      done: false,
+      created_at: new Date().toISOString()
+    };
+    if (memoLocal) {
+      row.id = "local-" + Date.now();
+      memos.unshift(row);
+      memos.sort(function(a, b){ return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+      memoSaveLocal(); renderMemos();
+    } else {
+      var res = await db.from("memos").insert([row]).select();
+      if (res.error) { toast("添加失败：" + res.error.message); return; }
+      memos.unshift(res.data[0]);
+      memos.sort(function(a, b){ return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+      renderMemos();
+    }
+    $("memo-input").value = "";
+    $("memo-pin").classList.remove("on");
+    if (memoFilterSt === "done") {
+      memoFilterSt = "active";
+      Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(b){
+        b.classList.toggle("active", b.getAttribute("data-st") === "active");
+      });
+      renderMemos();
+    }
+    toast("备忘已添加");
+  }
+  async function memoUpdate(m, patch){
+    if (memoLocal) {
+      Object.keys(patch).forEach(function(k){ m[k] = patch[k]; });
+      memos.sort(function(a, b){ return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+      memoSaveLocal(); renderMemos(); return;
+    }
+    var res = await db.from("memos").update(patch).eq("id", m.id);
+    if (res.error) { toast("操作失败：" + res.error.message); return; }
+    Object.keys(patch).forEach(function(k){ m[k] = patch[k]; });
+    memos.sort(function(a, b){ return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+    renderMemos();
+  }
+  async function memoDelete(m){
+    if (memoLocal) {
+      memos = memos.filter(function(x){ return x.id !== m.id; });
+      memoSaveLocal(); renderMemos(); toast("已删除"); return;
+    }
+    var res = await db.from("memos").delete().eq("id", m.id);
+    if (res.error) { toast("删除失败：" + res.error.message); return; }
+    memos = memos.filter(function(x){ return x.id !== m.id; });
+    renderMemos(); toast("已删除");
+  }
+  $("memo-add").addEventListener("click", memoAdd);
+  $("memo-pin").addEventListener("click", function(){ this.classList.toggle("on"); });
+  Array.prototype.forEach.call(document.querySelectorAll("#memo-colors .cdot"), function(dot){
+    dot.addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll("#memo-colors .cdot"), function(d){ d.classList.remove("sel"); });
+      this.classList.add("sel");
+      $("memo-color").value = this.getAttribute("data-color");
+      $("memo-input").focus();
+    });
+  });
+  $("memo-input").addEventListener("keydown", function(e){
+    e.stopPropagation();
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) memoAdd();
+  });
+  $("memo-search").addEventListener("input", renderMemos);
+  Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(btn){
+    btn.addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(b){ b.classList.remove("active"); });
+      this.classList.add("active");
+      memoFilterSt = this.getAttribute("data-st");
+      renderMemos();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#memo-filter-colors .cdot"), function(dot){
+    dot.addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll("#memo-filter-colors .cdot"), function(d){ d.classList.remove("sel"); });
+      this.classList.add("sel");
+      memoFilterColor = this.getAttribute("data-color");
+      renderMemos();
+    });
+  });
+  $("memo-sort").addEventListener("change", renderMemos);
+  $("memo-clear-done").addEventListener("click", async function(){
+    var doneList = memos.filter(function(m){ return m.done; });
+    if (!doneList.length) return;
+    if (!window.confirm("清空全部 " + doneList.length + " 条已完成备忘？此操作不可撤销。")) return;
+    if (memoLocal) {
+      memos = memos.filter(function(m){ return !m.done; });
+      memoSaveLocal(); renderMemos(); toast("已清空 " + doneList.length + " 条");
+      return;
+    }
+    var ids = doneList.map(function(m){ return m.id; });
+    var res = await db.from("memos").delete().in("id", ids);
+    if (res.error) { toast("清空失败：" + res.error.message); return; }
+    memos = memos.filter(function(m){ return !m.done; });
+    renderMemos(); toast("已清空 " + doneList.length + " 条");
+  });
+
+  /* ---------- 群发系统（开户 / 批量删除 SQL；后端 localhost:3000 不在线时仅生成） ---------- */
+  var MM_BACKEND = "http://localhost:3000/run-sql";
+  var mmBackendOnline = false;
+
+  async function mmCheckBackend(){
+    var banner = $("mm-backend-banner");
+    try {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function(){ ctrl.abort(); }, 2500);
+      var res = await fetch(MM_BACKEND, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sql: "SELECT 1" }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      mmBackendOnline = res.ok;
+    } catch (e) { mmBackendOnline = false; }
+    if (mmBackendOnline) {
+      banner.style.background = "var(--ok-soft)"; banner.style.color = "var(--ok)";
+      banner.textContent = "✓ 本地执行服务已连接（localhost:3000），可直接执行 SQL。";
+    } else {
+      banner.style.background = "var(--warn-soft)"; banner.style.color = "var(--warn)";
+      banner.textContent = "⚠️ 未连接到本地执行服务（localhost:3000）。当前仅生成 SQL，请复制到数据库管理工具执行；启动后端后点「刷新数据」可重新检测。";
+    }
+    $("mm-exec-account").disabled = !mmBackendOnline;
+    $("mm-exec-delete").disabled = !mmBackendOnline;
+    $("mm-exec-account").title = mmBackendOnline ? "" : "后端服务未连接，仅可复制 SQL";
+    $("mm-exec-delete").title = mmBackendOnline ? "" : "后端服务未连接，仅可复制 SQL";
+  }
+
+  function mmGenAccount(){
+    var name = $("mm-name").value.trim();
+    if (!name) { $("mm-username").value = ""; $("mm-account-sql").value = ""; return; }
+    var username = "";
+    try {
+      username = pinyinPro.pinyin(name, { toneType: "none", type: "array" }).join("");
+    } catch (e) { username = ""; }
+    $("mm-username").value = username;
+    mmBuildAccountSql();
+  }
+  function mmBuildAccountSql(){
+    var name = $("mm-name").value.trim();
+    var username = $("mm-username").value.trim();
+    if (!name || !username) { $("mm-account-sql").value = ""; return; }
+    var defaultPassword = "chengxin@1205";
+    $("mm-account-sql").value = "INSERT INTO dbo.Users ( Name, UserName, PassWord, DGroup, ManagerID, IsDel, Department ) VALUES ( N'" + name + "', '" + username + "', '" + defaultPassword + "', 4, NULL, 0, 6 );";
+  }
+  function mmGenDelete(){
+    var rawText = $("mm-emails").value;
+    var tableName = $("mm-table").value.trim() || "[AutoEmail].[dbo].[Email]";
+    var columnName = $("mm-column").value.trim() || "EmailUserName";
+    var perLine = parseInt($("mm-line-limit").value, 10) || 4;
+    if (!rawText.trim()) {
+      $("mm-delete-sql").value = "";
+      $("mm-stats").textContent = "识别 0 · 有效 0";
+      return;
+    }
+    var list = rawText.split(/[\n\r,;\t ]+/).map(function(e){ return e.trim(); }).filter(function(e){ return e.length > 0; });
+    var rawCount = list.length;
+    if ($("mm-lower").checked) list = list.map(function(e){ return e.toLowerCase(); });
+    if ($("mm-dedup").checked) {
+      var seen = {}; list = list.filter(function(e){ if (seen[e]) return false; seen[e] = 1; return true; });
+    }
+    $("mm-stats").textContent = "识别 " + rawCount + " · 有效 " + list.length;
+    if (!list.length) { $("mm-delete-sql").value = ""; return; }
+    var quoted = list.map(function(e){ return "'" + e.replace(/'/g, "''") + "'"; });
+    var lines = [];
+    for (var i = 0; i < quoted.length; i += perLine) {
+      lines.push("                " + quoted.slice(i, i + perLine).join(", "));
+    }
+    $("mm-delete-sql").value = "DELETE FROM " + tableName + " where  " + columnName + " IN (\n" + lines.join(",\n") + "\n)";
+  }
+  function mmCopyText(v, msg){
+    if (!v) { toast("没有可复制的内容"); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(v).then(function(){ toast(msg || "已复制到剪贴板"); },
+        function(){ mmCopyFallback(v, msg); });
+    } else mmCopyFallback(v, msg);
+  }
+  function mmCopy(targetId){
+    var v = $(targetId).value;
+    if (!v) { toast("没有可复制的 SQL 内容"); return; }
+    mmCopyText(v, "SQL 已复制到剪贴板");
+  }
+  function mmCopyFallback(v, msg){
+    var ta = document.createElement("textarea");
+    ta.value = v; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast(msg || "已复制到剪贴板"); }
+    catch (e) { toast("复制失败，请手动选择复制"); }
+    document.body.removeChild(ta);
+  }
+  async function mmExec(targetId, isDelete){
+    var sqlText = $(targetId).value;
+    if (!sqlText) { toast("没有可执行的 SQL 内容"); return; }
+    if (!mmBackendOnline) { toast("后端服务未连接，请复制 SQL 手动执行"); return; }
+    if (isDelete && !window.confirm("确定要直接执行数据库删除操作吗？请谨慎核对！")) return;
+    $("mm-result").textContent = "正在执行 SQL 命令…";
+    try {
+      var res = await fetch(MM_BACKEND, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sql: sqlText })
+      });
+      var data = await res.json();
+      if (data.success) {
+        $("mm-result").textContent = "执行成功！\n受影响行数: " + (data.rowsAffected ? data.rowsAffected[0] : "未知") + "\n\n执行的 SQL:\n" + sqlText;
+        toast("SQL 执行成功");
+      } else {
+        $("mm-result").textContent = "执行失败:\n" + data.error;
+      }
+    } catch (err) {
+      mmBackendOnline = false;
+      $("mm-result").textContent = "请求后端失败，请确认后端服务 (Node.js localhost:3000) 已启动:\n" + err.message;
+      mmCheckBackend();
+    }
+  }
+  $("mm-name").addEventListener("input", mmGenAccount);
+  $("mm-username").addEventListener("input", mmBuildAccountSql);
+  ["mm-emails", "mm-table", "mm-column", "mm-line-limit"].forEach(function(id){
+    $(id).addEventListener("input", mmGenDelete);
+  });
+  ["mm-dedup", "mm-lower"].forEach(function(id){
+    $(id).addEventListener("change", mmGenDelete);
+  });
+  $("mm-copy-account").addEventListener("click", function(){ mmCopy("mm-account-sql"); });
+  $("mm-copy-delete").addEventListener("click", function(){ mmCopy("mm-delete-sql"); });
+  $("mm-exec-account").addEventListener("click", function(){ mmExec("mm-account-sql", false); });
+  $("mm-exec-delete").addEventListener("click", function(){ mmExec("mm-delete-sql", true); });
+
+  /* ---------- 本地备份 / 恢复 ---------- */
+  var SNAP_KEY = "wb-email-backup-snapshots-v1";   // localStorage 滚动快照（最多5份）
+  var SNAP_MAX = 5;
+
+  function backupPayload(){
+    return {
+      app: "email-management-system",
+      version: 1,
+      exported_at: new Date().toISOString(),
+      counts: { tickets: tickets.length, memos: memos.length },
+      email_records: tickets.map(function(t){
+        return { id: t.id, record_date: t.record_date, requester: t.requester, issue_type: t.issue_type, status: t.status, details: t.details, remarks: t.remarks };
+      }),
+      memos: memos.map(function(m){
+        return { id: m.id, content: m.content, color: m.color, pinned: m.pinned, done: m.done, created_at: m.created_at };
+      })
+    };
+  }
+  function snapLoad(){
+    try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || []; } catch (e) { return []; }
+  }
+  function autoSnapshot(){
+    try {
+      var snaps = snapLoad();
+      var payload = backupPayload();
+      // 与最近一份内容相同则跳过（忽略时间戳）
+      var last = snaps[0];
+      if (last && JSON.stringify(last.email_records) === JSON.stringify(payload.email_records)
+          && JSON.stringify(last.memos) === JSON.stringify(payload.memos)) { updateBackupStatus(); return; }
+      snaps.unshift(payload);
+      if (snaps.length > SNAP_MAX) snaps = snaps.slice(0, SNAP_MAX);
+      localStorage.setItem(SNAP_KEY, JSON.stringify(snaps));
+    } catch (e) { /* 空间不足静默降级 */ }
+    updateBackupStatus();
+  }
+  function updateBackupStatus(){
+    var snaps = snapLoad();
+    var el = $("backup-status");
+    if (!el) return;
+    el.textContent = snaps.length
+      ? "本机自动快照 " + snaps.length + " 份 · 最近 " + txt(snaps[0].exported_at).slice(0, 16).replace("T", " ") + "（「⬇ 备份」可下载 JSON 文件存档）"
+      : "尚无本机快照";
+  }
+  function downloadBackup(){
+    var payload = backupPayload();
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    var now = new Date();
+    var stamp = now.getFullYear() + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2) + "_" + ("0" + now.getHours()).slice(-2) + ("0" + now.getMinutes()).slice(-2);
+    a.href = URL.createObjectURL(blob);
+    a.download = "邮箱系统备份_" + stamp + "_工单" + payload.counts.tickets + "_备忘" + payload.counts.memos + ".json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    autoSnapshot();
+    toast("备份文件已下载（工单 " + payload.counts.tickets + " + 备忘 " + payload.counts.memos + "）");
+  }
+  $("btn-backup").addEventListener("click", downloadBackup);
+  $("btn-restore").addEventListener("click", function(){ $("restore-file").click(); });
+  $("restore-file").addEventListener("change", async function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    var data;
+    try { data = JSON.parse(await file.text()); }
+    catch (e) { toast("备份文件解析失败，请选择本系统导出的 JSON"); return; }
+    if (!data || data.app !== "email-management-system" || !Array.isArray(data.email_records)) {
+      toast("不是本系统的备份文件格式"); return;
+    }
+    var rows = data.email_records;
+    var memoRows = Array.isArray(data.memos) ? data.memos : [];
+    var existIds = {};
+    tickets.forEach(function(t){ existIds[t.id] = 1; });
+    var newRows = rows.filter(function(r){ return r && !existIds[r.id]; })
+      .map(function(r){
+        return { record_date: r.record_date || null, requester: r.requester || null, issue_type: r.issue_type || null, status: r.status || null, details: r.details || null, remarks: r.remarks || null };
+      });
+    var mode = window.confirm(
+      "备份文件：" + txt(data.exported_at).slice(0, 16).replace("T", " ") +
+      "\n工单 " + rows.length + " 条（其中 " + newRows.length + " 条当前云端不存在）+ 备忘 " + memoRows.length + " 条\n\n" +
+      "确定 = 增量恢复：仅补入云端缺失的工单（不覆盖现有数据）\n取消 = 放弃恢复");
+    if (!mode) return;
+    var added = 0;
+    if (newRows.length) {
+      // 分批插入，避免单次请求过大
+      for (var i = 0; i < newRows.length; i += 100) {
+        var res = await db.from("email_records").insert(newRows.slice(i, i + 100));
+        if (res.error) { toast("恢复中断：" + res.error.message + "（已补入 " + added + " 条）"); loadRecords(); return; }
+        added += Math.min(100, newRows.length - i);
+      }
+    }
+    var memoAdded = 0;
+    if (!memoLocal && memoRows.length) {
+      var existMemo = {};
+      memos.forEach(function(m){ existMemo[m.id] = 1; });
+      var newMemos = memoRows.filter(function(m){ return m && !existMemo[m.id]; })
+        .map(function(m){ return { content: m.content, color: m.color || "yellow", pinned: !!m.pinned, done: !!m.done, created_at: m.created_at || new Date().toISOString() }; });
+      if (newMemos.length) {
+        var mr = await db.from("memos").insert(newMemos);
+        if (!mr.error) memoAdded = newMemos.length;
+      }
+    }
+    toast("恢复完成：补入工单 " + added + " 条" + (memoAdded ? "、备忘 " + memoAdded + " 条" : ""));
+    loadRecords();
   });
 
   /* ---------- Tab 切换 ---------- */

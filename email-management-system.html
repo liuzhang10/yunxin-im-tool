@@ -337,7 +337,9 @@
   .datepick:hover,.datepick.open{border-color:var(--brand);}
   .datepick.open{box-shadow:0 0 0 3px var(--brand-soft);}
   .datepick .dp-icon{color:var(--sub); font-size:14px;}
-  .datepick.placeholder #dp-text{color:var(--gray);}
+  .datepick.placeholder #dp-text,.datepick.placeholder #cd-text{color:var(--gray);}
+  .datepick select{cursor:pointer; background:#fff;}
+  .datepick select:focus{outline:none; border-color:var(--brand);}
   .dp-pop{position:absolute; top:calc(100% + 6px); left:0; z-index:60; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.16); padding:12px; width:280px;}
   .dp-head{display:flex; align-items:center; gap:4px; margin-bottom:8px;}
   .dp-title{flex:1; text-align:center; font-weight:600; font-size:14px;}
@@ -818,7 +820,27 @@
             <option value="空页">空页</option>
           </select>
         </div>
-        <div class="fitem"><label>提出时间</label><input type="datetime-local" id="clm-created"></div>
+        <div class="fitem"><label>提出时间</label>
+          <input type="hidden" id="clm-created">
+          <div class="datepick placeholder" id="cd-trigger">
+            <span id="cd-text">选择日期</span><span class="dp-icon">📅</span>
+          </div>
+          <div class="dp-pop hidden" id="cd-pop">
+            <div class="dp-head">
+              <button type="button" class="dp-nav" id="cd-prev-year" title="上一年">«</button>
+              <button type="button" class="dp-nav" id="cd-prev-month" title="上一月">‹</button>
+              <div class="dp-title" id="cd-title"></div>
+              <button type="button" class="dp-nav" id="cd-next-month" title="下一月">›</button>
+              <button type="button" class="dp-nav" id="cd-next-year" title="下一年">»</button>
+            </div>
+            <div class="dp-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+            <div class="dp-grid" id="cd-grid"></div>
+            <div class="dp-foot">
+              <button type="button" class="btn small" id="cd-clear">清除</button>
+              <button type="button" class="btn small primary" id="cd-now">今天</button>
+            </div>
+          </div>
+        </div>
         <div class="fitem full"><label>说明 / 备注（账号密码等）</label><textarea id="clm-note" style="min-height:90px;" placeholder="登录账号、注意事项…"></textarea></div>
       </div>
       <div class="modal-actions">
@@ -3343,13 +3365,81 @@
   function clmState(){
     return JSON.stringify([$("clm-name").value, $("clm-owner").value, $("clm-url").value, $("clm-status").value, $("clm-created").value, $("clm-note").value]);
   }
-  function clLocalInput(v){
-    var s = txt(v);
-    var d = s ? new Date(s) : new Date();
-    if (isNaN(d.getTime())) d = new Date();
-    var p = function(n){ return (n < 10 ? "0" : "") + n; };
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+  /* ---------- 采集提出时间选择器（复用工单日期选择器样式，只选日期，时分自动取当前时刻） ---------- */
+  var cdView = { y: 0, m: 0 };
+  function cdPopOpen(){ return !$("cd-pop").classList.contains("hidden"); }
+  function cdGetDate(){ return $("clm-created").value.slice(0, 10); }
+  function cdSync(){
+    var d = cdGetDate();
+    $("cd-text").textContent = d || "选择日期";
+    $("cd-trigger").classList.toggle("placeholder", !d);
   }
+  function cdSet(dateStr){
+    // dateStr "YYYY-MM-DD" 或 ""；时分保留原值，无原值时取当前时刻
+    if (!dateStr) { $("clm-created").value = ""; cdSync(); return; }
+    var old = $("clm-created").value;
+    var now = new Date();
+    var hm = old.length >= 16 ? old.slice(11, 16) : pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+    $("clm-created").value = dateStr + "T" + hm;
+    cdSync();
+  }
+  function cdSetFromISO(v){
+    var s = txt(v);
+    if (!s) { $("clm-created").value = ""; cdSync(); return; }
+    var d = new Date(s);
+    if (isNaN(d.getTime())) { $("clm-created").value = ""; cdSync(); return; }
+    $("clm-created").value = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    cdSync();
+  }
+  function cdRender(){
+    $("cd-title").textContent = cdView.y + " 年 " + (cdView.m + 1) + " 月";
+    var grid = $("cd-grid"); grid.innerHTML = "";
+    var lead = (new Date(cdView.y, cdView.m, 1).getDay() + 6) % 7;
+    var dim = new Date(cdView.y, cdView.m + 1, 0).getDate();
+    var prevDim = new Date(cdView.y, cdView.m, 0).getDate();
+    var sel = cdGetDate(), today = localToday();
+    var cells = [];
+    for (var i = lead - 1; i >= 0; i--) cells.push({ d: prevDim - i, off: -1 });
+    for (var d = 1; d <= dim; d++) cells.push({ d: d, off: 0 });
+    while (cells.length % 7) cells.push({ d: cells.length - lead - dim + 1, off: 1 });
+    cells.forEach(function(c){
+      var dt = new Date(cdView.y, cdView.m + c.off, c.d);
+      var v = dt.getFullYear() + "-" + pad2(dt.getMonth() + 1) + "-" + pad2(dt.getDate());
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "dp-day"; b.textContent = c.d;
+      if (c.off) b.classList.add("dim");
+      if (v === today) b.classList.add("today");
+      if (v === sel) b.classList.add("sel");
+      b.onclick = function(){ cdSet(v); cdClose(); };
+      grid.appendChild(b);
+    });
+  }
+  function cdOpen(){
+    var v = cdGetDate() || localToday();
+    cdView.y = Number(v.slice(0, 4)); cdView.m = Number(v.slice(5, 7)) - 1;
+    cdRender();
+    $("cd-pop").classList.remove("hidden");
+    $("cd-trigger").classList.add("open");
+  }
+  function cdClose(){
+    $("cd-pop").classList.add("hidden");
+    $("cd-trigger").classList.remove("open");
+  }
+  $("cd-trigger").addEventListener("click", function(e){
+    e.stopPropagation();
+    cdPopOpen() ? cdClose() : cdOpen();
+  });
+  $("cd-pop").addEventListener("click", function(e){ e.stopPropagation(); });
+  [["cd-prev-year", -12], ["cd-prev-month", -1], ["cd-next-month", 1], ["cd-next-year", 12]].forEach(function(pair){
+    $(pair[0]).addEventListener("click", function(){
+      var t = cdView.y * 12 + cdView.m + pair[1];
+      cdView.y = Math.floor(t / 12); cdView.m = ((t % 12) + 12) % 12;
+      cdRender();
+    });
+  });
+  $("cd-now").addEventListener("click", function(){ cdSet(localToday()); cdClose(); });
+  $("cd-clear").addEventListener("click", function(){ cdSet(""); cdClose(); });
+  document.addEventListener("click", function(){ if (cdPopOpen()) cdClose(); });
   function openClModal(r){
     clEditing = r || null;
     $("clm-title").textContent = r ? "编辑采集工单" : "新增采集工单";
@@ -3364,13 +3454,19 @@
       var o = document.createElement("option"); o.value = st; o.textContent = st; sel.appendChild(o);
     }
     sel.value = st;
-    $("clm-created").value = clLocalInput(r ? r.created_at : "");
+    cdClose();
+    if (r) cdSetFromISO(r.created_at);          // 编辑：历史无时间则保持空
+    else {                                       // 新增：默认此刻
+      var n = new Date();
+      $("clm-created").value = n.getFullYear() + "-" + pad2(n.getMonth() + 1) + "-" + pad2(n.getDate()) + "T" + pad2(n.getHours()) + ":" + pad2(n.getMinutes());
+      cdSync();
+    }
     $("clm-note").value = r ? txt(r.note) : "";
     clmSnapshot = clmState();
     $("cl-modal").classList.add("show");
     setTimeout(function(){ $("clm-url").focus(); }, 0);
   }
-  function closeClModal(){ cnPicker.close(); coPicker.close(); $("cl-modal").classList.remove("show"); clEditing = null; }
+  function closeClModal(){ cnPicker.close(); coPicker.close(); cdClose(); $("cl-modal").classList.remove("show"); clEditing = null; }
   function tryCloseClModal(){
     if (clmState() !== clmSnapshot && !window.confirm("工单有未保存的修改，确定放弃并关闭吗？")) return;
     closeClModal();
@@ -3398,7 +3494,7 @@
       status: $("clm-status").value,
       count: clEditing ? txt(clEditing.count) : "",
       note: $("clm-note").value.trim(),
-      created_at: createdVal ? new Date(createdVal).toISOString() : new Date().toISOString()
+      created_at: createdVal ? new Date(createdVal).toISOString() : (clEditing ? null : new Date().toISOString())
     };
     var btn = this; btn.disabled = true;
     if (clEditing) {
@@ -3545,6 +3641,7 @@
     if (e.key !== "Escape") return;
     if (userPopOpen()) { userPopClose(); return; }
     if (dpPopOpen()) { dpClose(); return; }   // 先关浮层，再关弹窗
+    if (cdPopOpen()) { cdClose(); return; }
     if (ppPopOpen()) { ppClose(); return; }
     if (ttPopOpen()) { ttClose(); return; }
     if ($("cl-modal").classList.contains("show")) { tryCloseClModal(); return; }

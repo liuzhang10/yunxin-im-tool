@@ -716,8 +716,6 @@
         <h3><span class="dot"></span>采集工单
           <span class="spacer"></span>
           <button class="btn small primary" id="cl-new-btn">＋ 新增采集工单</button>
-          <button class="btn small" id="cl-import-btn" title="导入采集台账 Excel（按 网址+采集人 去重合并）">⬆ 导入 Excel</button>
-          <input type="file" id="cl-import-file" accept=".xlsx,.xls,.csv" class="hidden">
           <button class="btn small" id="cl-export-btn" title="导出当前筛选结果为 Excel">⬇ 导出 Excel</button>
         </h3>
         <div class="filters">
@@ -2992,7 +2990,7 @@
     }
     clBanner("");
     clRows = (res.data || []).map(clDecorate);
-    // 云端为空时：迁移旧本机数据（如有）；历史台账通过「⬆ 导入 Excel」写入云端
+    // 云端为空时：迁移旧本机数据（如有，一次性兜底）
     if (!clRows.length) {
       var localExtra = [];
       try {
@@ -3014,7 +3012,7 @@
         var re = await db.from("collect_tasks").select("*").order("created_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
         if (!re.error) clRows = (re.data || []).map(clDecorate);
       } else {
-        clBanner('云端暂无采集工单。点右上「⬆ 导入 Excel」选择 邮件资源采集.xlsx（2026 表）即可批量写入云端，或直接「＋ 新增采集工单」。', false);
+        clBanner('云端暂无采集工单。点右上「＋ 新增采集工单」开始录入。', false);
       }
     }
     $("cl-source-note").textContent = "2026 年度采集工单 · 数据实时读写 Supabase（collect_tasks 表）· 说明列含账号密码，已按脱敏开关处理";
@@ -3059,7 +3057,7 @@
     $("cl-tbody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function renderCollect(){
-    if (!clRows.length) { $("cl-kpis").innerHTML = '<div class="empty">暂无采集数据，请导入 Excel</div>'; return; }
+    if (!clRows.length) { $("cl-kpis").innerHTML = '<div class="empty">暂无采集数据，请新增采集工单</div>'; return; }
     var total = clRows.length;
     var doneRows = clRows.filter(function(r){ return r.__st === "完成"; });
     var dupCnt = clRows.filter(function(r){ return r.__st === "重复"; }).length;
@@ -3160,8 +3158,8 @@
       var c5 = document.createElement("td"); c5.appendChild(clStatusPill(r.__st));
       var c6 = document.createElement("td");
       if (r.created_at) {
-        c6.textContent = fmtDateTime(r.created_at);
-        c6.title = "提出时间：" + fmtDateTime(r.created_at, true);
+        c6.textContent = fmtDateOnly(r.created_at);
+        c6.title = "提出于 " + fmtDateTime(r.created_at, true);
       } else { c6.textContent = "—"; c6.title = "历史导入数据，无提出时间"; }
       c6.style.cssText = "font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px; color:var(--sub);";
       var c6b = document.createElement("td");
@@ -3581,7 +3579,7 @@
     var expSeq = {};
     clRows.slice().sort(function(a, b){ return (a.id || 0) - (b.id || 0); }).forEach(function(r, i){ expSeq[r.id] = i + 1; });
     var rows = list.map(function(r){
-      return { "序号": expSeq[r.id] || "", "姓名": txt(r.name), "网址": txt(r.url), "负责人": txt(r.owner), "状态": txt(r.status), "提出时间": r.created_at ? fmtDateTime(r.created_at, true) : "", "完成时间": r.finished_at ? fmtDateOnly(r.finished_at) : "", "说明": fmt(r.note), "杂项": fmt(r.misc) };
+      return { "序号": expSeq[r.id] || "", "姓名": txt(r.name), "网址": txt(r.url), "负责人": txt(r.owner), "状态": txt(r.status), "提出时间": r.created_at ? fmtDateOnly(r.created_at) : "", "完成时间": r.finished_at ? fmtDateOnly(r.finished_at) : "", "说明": fmt(r.note), "杂项": fmt(r.misc) };
     });
     var ws = XLSX.utils.json_to_sheet(rows);
     ws["!cols"] = [{ wch: 8 }, { wch: 12 }, { wch: 60 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 50 }, { wch: 30 }];
@@ -3593,56 +3591,6 @@
     XLSX.writeFile(wb, fname);
     toast("已导出 " + list.length + " 条");
   });
-  $("cl-import-btn").addEventListener("click", function(){ $("cl-import-file").click(); });
-  $("cl-import-file").addEventListener("change", async function(){
-    var file = this.files && this.files[0];
-    this.value = "";
-    if (!file) return;
-    if (typeof XLSX === "undefined") { toast("Excel 组件未加载"); return; }
-    var wb;
-    try { wb = XLSX.read(await file.arrayBuffer(), { type: "array" }); }
-    catch (e) { toast("文件解析失败，请选择 .xlsx / .xls / .csv"); return; }
-    var exist = {};
-    clRows.forEach(function(r){ exist[clKey(r)] = 1; });
-    var newRows = [], skipped = 0, parsed = 0;
-    wb.SheetNames.forEach(function(sn){
-      var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: "" });
-      if (!rows.length) return;
-      var head = rows[0].map(function(h){ return txt(h).trim(); });
-      var iName = head.indexOf("姓名"), iUrl = head.indexOf("网址"), iOwner = head.indexOf("负责人"), iStatus = head.indexOf("状态"), iNote = head.indexOf("说明");
-      if (iUrl === -1) { return; }   // 无网址列的 sheet 跳过
-      for (var i = 1; i < rows.length; i++) {
-        var r = rows[i];
-        var url = txt(r[iUrl]).trim();
-        var name = iName >= 0 ? txt(r[iName]).trim() : "";
-        if (!url && !name) continue;
-        if (/^20\d{2}$/.test(url) && !name) continue;   // 年份标记行
-        parsed++;
-        var rec = {
-          name: name, url: url,
-          owner: iOwner >= 0 ? txt(r[iOwner]).trim() : "",
-          status: iStatus >= 0 ? txt(r[iStatus]).trim() : "",
-          note: iNote >= 0 ? txt(r[iNote]) : ""
-        };
-        if (exist[clKey(rec)]) { skipped++; continue; }
-        exist[clKey(rec)] = 1;
-        newRows.push(rec);
-      }
-    });
-    if (!parsed) { toast("未识别到工单数据（需包含 姓名/网址/负责人/状态 表头）"); return; }
-    if (newRows.length) {
-      toast("正在写入云端 " + newRows.length + " 条…");
-      var ir = await clInsertBatch(newRows);
-      if (ir.error) { toast("导入中断：" + ir.error.message + "（已写入 " + ir.added + " 条）"); }
-      else { toast("导入完成：新增 " + ir.added + " 条，跳过已存在 " + skipped + " 条"); }
-      await clLoad();
-    } else {
-      toast("没有新记录：跳过已存在 " + skipped + " 条");
-    }
-    clPage = 0;
-    renderCollect();
-  });
-
   /* ---------- Tab 切换 ---------- */
   var tabs = document.querySelectorAll("nav.tabs button");
   for (var i = 0; i < tabs.length; i++) {

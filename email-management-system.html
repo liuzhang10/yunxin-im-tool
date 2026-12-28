@@ -155,6 +155,11 @@
   .perm-tags{display:flex; gap:4px; flex-wrap:wrap;}
   .perm-tags .pill{font-size:11px; line-height:18px; padding:0 8px;}
 
+  /* 工单记录列表：悬停行才显示操作按钮（与采集列表一致） */
+  #tickets-tbody .cl-ops{white-space:nowrap; text-align:right;}
+  #tickets-tbody .cl-ops .btn{opacity:0; transition:.12s;}
+  #tickets-tbody tr:hover .cl-ops .btn{opacity:1;}
+
   /* 采集工单列表：整行可点击编辑 */
   #cl-tbody tr{cursor:pointer;}
   #cl-tbody tr:hover{background:var(--brand-soft);}
@@ -726,11 +731,13 @@
         <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
           <table>
             <thead><tr>
+              <th style="width:52px;">序号</th>
               <th style="width:100px;">采集人</th>
               <th>来源网址</th>
               <th style="width:86px;">负责人</th>
               <th style="width:100px;">状态</th>
               <th style="width:110px;">提出时间</th>
+              <th style="width:110px;">完成时间</th>
               <th style="width:180px;">说明</th>
               <th style="width:110px;">操作</th>
             </tr></thead>
@@ -1395,6 +1402,13 @@
     if (d.getFullYear() === new Date().getFullYear()) return md + " " + hm;
     return d.getFullYear() + "-" + md + " " + hm;
   }
+  function fmtDateOnly(v){
+    var s = txt(v); if (!s) return "";
+    var d = new Date(s); if (isNaN(d.getTime())) return s.slice(0, 10);
+    var p = function(n){ return (n < 10 ? "0" : "") + n; };
+    var md = p(d.getMonth() + 1) + "-" + p(d.getDate());
+    return d.getFullYear() === new Date().getFullYear() ? md : d.getFullYear() + "-" + md;
+  }
   function normalizeTickets(rows){
     rows.forEach(function(r){
       r.__status = statusOf(r);
@@ -1695,14 +1709,14 @@
       cr.appendChild(crin);
       cr.onclick = function(){ openViewModal(t); };
       var c5 = document.createElement("td"); c5.appendChild(statusPill(t.__status));
-      var c6 = document.createElement("td"); c6.style.whiteSpace = "nowrap";
+      var c6 = document.createElement("td"); c6.className = "cl-ops";
       if (t.__status !== "done") {
         var b = document.createElement("button"); b.className = "btn small primary"; b.textContent = "已处理";
         b.onclick = function(){ setTicketStatus(t, "已处理"); };
         c6.appendChild(b);
-        c6.appendChild(document.createTextNode(" "));
       }
       var be = document.createElement("button"); be.className = "btn small"; be.textContent = "编辑";
+      be.style.marginLeft = "6px";
       be.onclick = function(){ openTicketModal(t); };
       c6.appendChild(be);
       tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3); tr.appendChild(c4); tr.appendChild(cr); tr.appendChild(c5); tr.appendChild(c6);
@@ -2901,7 +2915,8 @@
   var clRows = [];
   var clPage = 0;
   var clSub = "orders";   // orders | stats
-  var CL_SQL = "create table if not exists public.collect_tasks (\n  id bigint generated always as identity primary key,\n  name text,\n  url text not null,\n  owner text,\n  status text,\n  note text,\n  created_at timestamptz default now()\n);\ngrant select, insert, update, delete on public.collect_tasks to authenticated;\nalter table public.collect_tasks enable row level security;\ndrop policy if exists \"collect_tasks_auth_all\" on public.collect_tasks;\ncreate policy \"collect_tasks_auth_all\" on public.collect_tasks\n  for all to authenticated using (true) with check (true);";
+  var CL_SQL = "create table if not exists public.collect_tasks (\n  id bigint generated always as identity primary key,\n  name text,\n  url text not null,\n  owner text,\n  status text,\n  note text,\n  created_at timestamptz default now()\n);\nalter table public.collect_tasks add column if not exists finished_at timestamptz;\ngrant select, insert, update, delete on public.collect_tasks to authenticated;\nalter table public.collect_tasks enable row level security;\ndrop policy if exists \"collect_tasks_auth_all\" on public.collect_tasks;\ncreate policy \"collect_tasks_auth_all\" on public.collect_tasks\n  for all to authenticated using (true) with check (true);";
+  var CL_FINISH_SQL = "alter table public.collect_tasks add column if not exists finished_at timestamptz;";
   function clNormName(v){
     var s = txt(v).trim().replace(/\s+/g, "");
     s = s.split("（")[0].split("(")[0];
@@ -2943,6 +2958,7 @@
     // created_at 显式传 null 时保持为空（历史数据不伪造时间）；未定义则用数据库默认 now()
     var p = { name: txt(r.name) || null, url: txt(r.url), owner: txt(r.owner) || null, status: txt(r.status) || null, note: txt(r.note) || null };
     if ("created_at" in r) p.created_at = r.created_at || null;
+    if ("finished_at" in r) p.finished_at = r.finished_at || null;
     return p;
   }
   async function clInsertBatch(rows){
@@ -3016,7 +3032,7 @@
       if (ow && txt(r.owner).trim() !== ow) return false;
       if (kw && (txt(r.url) + "|" + txt(r.name) + "|" + txt(r.note) + "|" + txt(r.owner)).toLowerCase().indexOf(kw) === -1) return false;
       return true;
-    });
+    }).sort(function(a, b){ return (b.id || 0) - (a.id || 0); });   // 序号（创建号）最大的排最上面
   }
   function clSwitchSub(sub){
     clSub = sub;
@@ -3111,14 +3127,22 @@
     var pages = Math.max(1, Math.ceil(list.length / CL_PAGE));
     if (clPage >= pages) clPage = pages - 1;
     var slice = list.slice(clPage * CL_PAGE, (clPage + 1) * CL_PAGE);
+    // 序号 = 创建顺序号（按 id 升序累加，新工单最大；不随筛选/分页变化）
+    var seqMap = {};
+    clRows.slice().sort(function(a, b){ return (a.id || 0) - (b.id || 0); })
+      .forEach(function(r, i){ seqMap[r.id] = i + 1; });
     var tb = $("cl-tbody"); tb.innerHTML = "";
-    slice.forEach(function(r){
+    slice.forEach(function(r, idx){
       var tr = document.createElement("tr");
       tr.title = "点击编辑这条工单";
       tr.onclick = function(e){
         if (e.target.closest("a,button")) return;   // 链接和按钮不触发行编辑
         openClModal(r);
       };
+      var c1 = document.createElement("td");
+      c1.textContent = seqMap[r.id] || (clPage * CL_PAGE + idx + 1);
+      c1.title = "创建序号（每新建一条累加）";
+      c1.style.cssText = "color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;";
       var c2 = document.createElement("td"); c2.textContent = clNormName(r.name) || "—"; c2.title = txt(r.name);
       c2.style.whiteSpace = "nowrap";
       var c3 = document.createElement("td");
@@ -3140,6 +3164,16 @@
         c6.title = "提出时间：" + fmtDateTime(r.created_at, true);
       } else { c6.textContent = "—"; c6.title = "历史导入数据，无提出时间"; }
       c6.style.cssText = "font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px; color:var(--sub);";
+      var c6b = document.createElement("td");
+      if (r.finished_at) {
+        c6b.textContent = fmtDateOnly(r.finished_at);
+        c6b.title = "完成于 " + fmtDateTime(r.finished_at, true) + "（状态改为完成/重复时自动记录）";
+        c6b.style.cssText = "font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px; color:var(--ok);";
+      } else {
+        c6b.textContent = "—";
+        c6b.title = "状态改为 完成/重复 时自动记录完成时间";
+        c6b.style.cssText = "font-size:12px; color:var(--gray);";
+      }
       var c7 = document.createElement("td"); c7.className = "cl-note";
       var note = maskText(txt(r.note) + (r.misc ? (r.note ? " ｜ " : "") + r.misc : ""));
       c7.textContent = note || "—";
@@ -3158,7 +3192,7 @@
         renderCollect(); toast("已删除");
       };
       c8.appendChild(bEdit); c8.appendChild(bDel);
-      [c2, c3, c4, c5, c6, c7, c8].forEach(function(c){ tr.appendChild(c); });
+      [c1, c2, c3, c4, c5, c6, c6b, c7, c8].forEach(function(c){ tr.appendChild(c); });
       tb.appendChild(tr);
     });
     $("cl-empty").style.display = list.length ? "none" : "block";
@@ -3496,11 +3530,20 @@
       note: $("clm-note").value.trim(),
       created_at: createdVal ? new Date(createdVal).toISOString() : (clEditing ? null : new Date().toISOString())
     };
+    // 完成/重复 → 自动记录完成时间（已有则保留首次时间）；改回其他状态 → 清空
+    var stNow = clNormStatus(vals.status);
+    var doneNow = stNow === "完成" || stNow === "重复";
+    if (doneNow) vals.finished_at = (clEditing && clEditing.finished_at) ? clEditing.finished_at : new Date().toISOString();
+    else vals.finished_at = null;
     var btn = this; btn.disabled = true;
     if (clEditing) {
       var ur = await db.from("collect_tasks").update(clRowPayload(vals)).eq("id", clEditing.id);
       btn.disabled = false;
-      if (ur.error) { toast("保存失败：" + ur.error.message); return; }
+      if (ur.error) {
+        if (/finished_at/i.test(ur.error.message || "")) { clBanner('云端表缺少 finished_at（完成时间）字段。请在 Supabase SQL Editor 执行下方语句后重新保存：<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;">' + esc(CL_FINISH_SQL) + '</code><button class="btn small" onclick="mmCopyText(CL_FINISH_SQL, \'SQL 已复制\')">复制 SQL</button>', true); window.CL_FINISH_SQL = CL_FINISH_SQL; }
+        else toast("保存失败：" + ur.error.message);
+        return;
+      }
       Object.keys(vals).forEach(function(k){ clEditing[k] = vals[k]; });
       clDecorate(clEditing);
       toast("工单已更新");
@@ -3509,7 +3552,11 @@
       if (dup && !window.confirm("已存在相同 网址+采集人 的工单，仍要新增吗？")) { btn.disabled = false; return; }
       var ir = await db.from("collect_tasks").insert([clRowPayload(vals)]).select();
       btn.disabled = false;
-      if (ir.error) { toast("保存失败：" + ir.error.message); return; }
+      if (ir.error) {
+        if (/finished_at/i.test(ir.error.message || "")) toast("云端缺少 finished_at 字段，请执行：alter table public.collect_tasks add column if not exists finished_at timestamptz;");
+        else toast("保存失败：" + ir.error.message);
+        return;
+      }
       clRows.unshift(clDecorate(ir.data[0]));
       toast("工单已新增");
     }
@@ -3531,11 +3578,13 @@
       if (!mask) return raw;
       return raw.replace(/((?:初始)?密码(?:是)?[：:\s]*)([^\s\n,，;；]+)/gi, "$1******").replace(/\b[A-Za-z0-9._%+-]+@\d{4,}\b/g, "******");
     }
+    var expSeq = {};
+    clRows.slice().sort(function(a, b){ return (a.id || 0) - (b.id || 0); }).forEach(function(r, i){ expSeq[r.id] = i + 1; });
     var rows = list.map(function(r){
-      return { "姓名": txt(r.name), "网址": txt(r.url), "负责人": txt(r.owner), "状态": txt(r.status), "提出时间": r.created_at ? fmtDateTime(r.created_at, true) : "", "说明": fmt(r.note), "杂项": fmt(r.misc) };
+      return { "序号": expSeq[r.id] || "", "姓名": txt(r.name), "网址": txt(r.url), "负责人": txt(r.owner), "状态": txt(r.status), "提出时间": r.created_at ? fmtDateTime(r.created_at, true) : "", "完成时间": r.finished_at ? fmtDateOnly(r.finished_at) : "", "说明": fmt(r.note), "杂项": fmt(r.misc) };
     });
     var ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [{ wch: 12 }, { wch: 60 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 50 }, { wch: 30 }];
+    ws["!cols"] = [{ wch: 8 }, { wch: 12 }, { wch: 60 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 50 }, { wch: 30 }];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "采集工单");
     var now = new Date();

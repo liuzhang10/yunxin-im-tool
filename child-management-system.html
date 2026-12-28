@@ -492,7 +492,11 @@ const SUPABASE_ANON_KEY = 'sb_publishable_ptkFshv7uyw1qhqTjTrnAg_bHR0uWUT';
     /^https:\/\/.+\.supabase\.(co|in)/.test(SUPABASE_URL);
   if (configured && window.supabase && window.supabase.createClient) {
     try {
-      supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      // persistSession:false —— 不读写 localStorage 会话。避免与同项目其他系统（如邮件工单）
+      // 共享登录态：登录用户的 JWT 会顶掉 anon key，导致按 anon 授权的表报 permission denied
+      supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      });
       useSupabase = true;
     } catch (err) { console.error('[supabase] 初始化失败:', err); }
   }

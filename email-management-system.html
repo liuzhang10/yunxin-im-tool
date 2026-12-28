@@ -147,6 +147,29 @@
   td.clamp2 .clamp-inner{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; word-break:break-all; line-height:1.5; max-height:3em;}
   td.clamp2:hover{color:var(--brand);}
 
+  /* 账号功能权限勾选 */
+  .perm-chk{display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); border-radius:8px; padding:5px 10px; font-size:12px; cursor:pointer; background:#fff; transition:.12s; user-select:none;}
+  .perm-chk:hover{border-color:var(--brand);}
+  .perm-chk:has(input:checked){background:var(--brand-soft); border-color:var(--brand); color:var(--brand); font-weight:600;}
+  .perm-chk input{accent-color:var(--brand); margin:0;}
+  .perm-tags{display:flex; gap:4px; flex-wrap:wrap;}
+  .perm-tags .pill{font-size:11px; line-height:18px; padding:0 8px;}
+
+  /* 采集工单列表：整行可点击编辑 */
+  #cl-tbody tr{cursor:pointer;}
+  #cl-tbody tr:hover{background:var(--brand-soft);}
+  #cl-tbody td{vertical-align:middle;}
+  #cl-tbody .cl-url-wrap{display:flex; align-items:center; gap:6px; max-width:460px;}
+  #cl-tbody .cl-url-wrap a{flex:1; min-width:0; color:var(--brand); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #cl-tbody .cl-url-wrap a:hover{text-decoration:underline;}
+  #cl-tbody .cl-copy{border:none; background:transparent; color:var(--sub); font-size:12px; padding:2px 5px; border-radius:5px; cursor:pointer; flex:none; opacity:0; transition:.12s;}
+  #cl-tbody tr:hover .cl-copy{opacity:1;}
+  #cl-tbody .cl-copy:hover{background:#fff; color:var(--brand);}
+  #cl-tbody .cl-ops{white-space:nowrap; text-align:right;}
+  #cl-tbody .cl-ops .btn{opacity:0; transition:.12s;}
+  #cl-tbody tr:hover .cl-ops .btn{opacity:1;}
+  #cl-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}
+
   .pill{display:inline-block; font-size:12px; line-height:20px; padding:0 10px; border-radius:10px; white-space:nowrap; font-weight:500;}
   .pill.done{background:var(--ok-soft); color:var(--ok);}
   .pill.pending{background:var(--bad-soft); color:var(--bad); font-weight:600;}
@@ -461,6 +484,7 @@
     <button data-tab="memos">备忘录 <span class="badge" id="memo-badge" style="display:none;background:var(--brand);">0</span></button>
     <button data-tab="massmail">群发系统</button>
     <button data-tab="overview">总览</button>
+    <button data-tab="collect">邮箱数据采集</button>
   </nav>
 
   <!-- 总览 -->
@@ -668,6 +692,143 @@
     </div>
   </section>
 
+  <!-- 邮箱采集统计 -->
+  <section class="section" id="sec-collect">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+      <div class="seg" id="cl-subtabs">
+        <button class="active" data-sub="orders">采集工单</button>
+        <button data-sub="stats">采集统计</button>
+      </div>
+      <span class="fcount">2026 年度 · 数据实时同步 Supabase</span>
+    </div>
+    <div class="state-banner" id="cl-banner" style="display:none;"><span id="cl-banner-text"></span></div>
+
+    <!-- 子页：采集工单 -->
+    <div id="cl-sub-orders">
+      <div class="card">
+        <h3><span class="dot"></span>采集工单
+          <span class="spacer"></span>
+          <button class="btn small primary" id="cl-new-btn">＋ 新增采集工单</button>
+          <button class="btn small" id="cl-import-btn" title="导入采集台账 Excel（按 网址+采集人 去重合并）">⬆ 导入 Excel</button>
+          <input type="file" id="cl-import-file" accept=".xlsx,.xls,.csv" class="hidden">
+          <button class="btn small" id="cl-export-btn" title="导出当前筛选结果为 Excel">⬇ 导出 Excel</button>
+        </h3>
+        <div class="filters">
+          <input type="text" id="cl-search" placeholder="搜索网址 / 采集人 / 说明…" style="width:220px;">
+          <select id="cl-status"><option value="">全部状态</option></select>
+          <select id="cl-person"><option value="">全部采集人</option></select>
+          <select id="cl-owner"><option value="">全部负责人</option></select>
+          <button class="btn small" id="cl-clear-filter" style="display:none;">✕ 清除筛选</button>
+          <span class="fcount" id="cl-count"></span>
+        </div>
+        <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
+          <table>
+            <thead><tr>
+              <th style="width:100px;">采集人</th>
+              <th>来源网址</th>
+              <th style="width:86px;">负责人</th>
+              <th style="width:100px;">状态</th>
+              <th style="width:110px;">提出时间</th>
+              <th style="width:180px;">说明</th>
+              <th style="width:110px;">操作</th>
+            </tr></thead>
+            <tbody id="cl-tbody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="cl-empty" style="display:none;">没有符合条件的采集工单</div>
+        <div style="display:flex; align-items:center; gap:10px; margin-top:12px;">
+          <span class="fcount" id="cl-page-info"></span>
+          <span class="spacer"></span>
+          <button class="btn small" id="cl-first" title="第一页">«</button>
+          <button class="btn small" id="cl-prev">‹ 上一页</button>
+          <button class="btn small" id="cl-next">下一页 ›</button>
+          <button class="btn small" id="cl-last" title="最后一页">»</button>
+        </div>
+        <div class="fcount" style="margin-top:8px;" id="cl-source-note"></div>
+      </div>
+    </div>
+
+    <!-- 子页：采集统计 -->
+    <div id="cl-sub-stats" class="hidden">
+      <div class="kpis" id="cl-kpis"></div>
+      <div class="grid2">
+        <div class="card">
+          <h3><span class="dot"></span>状态分布（点击查看工单）</h3>
+          <div id="cl-chart-status"></div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>采集人 Top 10 · 完成任务数（点击查看工单）</h3>
+          <div id="cl-chart-people"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h3><span class="dot"></span>来源域名 Top 10 · 工单数（点击查看工单）</h3>
+          <div id="cl-chart-domain"></div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>负责人 · 任务分布（点击查看工单）</h3>
+          <div id="cl-chart-owner"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 采集工单弹窗（新增 / 编辑） -->
+  <div class="modal-mask" id="cl-modal">
+    <div class="modal" style="width:640px;">
+      <h3 id="clm-title">新增采集工单</h3>
+      <div class="fgrid">
+        <div class="fitem"><label>采集人 <span class="pp-hint">下拉可增改删</span></label>
+          <input type="hidden" id="clm-name">
+          <div class="pp-select placeholder" id="cn-trigger">
+            <span class="pp-text" id="cn-text">选择采集人</span><span class="pp-arrow">▾</span>
+          </div>
+          <div class="pp-pop hidden" id="cn-pop">
+            <div class="pp-search"><input type="text" id="cn-search" placeholder="搜索或输入新名字，回车添加" autocomplete="off"></div>
+            <div class="pp-list" id="cn-list"></div>
+            <div class="pp-foot">
+              <button type="button" class="btn small" id="cn-add">＋ 添加人员</button>
+              <button type="button" class="btn small" id="cn-manage">✎ 管理模式</button>
+            </div>
+          </div>
+        </div>
+        <div class="fitem"><label>负责人 <span class="pp-hint">下拉可增改删</span></label>
+          <input type="hidden" id="clm-owner">
+          <div class="pp-select placeholder" id="co-trigger">
+            <span class="pp-text" id="co-text">选择负责人</span><span class="pp-arrow">▾</span>
+          </div>
+          <div class="pp-pop hidden" id="co-pop">
+            <div class="pp-search"><input type="text" id="co-search" placeholder="搜索或输入新名字，回车添加" autocomplete="off"></div>
+            <div class="pp-list" id="co-list"></div>
+            <div class="pp-foot">
+              <button type="button" class="btn small" id="co-add">＋ 添加人员</button>
+              <button type="button" class="btn small" id="co-manage">✎ 管理模式</button>
+            </div>
+          </div>
+        </div>
+        <div class="fitem full"><label>来源网址 *</label><input type="url" id="clm-url" placeholder="https://…" autocomplete="off"></div>
+        <div class="fitem"><label>状态</label>
+          <select id="clm-status">
+            <option value="未开始">未开始</option>
+            <option value="进行中">进行中</option>
+            <option value="完成">完成</option>
+            <option value="重复">重复</option>
+            <option value="问题">问题</option>
+            <option value="空页">空页</option>
+          </select>
+        </div>
+        <div class="fitem"><label>提出时间</label><input type="datetime-local" id="clm-created"></div>
+        <div class="fitem full"><label>说明 / 备注（账号密码等）</label><textarea id="clm-note" style="min-height:90px;" placeholder="登录账号、注意事项…"></textarea></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn danger" id="clm-delete" style="margin-right:auto; display:none;">删除</button>
+        <button class="btn" id="clm-cancel">取消</button>
+        <button class="btn primary" id="clm-save">保存</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 设置 -->
   <section class="section" id="sec-settings">
     <div class="grid2">
@@ -714,6 +875,44 @@
             <div class="set-desc" id="settings-snap-text">每次加载数据后自动在本机保留最近 5 份快照，忘备份也能兜底。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card" id="role-admin-card" style="grid-column:1 / -1; display:none;">
+        <h3><span class="dot"></span>账号角色管理 <span class="pp-hint">仅管理员可见</span></h3>
+        <div class="set-row">
+          <div class="set-info">
+            <div class="set-name">权限说明</div>
+            <div class="set-desc">按账号勾选可用功能（可多选）。管理员=全部功能+角色管理；未勾选的功能页签隐藏、数据不加载，数据库层同步限制。未设置的账号默认管理员。</div>
+          </div>
+        </div>
+        <div id="role-sql-box" class="state-banner" style="display:none; background:var(--warn-soft); color:var(--warn); margin:10px 0;">
+          云端角色表未建或需要升级（支持多选功能点）。请在 Supabase SQL Editor 执行下方 SQL（可重复执行，不丢已有数据），然后点「刷新列表」：
+          <code id="role-sql-code" style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;"></code>
+          <button class="btn small" id="btn-copy-role-sql">复制 SQL</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0;">
+          <input type="email" id="role-email" placeholder="账号邮箱，如 collector@company.com" autocomplete="off" style="flex:1; min-width:220px; border:1px solid var(--line); border-radius:8px; padding:8px 10px;">
+          <button class="btn primary small" id="role-save-btn">保存权限</button>
+          <button class="btn small" id="role-refresh-btn">刷新列表</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:0 0 10px;" id="role-perm-box">
+          <span class="fcount">功能权限：</span>
+          <label class="perm-chk"><input type="checkbox" id="rp-admin"> 管理员（全部功能）</label>
+          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="todo"> 待办事项</label>
+          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="tickets"> 工单记录</label>
+          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="memos"> 备忘录</label>
+          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="massmail"> 群发系统</label>
+          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="overview"> 总览</label>
+          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="collect"> 邮箱数据采集</label>
+        </div>
+        <div class="set-desc" style="margin-bottom:10px;">新账号请先在 Supabase 后台 Authentication → Users → Add user 创建（勾选 Auto Confirm User），再到这里勾选功能。「待办 / 工单 / 总览」共用工单数据，勾选其一时建议一并勾选其余两项。</div>
+        <div class="table-scroll" style="max-height:260px; overflow-y:auto;">
+          <table style="min-width:640px;">
+            <thead><tr><th>账号邮箱</th><th>功能权限</th><th style="width:120px;">设置时间</th><th style="width:130px;">操作</th></tr></thead>
+            <tbody id="role-tbody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="role-empty" style="display:none; padding:18px;">还没有设置过权限，所有账号目前均为管理员</div>
       </div>
     </div>
   </section>
@@ -915,6 +1114,171 @@
     closeTicketModal();
     await db.auth.signOut();
   };
+
+  /* ---------- 账号角色（按账号多选功能点；admin=全部功能） ---------- */
+  var PERM_MODULES = [
+    { k: "todo", label: "待办事项" },
+    { k: "tickets", label: "工单记录" },
+    { k: "memos", label: "备忘录" },
+    { k: "massmail", label: "群发系统" },
+    { k: "overview", label: "总览" },
+    { k: "collect", label: "邮箱数据采集" }
+  ];
+  var PERM_KEYS = PERM_MODULES.map(function(m){ return m.k; });
+  var ROLE_SQL = "create table if not exists public.user_roles (\n  email text primary key,\n  role text not null default 'collector',\n  created_at timestamptz default now()\n);\nalter table public.user_roles add column if not exists perms text[];\nalter table public.user_roles drop constraint if exists user_roles_role_check;\nupdate public.user_roles set perms = array['collect'] where perms is null and role = 'collector';\nupdate public.user_roles set perms = array['todo','tickets','memos','massmail','overview','collect'] where perms is null and role = 'admin';\nupdate public.user_roles set perms = array['admin'] || perms where role = 'admin' and perms is not null and not ('admin' = any(perms));\ngrant select, insert, update, delete on public.user_roles to authenticated;\nalter table public.user_roles enable row level security;\ncreate or replace function public.my_perms() returns text[]\nlanguage sql stable security definer set search_path = public as $$\n  select coalesce((select perms from public.user_roles where lower(email) = lower(coalesce(auth.jwt() ->> 'email',''))), array['admin','todo','tickets','memos','massmail','overview','collect'])\n$$;\ndrop policy if exists \"user_roles_read_own\" on public.user_roles;\ncreate policy \"user_roles_read_own\" on public.user_roles\n  for select to authenticated using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));\ncreate or replace function public.my_role() returns text\nlanguage sql stable security definer set search_path = public as $$\n  select case when 'admin' = any(public.my_perms()) then 'admin' else 'member' end\n$$;\ncreate or replace function public.has_perm(p text) returns boolean\nlanguage sql stable security definer set search_path = public as $$\n  select 'admin' = any(public.my_perms()) or p = any(public.my_perms())\n$$;\ndrop policy if exists \"user_roles_admin_all\" on public.user_roles;\ncreate policy \"user_roles_admin_all\" on public.user_roles\n  for all to authenticated using (public.my_role() = 'admin') with check (public.my_role() = 'admin');\ndrop policy if exists \"collect_tasks_auth_all\" on public.collect_tasks;\ncreate policy \"collect_tasks_auth_all\" on public.collect_tasks\n  for all to authenticated using (public.has_perm('collect')) with check (public.has_perm('collect'));\nalter table public.memos enable row level security;\ndrop policy if exists \"email_records_admin_only\" on public.email_records;\ncreate policy \"email_records_admin_only\" on public.email_records\n  for all to authenticated using (public.has_perm('tickets')) with check (public.has_perm('tickets'));\ndrop policy if exists \"memos_admin_only\" on public.memos;\ncreate policy \"memos_admin_only\" on public.memos\n  for all to authenticated using (public.has_perm('memos')) with check (public.has_perm('memos'));";
+  var userPerms = PERM_KEYS.concat(["admin"]);   // 当前账号权限集合
+  function isAdmin(){ return userPerms.indexOf("admin") !== -1; }
+  function hasPerm(k){ return isAdmin() || userPerms.indexOf(k) !== -1; }
+  function defaultTab(){
+    for (var i = 0; i < PERM_KEYS.length; i++) if (hasPerm(PERM_KEYS[i])) return PERM_KEYS[i];
+    return "collect";
+  }
+  function applyRoleUI(){
+    // 页签按权限显示
+    Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"), function(b){
+      b.classList.toggle("hidden", !hasPerm(b.getAttribute("data-tab")));
+    });
+    $("btn-new-ticket").classList.toggle("hidden", !hasPerm("tickets"));
+    $("btn-settings").classList.toggle("hidden", !isAdmin());
+    $("up-settings").classList.toggle("hidden", !isAdmin());
+    $("role-admin-card").style.display = isAdmin() ? "block" : "none";
+    var noTickets = !hasPerm("tickets");
+    $("banner-loading").classList.toggle("hidden", noTickets);
+    $("banner-error").classList.toggle("hidden", noTickets);
+    $("banner-created").classList.toggle("hidden", noTickets);
+    if (!hasPerm("tickets")) { closeTicketModal(); $("view-modal").classList.remove("show"); }
+    if (!hasPerm("memos")) $("memo-modal").classList.remove("show");
+    // 当前页无权限时切到第一个有权限的页
+    var act = document.querySelector(".section.active");
+    var cur = act ? act.id.replace("sec-", "") : "";
+    if (cur === "settings" ? !isAdmin() : (cur && !hasPerm(cur))) switchTab(defaultTab());
+  }
+  async function loadRole(session){
+    userPerms = PERM_KEYS.concat(["admin"]);
+    var mail = (session.user.email || "").toLowerCase();
+    if (mail) {
+      try {
+        var res = await db.from("user_roles").select("role,perms").eq("email", mail).limit(1);
+        if (!res.error && res.data && res.data.length) {
+          var r = res.data[0];
+          if (Array.isArray(r.perms) && r.perms.length) userPerms = r.perms;
+          else if (r.role === "collector") userPerms = ["collect"];   // 兼容旧结构
+        } else if (res.error && /permission denied/i.test(res.error.message || "")) {
+          toast("无法读取账号权限（缺自读策略），请在设置中执行最新权限 SQL");
+        }
+      } catch (e) {}
+    }
+    applyRoleUI();
+    if (isAdmin()) loadRoleAdmin();
+    if (hasPerm("tickets")) loadRecords();
+    else if (hasPerm("memos")) loadMemos();
+    if (hasPerm("collect")) clLoad();
+  }
+  /* 角色管理（仅管理员） */
+  var roleMissing = false;
+  function permLabel(k){
+    if (k === "admin") return "管理员";
+    for (var i = 0; i < PERM_MODULES.length; i++) if (PERM_MODULES[i].k === k) return PERM_MODULES[i].label;
+    return k;
+  }
+  function rowPerms(r){
+    if (Array.isArray(r.perms) && r.perms.length) return r.perms;
+    return r.role === "admin" ? PERM_KEYS.concat(["admin"]) : ["collect"];
+  }
+  function setPermChecks(perms){
+    $("rp-admin").checked = perms.indexOf("admin") !== -1;
+    Array.prototype.forEach.call(document.querySelectorAll(".rp-mod"), function(c){
+      c.checked = perms.indexOf(c.value) !== -1;
+      c.disabled = $("rp-admin").checked;
+    });
+  }
+  function getPermChecks(){
+    if ($("rp-admin").checked) return PERM_KEYS.concat(["admin"]);
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll(".rp-mod"), function(c){ if (c.checked) out.push(c.value); });
+    return out;
+  }
+  $("rp-admin").addEventListener("change", function(){
+    Array.prototype.forEach.call(document.querySelectorAll(".rp-mod"), function(c){
+      c.disabled = $("rp-admin").checked;
+      if ($("rp-admin").checked) c.checked = true;
+    });
+  });
+  setPermChecks(["collect"]);
+  async function loadRoleAdmin(){
+    $("role-admin-card").style.display = "block";
+    $("role-sql-code").textContent = ROLE_SQL;
+    var res = await db.from("user_roles").select("*").order("created_at", { ascending: false });
+    var missing = res.error && /(does not exist|schema cache|relation|permission denied|column|perms)/i.test(res.error.message || "");
+    roleMissing = Boolean(missing);
+    $("role-sql-box").style.display = missing ? "block" : "none";
+    var tb = $("role-tbody"); tb.innerHTML = "";
+    var rows = res.error ? [] : (res.data || []);
+    rows.forEach(function(r){
+      var perms = rowPerms(r);
+      var tr = document.createElement("tr");
+      var c1 = document.createElement("td"); c1.textContent = r.email;
+      var c2 = document.createElement("td");
+      var tags = document.createElement("div"); tags.className = "perm-tags";
+      (perms.indexOf("admin") !== -1 ? ["admin"] : perms).forEach(function(k){
+        var pl = document.createElement("span");
+        pl.className = "pill " + (k === "admin" ? "type" : "blank");
+        pl.textContent = permLabel(k);
+        tags.appendChild(pl);
+      });
+      if (!perms.length) tags.textContent = "—";
+      c2.appendChild(tags);
+      var c3 = document.createElement("td");
+      c3.textContent = r.created_at ? fmtDateTime(r.created_at) : "—";
+      c3.style.cssText = "font-size:12px; color:var(--sub); white-space:nowrap;";
+      var c4 = document.createElement("td"); c4.style.whiteSpace = "nowrap";
+      var be = document.createElement("button"); be.className = "btn small"; be.textContent = "编辑";
+      be.onclick = function(){
+        $("role-email").value = r.email;
+        setPermChecks(perms);
+        $("role-email").focus();
+        toast("已载入「" + r.email + "」的权限，勾选后点保存");
+      };
+      var bd = document.createElement("button"); bd.className = "btn small danger"; bd.textContent = "移除";
+      bd.style.marginLeft = "6px";
+      bd.title = "移除后该账号恢复默认（管理员）";
+      bd.onclick = async function(){
+        if (!window.confirm("移除「" + r.email + "」的权限设置？\n移除后该账号恢复默认管理员权限。")) return;
+        var dr = await db.from("user_roles").delete().eq("email", r.email);
+        if (dr.error) { toast("移除失败：" + dr.error.message); return; }
+        toast("已移除"); loadRoleAdmin();
+      };
+      c4.appendChild(be); c4.appendChild(bd);
+      [c1, c2, c3, c4].forEach(function(c){ tr.appendChild(c); });
+      tb.appendChild(tr);
+    });
+    $("role-empty").style.display = rows.length ? "none" : "block";
+    $("role-empty").textContent = res.error && !missing ? "权限列表加载失败：" + res.error.message : "还没有设置过权限，所有账号目前均为管理员";
+  }
+  $("btn-copy-role-sql").addEventListener("click", function(){ mmCopyText(ROLE_SQL, "权限管理 SQL 已复制，去 Supabase SQL Editor 执行"); });
+  $("role-refresh-btn").addEventListener("click", function(){ loadRoleAdmin().then(function(){ if (!roleMissing) toast("权限列表已刷新"); }); });
+  $("role-save-btn").addEventListener("click", async function(){
+    var mail = $("role-email").value.trim().toLowerCase();
+    var perms = getPermChecks();
+    if (!mail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { toast("请填写有效的账号邮箱"); $("role-email").focus(); return; }
+    if (!perms.length) { toast("请至少勾选一个功能"); return; }
+    var s = await db.auth.getSession();
+    var me = s.data.session && s.data.session.user ? (s.data.session.user.email || "").toLowerCase() : "";
+    if (mail === me && perms.indexOf("admin") === -1 && !window.confirm("你正在取消自己账号的管理员权限，保存后将无法再进入角色管理！\n\n确定继续吗？")) return;
+    var btn = this; btn.disabled = true;
+    var res = await db.from("user_roles").upsert({ email: mail, role: perms.indexOf("admin") !== -1 ? "admin" : "member", perms: perms }, { onConflict: "email" });
+    btn.disabled = false;
+    if (res.error) {
+      if (/perms|column/i.test(res.error.message || "")) { $("role-sql-box").style.display = "block"; toast("云端表还未升级 perms 字段，请先执行上方 SQL"); }
+      else toast("保存失败：" + res.error.message);
+      return;
+    }
+    $("role-email").value = "";
+    setPermChecks(["collect"]);
+    toast("已保存：" + mail + " → " + perms.map(permLabel).join("、"));
+    loadRoleAdmin();
+    if (mail === me) loadRole(s.data.session);   // 改的是自己，立即生效
+  });
   function showAuthState(session){
     var loggedIn = Boolean(session && session.user);
     $("loginView").classList.toggle("hidden", loggedIn);
@@ -930,9 +1294,11 @@
       $("user-avatar").textContent = namePart.charAt(0);
       $("user-avatar-big").textContent = namePart.charAt(0);
       $("loginPassword").value = "";
-      loadRecords();
+      loadRole(session);
     } else {
       tickets = [];
+      userPerms = PERM_KEYS.concat(["admin"]);
+      applyRoleUI();
       $("tickets-tbody").innerHTML = "";
       userPopClose();
     }
@@ -940,6 +1306,7 @@
 
   /* ---------- 数据加载 ---------- */
   async function loadRecords(){
+    if (!hasPerm("tickets")) return;   // 无工单权限不加载
     var s = await db.auth.getSession();
     if (!s.data.session) return;
     $("banner-loading").classList.add("loading");
@@ -1021,10 +1388,14 @@
   }
 
   /* ---------- 渲染总入口 ---------- */
-  function renderAll(){ renderKpis(); renderCharts(); renderRecent(); renderTodo(); renderTickets(); fillFilters(); }
+  function renderAll(){
+    if (hasPerm("tickets")) { renderKpis(); renderCharts(); renderRecent(); renderTodo(); renderTickets(); fillFilters(); }
+    if (hasPerm("collect")) renderClTable();
+  }
 
   /* ---------- 总览联动：跳转到筛选后的工单记录 / 待办 ---------- */
   function switchTab(name){
+    if (name === "settings" ? !isAdmin() : !hasPerm(name)) name = defaultTab();   // 无权限的页面强制跳转到首个可用页
     var tabs = document.querySelectorAll("nav.tabs button");
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].classList.toggle("active", tabs[i].getAttribute("data-tab") === name);
@@ -1994,6 +2365,7 @@
     b.innerHTML = msg;
   }
   async function loadMemos(){
+    if (!hasPerm("memos")) return;   // 无备忘录权限不加载
     var res = await db.from("memos").select("*")
       .order("pinned", { ascending: false })
       .order("created_at", { ascending: false });
@@ -2501,6 +2873,631 @@
     loadRecords();
   });
 
+  /* ---------- 邮箱数据采集（2026 年度，Supabase collect_tasks 表实时读写） ---------- */
+  var CL_LS = "wb-email-collect-2026-v1";   // 仅用于旧本机数据一次性迁移
+  var CL_PAGE = 100;
+  var clRows = [];
+  var clPage = 0;
+  var clSub = "orders";   // orders | stats
+  var CL_SQL = "create table if not exists public.collect_tasks (\n  id bigint generated always as identity primary key,\n  name text,\n  url text not null,\n  owner text,\n  status text,\n  note text,\n  created_at timestamptz default now()\n);\ngrant select, insert, update, delete on public.collect_tasks to authenticated;\nalter table public.collect_tasks enable row level security;\ndrop policy if exists \"collect_tasks_auth_all\" on public.collect_tasks;\ncreate policy \"collect_tasks_auth_all\" on public.collect_tasks\n  for all to authenticated using (true) with check (true);";
+  function clNormName(v){
+    var s = txt(v).trim().replace(/\s+/g, "");
+    s = s.split("（")[0].split("(")[0];
+    return s;
+  }
+  function clNormStatus(v){
+    var s = txt(v).trim();
+    if (!s) return "未填";
+    if (/^完成/.test(s)) return "完成";
+    if (/^重复/.test(s)) return "重复";
+    if (/^问题/.test(s)) return "问题";
+    if (/^(空|空页)/.test(s)) return "空页";
+    return s;
+  }
+  function clCountNum(v){
+    var t = txt(v).replace(/[,，\s]/g, "");
+    var m = t.match(/^(\d+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1]) : 0;
+  }
+  function clDomain(u){
+    var m = txt(u).match(/^https?:\/\/([^\/?#]+)/i);
+    if (!m) return txt(u).slice(0, 40) || "（无网址）";
+    return m[1].replace(/^www\./, "");
+  }
+  function clKey(r){ return txt(r.url).trim().toLowerCase() + "|" + clNormName(r.name); }
+  function clDecorate(r){
+    r.__n = clNormName(r.name); r.__st = clNormStatus(r.status); r.__num = clCountNum(r.count); r.__dom = clDomain(r.url);
+    return r;
+  }
+  function clBanner(msg, isErr){
+    var el = $("cl-banner");
+    if (!msg) { el.style.display = "none"; return; }
+    el.style.display = "block";
+    el.style.background = isErr ? "var(--warn-soft)" : "var(--brand-soft)";
+    el.style.color = isErr ? "var(--warn)" : "var(--brand)";
+    $("cl-banner-text").innerHTML = msg;
+  }
+  function clRowPayload(r){
+    // created_at 显式传 null 时保持为空（历史数据不伪造时间）；未定义则用数据库默认 now()
+    var p = { name: txt(r.name) || null, url: txt(r.url), owner: txt(r.owner) || null, status: txt(r.status) || null, note: txt(r.note) || null };
+    if ("created_at" in r) p.created_at = r.created_at || null;
+    return p;
+  }
+  async function clInsertBatch(rows){
+    // 分批插入，返回 {added, error}
+    var added = 0;
+    for (var i = 0; i < rows.length; i += 100) {
+      var res = await db.from("collect_tasks").insert(rows.slice(i, i + 100).map(clRowPayload));
+      if (res.error) return { added: added, error: res.error };
+      added += Math.min(100, rows.length - i);
+    }
+    return { added: added, error: null };
+  }
+  async function clLoad(){
+    if (!hasPerm("collect")) return;   // 无采集权限不加载
+    var res = await db.from("collect_tasks").select("*").order("created_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
+    if (res.error) {
+      var msg = res.error.message || "";
+      var missing = /collect_tasks/i.test(msg) && /(does not exist|schema cache|relation)/i.test(msg);
+      var denied = /permission denied/i.test(msg);
+      if (missing || denied) {
+        var lead = missing
+          ? "云端还没有 collect_tasks 表。请在 Supabase SQL Editor 执行下方语句后刷新，系统会自动把 2026 批 832 条初始数据导入云端："
+          : "collect_tasks 表已存在，但缺少访问授权（GRANT）。请在 Supabase SQL Editor 执行下方语句补齐授权后刷新（可重复执行，不会丢数据）：";
+        clBanner(lead + '<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;">' + esc(CL_SQL) + '</code><button class="btn small" onclick="mmCopyText(CL_SQL, \'SQL 已复制\')">复制 SQL</button> <button class="btn small" onclick="clLoad()">已执行，重试</button>', true);
+      } else {
+        clBanner("采集数据加载失败：" + esc(res.error.message) + ' <button class="btn small" onclick="clLoad()">重试</button>', true);
+      }
+      clRows = [];
+      renderCollect();
+      return;
+    }
+    clBanner("");
+    clRows = (res.data || []).map(clDecorate);
+    // 云端为空时：迁移旧本机数据（如有）；历史台账通过「⬆ 导入 Excel」写入云端
+    if (!clRows.length) {
+      var localExtra = [];
+      try {
+        var stored = JSON.parse(localStorage.getItem(CL_LS));
+        if (stored && Array.isArray(stored.rows)) {
+          localExtra = stored.rows.filter(function(r){ return r && r.url; })
+            .map(function(r){ return { name: r.name, url: r.url, owner: r.owner, status: r.status, note: r.note, created_at: r.created_at || null }; });
+        }
+      } catch (e) {}
+      if (localExtra.length) {
+        clBanner("正在迁移本机旧数据到云端（" + localExtra.length + " 条）…", false);
+        var ir = await clInsertBatch(localExtra);
+        if (ir.error) { clBanner("迁移失败：" + esc(ir.error.message) + "（已写入 " + ir.added + " 条）", true); }
+        else {
+          try { localStorage.removeItem(CL_LS); } catch (e) {}
+          toast("已迁移 " + ir.added + " 条到云端");
+          clBanner("");
+        }
+        var re = await db.from("collect_tasks").select("*").order("created_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
+        if (!re.error) clRows = (re.data || []).map(clDecorate);
+      } else {
+        clBanner('云端暂无采集工单。点右上「⬆ 导入 Excel」选择 邮件资源采集.xlsx（2026 表）即可批量写入云端，或直接「＋ 新增采集工单」。', false);
+      }
+    }
+    $("cl-source-note").textContent = "2026 年度采集工单 · 数据实时读写 Supabase（collect_tasks 表）· 说明列含账号密码，已按脱敏开关处理";
+    renderCollect();
+  }
+  window.clLoad = clLoad;
+  window.mmCopyText = mmCopyText;
+  window.CL_SQL = CL_SQL;
+  function clFiltered(){
+    var kw = $("cl-search").value.trim().toLowerCase();
+    var st = $("cl-status").value, pe = $("cl-person").value, ow = $("cl-owner").value;
+    return clRows.filter(function(r){
+      if (st && r.__st !== st) return false;
+      if (pe && r.__n !== pe) return false;
+      if (ow && txt(r.owner).trim() !== ow) return false;
+      if (kw && (txt(r.url) + "|" + txt(r.name) + "|" + txt(r.note) + "|" + txt(r.owner)).toLowerCase().indexOf(kw) === -1) return false;
+      return true;
+    });
+  }
+  function clSwitchSub(sub){
+    clSub = sub;
+    Array.prototype.forEach.call(document.querySelectorAll("#cl-subtabs button"), function(b){
+      b.classList.toggle("active", b.getAttribute("data-sub") === sub);
+    });
+    $("cl-sub-orders").classList.toggle("hidden", sub !== "orders");
+    $("cl-sub-stats").classList.toggle("hidden", sub !== "stats");
+  }
+  function clFillSelect(id, values, allLabel){
+    var sel = $(id), cur = sel.value;
+    sel.innerHTML = '<option value="">' + allLabel + '</option>';
+    values.forEach(function(v){
+      var o = document.createElement("option"); o.value = v.v; o.textContent = v.v + "（" + v.c + "）";
+      sel.appendChild(o);
+    });
+    sel.value = cur;
+    if (sel.selectedIndex === -1) sel.value = "";
+  }
+  function clSetFilter(id, v){
+    $(id).value = v; clPage = 0;
+    clSwitchSub("orders");
+    renderClTable();
+    $("cl-tbody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function renderCollect(){
+    if (!clRows.length) { $("cl-kpis").innerHTML = '<div class="empty">暂无采集数据，请导入 Excel</div>'; return; }
+    var total = clRows.length;
+    var doneRows = clRows.filter(function(r){ return r.__st === "完成"; });
+    var dupCnt = clRows.filter(function(r){ return r.__st === "重复"; }).length;
+    var pendingCnt = clRows.filter(function(r){ return r.__st === "未开始" || r.__st === "进行中" || r.__st === "未填"; }).length;
+    var fmtN = function(n){ return n.toLocaleString("zh-CN"); };
+    var kb = $("cl-kpis"); kb.innerHTML = "";
+    [
+      ["采集工单总数", fmtN(total), "accent-blue", "2026 年度网址任务", null],
+      ["完成任务", fmtN(doneRows.length), "accent-green", "完成率 " + Math.round(doneRows.length / total * 100) + "% · 点击查看", function(){ clSetFilter("cl-status", "完成"); }],
+      ["待采集", fmtN(pendingCnt), "accent-orange", "未开始 / 进行中 / 未填", null],
+      ["重复任务", fmtN(dupCnt), "accent-red", "占比 " + Math.round(dupCnt / total * 100) + "% · 点击查看", function(){ clSetFilter("cl-status", "重复"); }]
+    ].forEach(function(it){
+      var d = document.createElement("div"); d.className = "kpi " + it[2];
+      d.innerHTML = '<div class="label">' + it[0] + '</div><div class="value">' + it[1] + '</div><div class="hint">' + it[3] + '</div>';
+      if (it[4]) { d.style.cursor = "pointer"; d.onclick = it[4]; }
+      kb.appendChild(d);
+    });
+    // 负责人任务分布
+    var go = groupCount(clRows, function(r){ return txt(r.owner).trim() || "未分配"; });
+    var oItems = go.order.map(function(k){ return { label: k, value: go.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 8);
+    bars("cl-chart-owner", oItems, "linear-gradient(90deg,#4cc38a,#8adbb4)", function(label){ clSetFilter("cl-owner", label === "未分配" ? "" : label); });
+    // 状态分布
+    var gs = groupCount(clRows, function(r){ return r.__st; });
+    var stItems = gs.order.map(function(k){ return { label: k, value: gs.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 8);
+    bars("cl-chart-status", stItems, "linear-gradient(90deg,#f5a623,#f7c873)", function(label){ clSetFilter("cl-status", label); });
+    // 采集人 Top10（完成任务数）
+    var gp = groupCount(doneRows, function(r){ return r.__n || "未署名"; });
+    var pItems = gp.order.map(function(k){ return { label: k, value: gp.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
+    bars("cl-chart-people", pItems, null, function(label){ clSetFilter("cl-person", label === "未署名" ? "" : label); });
+    // 域名 Top10（工单数）
+    var byDom = {};
+    clRows.forEach(function(r){ byDom[r.__dom] = (byDom[r.__dom] || 0) + 1; });
+    var dItems = Object.keys(byDom).map(function(k){ return { label: k, value: byDom[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
+    var db = $("cl-chart-domain"); db.innerHTML = "";
+    var dmax = 0; dItems.forEach(function(it){ if (it.value > dmax) dmax = it.value; });
+    if (!dItems.length) db.innerHTML = '<div class="empty">暂无数据</div>';
+    dItems.forEach(function(it){
+      var row = document.createElement("div"); row.className = "bar-row"; row.style.cursor = "pointer";
+      row.title = "点击搜索该域名的工单";
+      row.onclick = function(){ $("cl-search").value = it.label; clPage = 0; clSwitchSub("orders"); renderClTable(); $("cl-tbody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" }); };
+      row.innerHTML = '<div class="bl" style="width:170px;" title="' + esc(it.label) + '">' + esc(it.label) + '</div><div class="bt"><div class="bf" style="width:' + Math.max(2, Math.round(it.value / dmax * 100)) + '%; background:linear-gradient(90deg,#a78bfa,#c4b0fc);"></div></div><div class="bv" style="width:80px;">' + fmtN(it.value) + '</div>';
+      db.appendChild(row);
+    });
+    // 筛选下拉
+    var gpe = groupCount(clRows, function(r){ return r.__n; });
+    clFillSelect("cl-person", gpe.order.map(function(k){ return { v: k, c: gpe.map[k] }; }).sort(function(a, b){ return b.c - a.c; }), "全部采集人");
+    var gow = groupCount(clRows, function(r){ return txt(r.owner).trim(); });
+    clFillSelect("cl-owner", gow.order.map(function(k){ return { v: k, c: gow.map[k] }; }).sort(function(a, b){ return b.c - a.c; }), "全部负责人");
+    var gst = groupCount(clRows, function(r){ return r.__st; });
+    clFillSelect("cl-status", gst.order.map(function(k){ return { v: k, c: gst.map[k] }; }).sort(function(a, b){ return b.c - a.c; }), "全部状态");
+    renderClTable();
+  }
+  function clStatusPill(st){
+    var p = document.createElement("span");
+    if (st === "完成") p.className = "pill done";
+    else if (st === "重复") p.className = "pill blank";
+    else if (st === "问题") p.className = "pill pending";
+    else if (st === "空页") p.className = "pill waiting";
+    else p.className = "pill type";
+    p.textContent = st;
+    return p;
+  }
+  function renderClTable(){
+    var list = clFiltered();
+    var pages = Math.max(1, Math.ceil(list.length / CL_PAGE));
+    if (clPage >= pages) clPage = pages - 1;
+    var slice = list.slice(clPage * CL_PAGE, (clPage + 1) * CL_PAGE);
+    var tb = $("cl-tbody"); tb.innerHTML = "";
+    slice.forEach(function(r){
+      var tr = document.createElement("tr");
+      tr.title = "点击编辑这条工单";
+      tr.onclick = function(e){
+        if (e.target.closest("a,button")) return;   // 链接和按钮不触发行编辑
+        openClModal(r);
+      };
+      var c2 = document.createElement("td"); c2.textContent = clNormName(r.name) || "—"; c2.title = txt(r.name);
+      c2.style.whiteSpace = "nowrap";
+      var c3 = document.createElement("td");
+      var wrap = document.createElement("div"); wrap.className = "cl-url-wrap";
+      var a = document.createElement("a");
+      a.href = txt(r.url); a.target = "_blank"; a.rel = "noopener";
+      a.textContent = txt(r.url); a.title = "打开网址：" + txt(r.url);
+      wrap.appendChild(a);
+      var bCopy = document.createElement("button"); bCopy.type = "button"; bCopy.className = "cl-copy";
+      bCopy.textContent = "⧉"; bCopy.title = "复制网址";
+      bCopy.onclick = function(e){ e.stopPropagation(); mmCopyText(txt(r.url), "网址已复制"); };
+      wrap.appendChild(bCopy);
+      c3.appendChild(wrap);
+      var c4 = document.createElement("td"); c4.textContent = txt(r.owner).trim() || "—"; c4.style.whiteSpace = "nowrap";
+      var c5 = document.createElement("td"); c5.appendChild(clStatusPill(r.__st));
+      var c6 = document.createElement("td");
+      if (r.created_at) {
+        c6.textContent = fmtDateTime(r.created_at);
+        c6.title = "提出时间：" + fmtDateTime(r.created_at, true);
+      } else { c6.textContent = "—"; c6.title = "历史导入数据，无提出时间"; }
+      c6.style.cssText = "font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px; color:var(--sub);";
+      var c7 = document.createElement("td"); c7.className = "cl-note";
+      var note = maskText(txt(r.note) + (r.misc ? (r.note ? " ｜ " : "") + r.misc : ""));
+      c7.textContent = note || "—";
+      c7.title = note;
+      var c8 = document.createElement("td"); c8.className = "cl-ops";
+      var bEdit = document.createElement("button"); bEdit.className = "btn small"; bEdit.textContent = "编辑";
+      bEdit.onclick = function(e){ e.stopPropagation(); openClModal(r); };
+      var bDel = document.createElement("button"); bDel.className = "btn small danger"; bDel.textContent = "删除";
+      bDel.style.marginLeft = "6px";
+      bDel.onclick = async function(e){
+        e.stopPropagation();
+        if (!window.confirm("删除这条采集工单？\n\n" + txt(r.url))) return;
+        var dr = await db.from("collect_tasks").delete().eq("id", r.id);
+        if (dr.error) { toast("删除失败：" + dr.error.message); return; }
+        clRows = clRows.filter(function(x){ return x.id !== r.id; });
+        renderCollect(); toast("已删除");
+      };
+      c8.appendChild(bEdit); c8.appendChild(bDel);
+      [c2, c3, c4, c5, c6, c7, c8].forEach(function(c){ tr.appendChild(c); });
+      tb.appendChild(tr);
+    });
+    $("cl-empty").style.display = list.length ? "none" : "block";
+    var filtered = $("cl-search").value.trim() || $("cl-status").value || $("cl-person").value || $("cl-owner").value;
+    $("cl-count").textContent = filtered ? "筛选出 " + list.length + " / " + clRows.length + " 条" : "共 " + list.length + " 条";
+    $("cl-clear-filter").style.display = filtered ? "inline-block" : "none";
+    var from = list.length ? clPage * CL_PAGE + 1 : 0;
+    var to = Math.min((clPage + 1) * CL_PAGE, list.length);
+    $("cl-page-info").textContent = list.length
+      ? "第 " + from + "–" + to + " 条 · 共 " + list.length + " 条 · 第 " + (clPage + 1) + "/" + pages + " 页（点击行可编辑）"
+      : "暂无数据";
+    $("cl-prev").disabled = $("cl-first").disabled = clPage === 0;
+    $("cl-next").disabled = $("cl-last").disabled = clPage >= pages - 1;
+  }
+  $("cl-search").addEventListener("input", function(){ clPage = 0; renderClTable(); });
+  ["cl-status", "cl-person", "cl-owner"].forEach(function(id){
+    $(id).addEventListener("change", function(){ clPage = 0; renderClTable(); });
+  });
+  $("cl-clear-filter").addEventListener("click", function(){
+    $("cl-search").value = ""; $("cl-status").value = ""; $("cl-person").value = ""; $("cl-owner").value = "";
+    clPage = 0; renderClTable();
+  });
+  $("cl-first").addEventListener("click", function(){ clPage = 0; renderClTable(); });
+  $("cl-last").addEventListener("click", function(){
+    clPage = Math.max(0, Math.ceil(clFiltered().length / CL_PAGE) - 1); renderClTable();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#cl-subtabs button"), function(btn){
+    btn.addEventListener("click", function(){
+      clSwitchSub(this.getAttribute("data-sub"));
+      if (clSub === "stats") renderCollect();
+    });
+  });
+
+  /* ---------- 采集人 / 负责人下拉（仿工单提出人，现有数据生成，可增改删） ---------- */
+  function clMakePeoplePicker(cfg){
+    var CUSTOM = "wb-collect-" + cfg.key + "-custom-v1";
+    var HIDDEN = "wb-collect-" + cfg.key + "-hidden-v1";
+    var manage = false, keyword = "";
+    function loadList(k){ try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
+    function saveList(k, list){ try { localStorage.setItem(k, JSON.stringify(list)); } catch (e) {} }
+    function pool(){
+      var g = groupCount(clRows, cfg.keyFn);
+      var hidden = loadList(HIDDEN);
+      var map = {};
+      g.order.forEach(function(k){ if (k && hidden.indexOf(k) === -1) map[k] = { name: k, count: g.map[k] }; });
+      loadList(CUSTOM).forEach(function(k){ if (!map[k]) map[k] = { name: k, count: 0 }; });
+      return Object.keys(map).map(function(k){ return map[k]; })
+        .sort(function(a, b){ return b.count - a.count || (a.name < b.name ? -1 : 1); });
+    }
+    function popOpen(){ return !$(cfg.p + "-pop").classList.contains("hidden"); }
+    function setValue(v){
+      $(cfg.field).value = v || "";
+      $(cfg.p + "-text").textContent = v || cfg.placeholder;
+      $(cfg.p + "-trigger").classList.toggle("placeholder", !v);
+    }
+    function render(){
+      var box = $(cfg.p + "-list"); box.innerHTML = "";
+      var cur = $(cfg.field).value.trim();
+      var kw = keyword.trim().toLowerCase();
+      var list = pool().filter(function(p){ return !kw || p.name.toLowerCase().indexOf(kw) !== -1; });
+      if (!list.length) {
+        var em = document.createElement("div"); em.className = "pp-empty";
+        em.textContent = kw ? "没有匹配人员，回车添加「" + keyword.trim() + "」" : "暂无人员，点击下方「＋ 添加人员」创建";
+        box.appendChild(em);
+      }
+      list.forEach(function(p){
+        var opt = document.createElement("div");
+        opt.className = "pp-opt" + (p.name === cur ? " sel" : "");
+        var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.name; nm.title = p.name;
+        opt.appendChild(nm);
+        if (p.count) {
+          var cnt = document.createElement("span"); cnt.className = "cnt"; cnt.textContent = p.count + " 单";
+          opt.appendChild(cnt);
+        }
+        if (manage) {
+          var be = document.createElement("button"); be.type = "button"; be.className = "op"; be.textContent = "✎"; be.title = "改名";
+          be.onclick = function(e){ e.stopPropagation(); startEdit(opt, p.name); };
+          var bd = document.createElement("button"); bd.type = "button"; bd.className = "op del"; bd.textContent = "✕"; bd.title = "删除";
+          bd.onclick = function(e){ e.stopPropagation(); remove(p.name); };
+          opt.appendChild(be); opt.appendChild(bd);
+          opt.onclick = function(){ startEdit(opt, p.name); };
+        } else {
+          opt.onclick = function(){ setValue(p.name); close(); };
+        }
+        box.appendChild(opt);
+      });
+      var raw = keyword.trim();
+      if (raw && !pool().some(function(p){ return p.name === raw; })) {
+        var add = document.createElement("div"); add.className = "pp-opt add";
+        add.textContent = "＋ 添加「" + raw + "」";
+        add.onclick = function(){ addNew(raw); };
+        box.appendChild(add);
+      }
+      $(cfg.p + "-manage").classList.toggle("active", manage);
+      $(cfg.p + "-manage").textContent = manage ? "✓ 完成管理" : "✎ 管理模式";
+    }
+    function open(){
+      keyword = ""; $(cfg.p + "-search").value = "";
+      render();
+      $(cfg.p + "-pop").classList.remove("hidden");
+      $(cfg.p + "-trigger").classList.add("open");
+      $(cfg.p + "-search").focus();
+    }
+    function close(){
+      $(cfg.p + "-pop").classList.add("hidden");
+      $(cfg.p + "-trigger").classList.remove("open");
+    }
+    function remember(name){
+      var custom = loadList(CUSTOM);
+      var inData = clRows.some(function(r){ return txt(cfg.keyFn(r)).trim() === name; });
+      if (!inData && custom.indexOf(name) === -1) { custom.push(name); saveList(CUSTOM, custom); }
+      var hidden = loadList(HIDDEN);
+      if (hidden.indexOf(name) !== -1) saveList(HIDDEN, hidden.filter(function(x){ return x !== name; }));
+    }
+    function addNew(name){
+      if (!pool().some(function(p){ return p.name === name; })) { remember(name); toast("已添加：" + name); }
+      setValue(name); close();
+    }
+    function remove(name){
+      var inData = clRows.some(function(r){ return txt(cfg.keyFn(r)).trim() === name; });
+      var msg = inData
+        ? "从常用列表移除「" + name + "」？\n（仅隐藏选项，历史采集工单数据不受影响）"
+        : "删除常用人员「" + name + "」？";
+      if (!window.confirm(msg)) return;
+      saveList(CUSTOM, loadList(CUSTOM).filter(function(x){ return x !== name; }));
+      if (inData) { var h = loadList(HIDDEN); if (h.indexOf(name) === -1) { h.push(name); saveList(HIDDEN, h); } }
+      render();
+      toast("已移除：" + name);
+    }
+    function startEdit(chip, oldName){
+      if (chip.querySelector(".pp-input")) return;
+      var input = document.createElement("input");
+      input.type = "text"; input.className = "pp-input"; input.value = oldName;
+      chip.innerHTML = ""; chip.appendChild(input);
+      chip.onclick = function(e){ e.stopPropagation(); };
+      input.focus(); input.select();
+      var done = false;
+      function commit(ok){
+        if (done) return; done = true;
+        var nv = input.value.trim();
+        if (ok && nv && nv !== oldName) rename(oldName, nv);
+        else render();
+      }
+      input.addEventListener("keydown", function(e){
+        e.stopPropagation();
+        if (e.key === "Enter") commit(true);
+        else if (e.key === "Escape") commit(false);
+      });
+      input.addEventListener("blur", function(){ commit(true); });
+      input.addEventListener("click", function(e){ e.stopPropagation(); });
+    }
+    async function rename(oldName, nv){
+      if (pool().some(function(p){ return p.name === nv; }) && !window.confirm("「" + nv + "」已存在，仍要改名吗？")) { render(); return; }
+      var custom = loadList(CUSTOM);
+      var ci = custom.indexOf(oldName);
+      if (ci !== -1) { custom[ci] = nv; saveList(CUSTOM, custom); }
+      else { if (custom.indexOf(nv) === -1) custom.push(nv); saveList(CUSTOM, custom); }
+      var affected = clRows.filter(function(r){ return txt(cfg.keyFn(r)).trim() === oldName; }).length;
+      var syncHistory = affected > 0 && window.confirm("有 " + affected + " 条采集工单的" + cfg.label + "是「" + oldName + "」。\n\n确定 = 同步改为「" + nv + "」（写入数据库）\n取消 = 仅改选项列表，历史工单保持原值");
+      if (!syncHistory) {
+        var hidden = loadList(HIDDEN);
+        if (hidden.indexOf(oldName) === -1) { hidden.push(oldName); saveList(HIDDEN, hidden); }
+      }
+      if ($(cfg.field).value.trim() === oldName) setValue(nv);
+      if (syncHistory) {
+        var payload = {}; payload[cfg.col] = nv;
+        var res = await db.from("collect_tasks").update(payload).eq(cfg.col, oldName);
+        if (res.error) { toast("历史工单更新失败：" + res.error.message); render(); return; }
+        clRows.forEach(function(r){ if (txt(cfg.keyFn(r)).trim() === oldName) { r[cfg.col] = nv; clDecorate(r); } });
+        toast("已改名并同步 " + affected + " 条采集工单");
+        renderCollect();
+      } else {
+        toast("已改为：" + nv + (affected ? "（历史工单保持原值）" : ""));
+      }
+      render();
+    }
+    $(cfg.p + "-trigger").addEventListener("click", function(e){
+      e.stopPropagation();
+      popOpen() ? close() : open();
+    });
+    $(cfg.p + "-pop").addEventListener("click", function(e){ e.stopPropagation(); });
+    $(cfg.p + "-search").addEventListener("input", function(){ keyword = this.value; render(); });
+    $(cfg.p + "-search").addEventListener("keydown", function(e){
+      e.stopPropagation();
+      if (e.key === "Enter") { var raw = this.value.trim(); if (raw) addNew(raw); }
+      else if (e.key === "Escape") close();
+    });
+    document.addEventListener("click", function(){ if (popOpen()) close(); });
+    $(cfg.p + "-manage").addEventListener("click", function(){ manage = !manage; render(); });
+    $(cfg.p + "-add").addEventListener("click", function(){
+      var s = $(cfg.p + "-search");
+      s.focus();
+      s.placeholder = "输入姓名，回车添加";
+      if (s.value.trim()) addNew(s.value.trim());
+    });
+    return { set: setValue, close: close, reset: function(){ manage = false; } };
+  }
+  var cnPicker = clMakePeoplePicker({ p: "cn", field: "clm-name", key: "name", col: "name", label: "采集人", placeholder: "选择采集人", keyFn: function(r){ return r.__n; } });
+  var coPicker = clMakePeoplePicker({ p: "co", field: "clm-owner", key: "owner", col: "owner", label: "负责人", placeholder: "选择负责人", keyFn: function(r){ return txt(r.owner).trim(); } });
+
+  /* ---------- 采集工单弹窗（新增 / 编辑） ---------- */
+  var clEditing = null;
+  var clmSnapshot = "";
+  function clmState(){
+    return JSON.stringify([$("clm-name").value, $("clm-owner").value, $("clm-url").value, $("clm-status").value, $("clm-created").value, $("clm-note").value]);
+  }
+  function clLocalInput(v){
+    var s = txt(v);
+    var d = s ? new Date(s) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    var p = function(n){ return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function openClModal(r){
+    clEditing = r || null;
+    $("clm-title").textContent = r ? "编辑采集工单" : "新增采集工单";
+    $("clm-delete").style.display = r ? "inline-block" : "none";
+    cnPicker.reset(); coPicker.reset();
+    cnPicker.set(r ? clNormName(r.name) : "");
+    coPicker.set(r ? txt(r.owner).trim() : "");
+    $("clm-url").value = r ? txt(r.url) : "";
+    var st = r ? clNormStatus(r.status) : "未开始";
+    var sel = $("clm-status");
+    if (!Array.prototype.some.call(sel.options, function(o){ return o.value === st; })) {
+      var o = document.createElement("option"); o.value = st; o.textContent = st; sel.appendChild(o);
+    }
+    sel.value = st;
+    $("clm-created").value = clLocalInput(r ? r.created_at : "");
+    $("clm-note").value = r ? txt(r.note) : "";
+    clmSnapshot = clmState();
+    $("cl-modal").classList.add("show");
+    setTimeout(function(){ $("clm-url").focus(); }, 0);
+  }
+  function closeClModal(){ cnPicker.close(); coPicker.close(); $("cl-modal").classList.remove("show"); clEditing = null; }
+  function tryCloseClModal(){
+    if (clmState() !== clmSnapshot && !window.confirm("工单有未保存的修改，确定放弃并关闭吗？")) return;
+    closeClModal();
+  }
+  $("cl-new-btn").addEventListener("click", function(){ openClModal(null); });
+  $("clm-cancel").addEventListener("click", tryCloseClModal);
+  $("clm-delete").addEventListener("click", async function(){
+    if (!clEditing) return;
+    if (!window.confirm("删除这条采集工单？\n\n" + txt(clEditing.url))) return;
+    var rid = clEditing.id;
+    var dr = await db.from("collect_tasks").delete().eq("id", rid);
+    if (dr.error) { toast("删除失败：" + dr.error.message); return; }
+    clRows = clRows.filter(function(x){ return x.id !== rid; });
+    closeClModal(); renderCollect(); toast("已删除");
+  });
+  $("clm-save").addEventListener("click", async function(){
+    var url = $("clm-url").value.trim();
+    if (!url) { toast("请填写来源网址"); $("clm-url").focus(); return; }
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    var createdVal = $("clm-created").value;
+    var vals = {
+      name: $("clm-name").value.trim(),
+      owner: $("clm-owner").value.trim(),
+      url: url,
+      status: $("clm-status").value,
+      count: clEditing ? txt(clEditing.count) : "",
+      note: $("clm-note").value.trim(),
+      created_at: createdVal ? new Date(createdVal).toISOString() : new Date().toISOString()
+    };
+    var btn = this; btn.disabled = true;
+    if (clEditing) {
+      var ur = await db.from("collect_tasks").update(clRowPayload(vals)).eq("id", clEditing.id);
+      btn.disabled = false;
+      if (ur.error) { toast("保存失败：" + ur.error.message); return; }
+      Object.keys(vals).forEach(function(k){ clEditing[k] = vals[k]; });
+      clDecorate(clEditing);
+      toast("工单已更新");
+    } else {
+      var dup = clRows.some(function(r){ return clKey(r) === clKey(vals); });
+      if (dup && !window.confirm("已存在相同 网址+采集人 的工单，仍要新增吗？")) { btn.disabled = false; return; }
+      var ir = await db.from("collect_tasks").insert([clRowPayload(vals)]).select();
+      btn.disabled = false;
+      if (ir.error) { toast("保存失败：" + ir.error.message); return; }
+      clRows.unshift(clDecorate(ir.data[0]));
+      toast("工单已新增");
+    }
+    closeClModal();
+    clSwitchSub("orders");
+    clPage = 0; renderCollect();
+  });
+  $("cl-prev").addEventListener("click", function(){ if (clPage > 0) { clPage--; renderClTable(); } });
+  $("cl-next").addEventListener("click", function(){ clPage++; renderClTable(); });
+  $("cl-export-btn").addEventListener("click", function(){
+    if (typeof XLSX === "undefined") { toast("Excel 组件未加载，请检查网络后刷新"); return; }
+    var list = clFiltered();
+    if (!list.length) { toast("当前筛选结果为空"); return; }
+    var withPlain = list.some(function(r){ return /密码|账号/.test(txt(r.note)); });
+    var mask = maskPasswords;
+    if (withPlain && !mask) mask = !window.confirm("导出的说明列包含明文账号密码。\n\n确定 = 明文导出（请妥善保管）\n取消 = 打码后导出");
+    function fmt(v){
+      var raw = txt(v);
+      if (!mask) return raw;
+      return raw.replace(/((?:初始)?密码(?:是)?[：:\s]*)([^\s\n,，;；]+)/gi, "$1******").replace(/\b[A-Za-z0-9._%+-]+@\d{4,}\b/g, "******");
+    }
+    var rows = list.map(function(r){
+      return { "姓名": txt(r.name), "网址": txt(r.url), "负责人": txt(r.owner), "状态": txt(r.status), "提出时间": r.created_at ? fmtDateTime(r.created_at, true) : "", "说明": fmt(r.note), "杂项": fmt(r.misc) };
+    });
+    var ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [{ wch: 12 }, { wch: 60 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 50 }, { wch: 30 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "采集工单");
+    var now = new Date();
+    var stamp = now.getFullYear() + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
+    var fname = "邮箱数据采集工单_" + stamp + (list.length < clRows.length ? "_筛选" + list.length + "条" : "_全量" + list.length + "条") + ".xlsx";
+    XLSX.writeFile(wb, fname);
+    toast("已导出 " + list.length + " 条");
+  });
+  $("cl-import-btn").addEventListener("click", function(){ $("cl-import-file").click(); });
+  $("cl-import-file").addEventListener("change", async function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    if (typeof XLSX === "undefined") { toast("Excel 组件未加载"); return; }
+    var wb;
+    try { wb = XLSX.read(await file.arrayBuffer(), { type: "array" }); }
+    catch (e) { toast("文件解析失败，请选择 .xlsx / .xls / .csv"); return; }
+    var exist = {};
+    clRows.forEach(function(r){ exist[clKey(r)] = 1; });
+    var newRows = [], skipped = 0, parsed = 0;
+    wb.SheetNames.forEach(function(sn){
+      var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: "" });
+      if (!rows.length) return;
+      var head = rows[0].map(function(h){ return txt(h).trim(); });
+      var iName = head.indexOf("姓名"), iUrl = head.indexOf("网址"), iOwner = head.indexOf("负责人"), iStatus = head.indexOf("状态"), iNote = head.indexOf("说明");
+      if (iUrl === -1) { return; }   // 无网址列的 sheet 跳过
+      for (var i = 1; i < rows.length; i++) {
+        var r = rows[i];
+        var url = txt(r[iUrl]).trim();
+        var name = iName >= 0 ? txt(r[iName]).trim() : "";
+        if (!url && !name) continue;
+        if (/^20\d{2}$/.test(url) && !name) continue;   // 年份标记行
+        parsed++;
+        var rec = {
+          name: name, url: url,
+          owner: iOwner >= 0 ? txt(r[iOwner]).trim() : "",
+          status: iStatus >= 0 ? txt(r[iStatus]).trim() : "",
+          note: iNote >= 0 ? txt(r[iNote]) : ""
+        };
+        if (exist[clKey(rec)]) { skipped++; continue; }
+        exist[clKey(rec)] = 1;
+        newRows.push(rec);
+      }
+    });
+    if (!parsed) { toast("未识别到工单数据（需包含 姓名/网址/负责人/状态 表头）"); return; }
+    if (newRows.length) {
+      toast("正在写入云端 " + newRows.length + " 条…");
+      var ir = await clInsertBatch(newRows);
+      if (ir.error) { toast("导入中断：" + ir.error.message + "（已写入 " + ir.added + " 条）"); }
+      else { toast("导入完成：新增 " + ir.added + " 条，跳过已存在 " + skipped + " 条"); }
+      await clLoad();
+    } else {
+      toast("没有新记录：跳过已存在 " + skipped + " 条");
+    }
+    clPage = 0;
+    renderCollect();
+  });
+
   /* ---------- Tab 切换 ---------- */
   var tabs = document.querySelectorAll("nav.tabs button");
   for (var i = 0; i < tabs.length; i++) {
@@ -2538,7 +3535,11 @@
     btn.classList.remove("spinning");
     void btn.offsetWidth;               // 重置动画
     btn.classList.add("spinning");
-    loadRecords().then(function(){ toast("已刷新"); btn.classList.remove("spinning"); });
+    var jobs = [];
+    if (hasPerm("tickets")) jobs.push(loadRecords());
+    else if (hasPerm("memos")) jobs.push(loadMemos());
+    if (hasPerm("collect")) jobs.push(clLoad());
+    Promise.all(jobs).then(function(){ toast("已刷新"); btn.classList.remove("spinning"); });
   });
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape") return;
@@ -2546,6 +3547,7 @@
     if (dpPopOpen()) { dpClose(); return; }   // 先关浮层，再关弹窗
     if (ppPopOpen()) { ppClose(); return; }
     if (ttPopOpen()) { ttClose(); return; }
+    if ($("cl-modal").classList.contains("show")) { tryCloseClModal(); return; }
     if ($("memo-modal").classList.contains("show")) { tryCloseMemoModal(); return; }
     if ($("view-modal").classList.contains("show")) { $("view-modal").classList.remove("show"); return; }
     if ($("ticket-modal").classList.contains("show")) tryCloseTicketModal();

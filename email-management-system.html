@@ -136,6 +136,7 @@
 
   .table-scroll{overflow-x:auto; border:1px solid var(--line); border-radius:10px;}
   table{width:100%; border-collapse:collapse; min-width:760px;}
+  #sec-collect table{min-width:1020px;}   /* 9 列固定宽合计约 974，保证操作列完整显示 */
   th{background:#f8fafc; color:var(--sub); font-size:12px; font-weight:600; text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; position:sticky; top:0; z-index:2;}
   td{padding:10px 12px; border-bottom:1px solid #f0f3f7; vertical-align:top; font-size:13px;}
   tr:last-child td{border-bottom:none;}
@@ -738,7 +739,7 @@
               <th style="width:110px;">提出时间</th>
               <th style="width:110px;">完成时间</th>
               <th style="width:180px;">说明</th>
-              <th style="width:110px;">操作</th>
+              <th style="width:76px;">操作</th>
             </tr></thead>
             <tbody id="cl-tbody"></tbody>
           </table>
@@ -1405,8 +1406,7 @@
     var s = txt(v); if (!s) return "";
     var d = new Date(s); if (isNaN(d.getTime())) return s.slice(0, 10);
     var p = function(n){ return (n < 10 ? "0" : "") + n; };
-    var md = p(d.getMonth() + 1) + "-" + p(d.getDate());
-    return d.getFullYear() === new Date().getFullYear() ? md : d.getFullYear() + "-" + md;
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   }
   function normalizeTickets(rows){
     rows.forEach(function(r){
@@ -3208,18 +3208,7 @@
       var c8 = document.createElement("td"); c8.className = "cl-ops";
       var bEdit = document.createElement("button"); bEdit.className = "btn small"; bEdit.textContent = "编辑";
       bEdit.onclick = function(e){ e.stopPropagation(); openClModal(r); };
-      var bDel = document.createElement("button"); bDel.className = "btn small danger"; bDel.textContent = "删除";
-      bDel.style.marginLeft = "6px";
-      bDel.onclick = async function(e){
-        e.stopPropagation();
-        if (!window.confirm("删除这条采集工单？\n\n" + txt(r.url))) return;
-        var dr = await db.from("collect_tasks").delete().eq("id", r.id).select();
-        if (dr.error) { toast("删除失败：" + dr.error.message); return; }
-        if (!dr.data || !dr.data.length) { toast("云端未删除任何行（可能已被他人删除），正在刷新"); clLoad(); return; }
-        clRows = clRows.filter(function(x){ return x.id !== r.id; });
-        renderCollect(); toast("已删除");
-      };
-      c8.appendChild(bEdit); c8.appendChild(bDel);
+      c8.appendChild(bEdit);   // 删除入口只保留在编辑弹窗里
       [c1, c2, c3, c4, c5, c6, c6b, c7, c8].forEach(function(c){ tr.appendChild(c); });
       tb.appendChild(tr);
     });

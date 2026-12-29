@@ -164,8 +164,9 @@
   #cl-tbody tr{cursor:pointer;}
   #cl-tbody tr:hover{background:var(--brand-soft);}
   #cl-tbody td{vertical-align:middle;}
-  #cl-tbody .cl-url-wrap{display:flex; align-items:center; gap:6px; max-width:460px;}
-  #cl-tbody .cl-url-wrap a{flex:1; min-width:0; color:var(--brand); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #cl-tbody .cl-url-wrap{display:flex; align-items:center; gap:6px; max-width:460px; width:fit-content; cursor:copy; border-radius:6px; transition:.12s;}
+  #cl-tbody .cl-url-wrap:hover{background:rgba(37,99,235,.06);}
+  #cl-tbody .cl-url-wrap a{flex:none; max-width:calc(100% - 30px); min-width:0; color:var(--brand); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;}
   #cl-tbody .cl-url-wrap a:hover{text-decoration:underline;}
   #cl-tbody .cl-copy{border:none; background:transparent; color:var(--sub); font-size:12px; padding:2px 5px; border-radius:5px; cursor:pointer; flex:none; opacity:0; transition:.12s;}
   #cl-tbody tr:hover .cl-copy{opacity:1;}
@@ -814,7 +815,7 @@
             </div>
           </div>
         </div>
-        <div class="fitem full"><label>来源网址 *</label><input type="url" id="clm-url" placeholder="https://…" autocomplete="off"></div>
+        <div class="fitem full"><label>来源网址 * <span class="pp-hint">可多行，每行一个网址</span></label><textarea id="clm-url" style="min-height:72px; font-size:13px; line-height:1.6;" placeholder="https://…&#10;https://…（每行一个，可只填一个）"></textarea></div>
         <div class="fitem"><label>状态</label>
           <select id="clm-status">
             <option value="未开始">未开始</option>
@@ -2969,9 +2970,25 @@
     }
     return { added: added, error: null };
   }
+  async function clFetchAll(){
+    // Supabase 单次查询默认最多返回 1000 行：分页拉全量，避免"删了还是1000条"
+    var all = [], from = 0, PAGE = 1000;
+    for (;;) {
+      var res = await db.from("collect_tasks").select("*")
+        .order("id", { ascending: false })
+        .range(from, from + PAGE - 1);
+      if (res.error) return { data: all, error: res.error };
+      var batch = res.data || [];
+      all = all.concat(batch);
+      if (batch.length < PAGE) break;
+      from += PAGE;
+      if (from > 100000) break;   // 兜底防死循环
+    }
+    return { data: all, error: null };
+  }
   async function clLoad(){
     if (!hasPerm("collect")) return;   // 无采集权限不加载
-    var res = await db.from("collect_tasks").select("*").order("created_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
+    var res = await clFetchAll();
     if (res.error) {
       var msg = res.error.message || "";
       var missing = /collect_tasks/i.test(msg) && /(does not exist|schema cache|relation)/i.test(msg);
@@ -3009,7 +3026,7 @@
           toast("已迁移 " + ir.added + " 条到云端");
           clBanner("");
         }
-        var re = await db.from("collect_tasks").select("*").order("created_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
+        var re = await clFetchAll();
         if (!re.error) clRows = (re.data || []).map(clDecorate);
       } else {
         clBanner('云端暂无采集工单。点右上「＋ 新增采集工单」开始录入。', false);
@@ -3144,16 +3161,28 @@
       var c2 = document.createElement("td"); c2.textContent = clNormName(r.name) || "—"; c2.title = txt(r.name);
       c2.style.whiteSpace = "nowrap";
       var c3 = document.createElement("td");
-      var wrap = document.createElement("div"); wrap.className = "cl-url-wrap";
-      var a = document.createElement("a");
-      a.href = txt(r.url); a.target = "_blank"; a.rel = "noopener";
-      a.textContent = txt(r.url); a.title = "打开网址：" + txt(r.url);
-      wrap.appendChild(a);
-      var bCopy = document.createElement("button"); bCopy.type = "button"; bCopy.className = "cl-copy";
-      bCopy.textContent = "⧉"; bCopy.title = "复制网址";
-      bCopy.onclick = function(e){ e.stopPropagation(); mmCopyText(txt(r.url), "网址已复制"); };
-      wrap.appendChild(bCopy);
-      c3.appendChild(wrap);
+      var urls = txt(r.url).split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+      urls.forEach(function(u){
+        var wrap = document.createElement("div"); wrap.className = "cl-url-wrap";
+        wrap.title = "点击空白区域复制网址；点蓝色文字打开网页";
+        // 整行（蓝色文字与复制图标之间的空白也算）点击 = 复制
+        wrap.onclick = function(e){
+          if (e.target.closest("a,button")) return;
+          e.stopPropagation();
+          mmCopyText(u, "网址已复制");
+        };
+        var a = document.createElement("a");
+        a.href = u; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = u; a.title = "打开网址：" + u;
+        a.onclick = function(e){ e.stopPropagation(); };   // 蓝色文字 = 跳转，不触发复制/行编辑
+        wrap.appendChild(a);
+        var bCopy = document.createElement("button"); bCopy.type = "button"; bCopy.className = "cl-copy";
+        bCopy.textContent = "⧉"; bCopy.title = "复制网址";
+        bCopy.onclick = function(e){ e.stopPropagation(); mmCopyText(u, "网址已复制"); };
+        wrap.appendChild(bCopy);
+        c3.appendChild(wrap);
+      });
+      if (urls.length > 1) c3.title = urls.length + " 个网址";
       var c4 = document.createElement("td"); c4.textContent = txt(r.owner).trim() || "—"; c4.style.whiteSpace = "nowrap";
       var c5 = document.createElement("td"); c5.appendChild(clStatusPill(r.__st));
       var c6 = document.createElement("td");
@@ -3184,8 +3213,9 @@
       bDel.onclick = async function(e){
         e.stopPropagation();
         if (!window.confirm("删除这条采集工单？\n\n" + txt(r.url))) return;
-        var dr = await db.from("collect_tasks").delete().eq("id", r.id);
+        var dr = await db.from("collect_tasks").delete().eq("id", r.id).select();
         if (dr.error) { toast("删除失败：" + dr.error.message); return; }
+        if (!dr.data || !dr.data.length) { toast("云端未删除任何行（可能已被他人删除），正在刷新"); clLoad(); return; }
         clRows = clRows.filter(function(x){ return x.id !== r.id; });
         renderCollect(); toast("已删除");
       };
@@ -3509,15 +3539,20 @@
     if (!clEditing) return;
     if (!window.confirm("删除这条采集工单？\n\n" + txt(clEditing.url))) return;
     var rid = clEditing.id;
-    var dr = await db.from("collect_tasks").delete().eq("id", rid);
+    var dr = await db.from("collect_tasks").delete().eq("id", rid).select();
     if (dr.error) { toast("删除失败：" + dr.error.message); return; }
+    if (!dr.data || !dr.data.length) { toast("云端未删除任何行（可能已被他人删除），正在刷新"); closeClModal(); clLoad(); return; }
     clRows = clRows.filter(function(x){ return x.id !== rid; });
     closeClModal(); renderCollect(); toast("已删除");
   });
   $("clm-save").addEventListener("click", async function(){
-    var url = $("clm-url").value.trim();
-    if (!url) { toast("请填写来源网址"); $("clm-url").focus(); return; }
-    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    // 多行网址：每行一个，自动补 https://，去重后按行合并保存
+    var urlLines = $("clm-url").value.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    if (!urlLines.length) { toast("请填写来源网址"); $("clm-url").focus(); return; }
+    var seenU = {};
+    urlLines = urlLines.map(function(u){ return /^https?:\/\//i.test(u) ? u : "https://" + u; })
+      .filter(function(u){ var k = u.toLowerCase(); if (seenU[k]) return false; seenU[k] = 1; return true; });
+    var url = urlLines.join("\n");
     var createdVal = $("clm-created").value;
     var vals = {
       name: $("clm-name").value.trim(),

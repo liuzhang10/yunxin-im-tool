@@ -521,7 +521,6 @@
       <button data-tab="tickets"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9.5 8h5M9.5 12h5M9.5 16h3"/></svg>工单记录</button>
       <button data-tab="memos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 14h5"/></svg>备忘录 <span class="badge" id="memo-badge" style="display:none;background:var(--brand);">0</span></button>
       <button data-tab="massmail"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>群发系统</button>
-      <button data-tab="overview"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>总览</button>
       <button data-tab="collect"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>邮箱数据采集</button>
       <button data-tab="contacts"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>邮箱地址</button>
     </nav>
@@ -576,54 +575,6 @@
     <button class="btn small" id="btn-copy-created-sql">复制 SQL</button>
   </div>
 
-  <!-- 总览 -->
-  <section class="section" id="sec-overview">
-    <div class="kpis">
-      <div class="kpi accent-blue">
-        <div class="label">工单总数</div>
-        <div class="value" id="kpi-total">—</div>
-        <div class="hint" id="kpi-total-hint">—</div>
-      </div>
-      <div class="kpi accent-red">
-        <div class="label">待办工单</div>
-        <div class="value" id="kpi-todo">—</div>
-        <div class="hint" id="kpi-todo-hint">未处理 + 待处理 + 状态未填</div>
-      </div>
-      <div class="kpi accent-green">
-        <div class="label">本月新增</div>
-        <div class="value" id="kpi-month">—</div>
-        <div class="hint" id="kpi-month-label">—</div>
-      </div>
-      <div class="kpi accent-orange">
-        <div class="label">已处理</div>
-        <div class="value" id="kpi-done">—</div>
-        <div class="hint" id="kpi-done-hint">—</div>
-      </div>
-    </div>
-
-    <div class="grid3">
-      <div class="card">
-        <h3><span class="dot"></span>月度工单量</h3>
-        <div class="month-chart" id="chart-month"></div>
-      </div>
-      <div class="card">
-        <h3><span class="dot"></span>工单类型分布</h3>
-        <div id="chart-types"></div>
-      </div>
-    </div>
-
-    <div class="grid2">
-      <div class="card">
-        <h3><span class="dot"></span>提出人 Top 8</h3>
-        <div id="chart-people"></div>
-      </div>
-      <div class="card">
-        <h3><span class="dot"></span>最近 6 条工单</h3>
-        <div id="recent-list"></div>
-      </div>
-    </div>
-  </section>
-
   <!-- 待办 -->
   <section class="section active" id="sec-todo">
     <div class="card">
@@ -633,8 +584,16 @@
     </div>
   </section>
 
-  <!-- 工单 -->
+  <!-- 工单（记录 + 统计子页） -->
   <section class="section" id="sec-tickets">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+      <div class="seg" id="tk-subtabs">
+        <button class="active" data-sub="list">工单记录</button>
+        <button data-sub="stats">工单统计</button>
+      </div>
+      <span class="fcount">工单台账 · 数据实时同步云端</span>
+    </div>
+    <div id="tk-sub-list">
     <div class="card">
       <div class="filters">
         <input type="text" id="f-search" placeholder="搜索：关键词 / 人名 / 邮箱地址…">
@@ -668,6 +627,55 @@
         <button class="btn small" id="tk-first" title="回到顶部">⤒ 顶部</button>
         <button class="btn small" id="tk-next">加载更多 ↓</button>
         <button class="btn small" id="tk-last" title="一次性显示全部">显示全部</button>
+      </div>
+    </div>
+    </div>
+
+    <!-- 子页：工单统计（原总览） -->
+    <div id="tk-sub-stats" class="hidden">
+      <div class="kpis">
+        <div class="kpi accent-blue">
+          <div class="label">工单总数</div>
+          <div class="value" id="kpi-total">—</div>
+          <div class="hint" id="kpi-total-hint">—</div>
+        </div>
+        <div class="kpi accent-red">
+          <div class="label">待办工单</div>
+          <div class="value" id="kpi-todo">—</div>
+          <div class="hint" id="kpi-todo-hint">未处理 + 待处理 + 状态未填</div>
+        </div>
+        <div class="kpi accent-green">
+          <div class="label">本月新增</div>
+          <div class="value" id="kpi-month">—</div>
+          <div class="hint" id="kpi-month-label">—</div>
+        </div>
+        <div class="kpi accent-orange">
+          <div class="label">已处理</div>
+          <div class="value" id="kpi-done">—</div>
+          <div class="hint" id="kpi-done-hint">—</div>
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div class="card">
+          <h3><span class="dot"></span>月度工单量</h3>
+          <div class="month-chart" id="chart-month"></div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>工单类型分布</h3>
+          <div id="chart-types"></div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3><span class="dot"></span>提出人 Top 8</h3>
+          <div id="chart-people"></div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>最近 6 条工单</h3>
+          <div id="recent-list"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -1175,11 +1183,10 @@
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="tickets"> 工单记录</label>
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="memos"> 备忘录</label>
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="massmail"> 群发系统</label>
-          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="overview"> 总览</label>
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="collect"> 邮箱数据采集</label>
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="contacts"> 邮箱地址</label>
         </div>
-        <div class="set-desc" style="margin-bottom:10px;">新账号请先在 Supabase 后台 Authentication → Users → Add user 创建（勾选 Auto Confirm User），再到这里勾选功能。「待办 / 工单 / 总览」共用工单数据，勾选其一时建议一并勾选其余两项。</div>
+        <div class="set-desc" style="margin-bottom:10px;">新账号请先在 Supabase 后台 Authentication → Users → Add user 创建（勾选 Auto Confirm User），再到这里勾选功能。「待办 / 工单记录」共用工单数据（工单统计已并入工单记录页），勾选其一时建议一并勾选另一项。</div>
         <div class="table-scroll" style="max-height:260px; overflow-y:auto;">
           <table style="min-width:640px;">
             <thead><tr><th>账号邮箱</th><th>功能权限</th><th style="width:120px;">设置时间</th><th style="width:130px;">操作</th></tr></thead>
@@ -1396,7 +1403,6 @@
     { k: "tickets", label: "工单记录" },
     { k: "memos", label: "备忘录" },
     { k: "massmail", label: "群发系统" },
-    { k: "overview", label: "总览" },
     { k: "collect", label: "邮箱数据采集" },
     { k: "contacts", label: "邮箱地址" }
   ];
@@ -1465,9 +1471,11 @@
           } else if (res2.error) { roleErr = res2.error.message || ""; }
         } else if (res.error) { roleErr = res.error.message || ""; }
         if (r) {
-          if (Array.isArray(r.perms) && r.perms.length) userPerms = r.perms;
+          if (Array.isArray(r.perms) && r.perms.length) userPerms = r.perms.slice();
           else if (r.role === "admin") userPerms = PERM_KEYS.concat(["admin"]);
           else userPerms = ["collect"];   // 旧结构 collector / member 无 perms → 只给采集
+          // 兼容历史权限：overview（原总览）已并入工单记录页的统计子页
+          if (userPerms.indexOf("overview") !== -1 && userPerms.indexOf("tickets") === -1) userPerms.push("tickets");
         }
       } catch (e) { roleErr = String(e && e.message || e); }
     }
@@ -1732,8 +1740,22 @@
     if (hasPerm("contacts")) { renderEcTable(); if (ecSub === "stats") renderEcStats(); }
   }
 
-  /* ---------- 总览联动：跳转到筛选后的工单记录 / 待办 ---------- */
+  /* ---------- 工单统计联动：跳转到筛选后的工单记录 / 待办 ---------- */
+  /* ---------- 工单记录 / 工单统计子页切换 ---------- */
+  var tkSub = "list";
+  function tkSwitchSub(sub){
+    tkSub = sub;
+    Array.prototype.forEach.call(document.querySelectorAll("#tk-subtabs button"), function(b){
+      b.classList.toggle("active", b.getAttribute("data-sub") === sub);
+    });
+    $("tk-sub-list").classList.toggle("hidden", sub !== "list");
+    $("tk-sub-stats").classList.toggle("hidden", sub !== "stats");
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#tk-subtabs button"), function(btn){
+    btn.addEventListener("click", function(){ tkSwitchSub(this.getAttribute("data-sub")); });
+  });
   function switchTab(name){
+    if (name === "overview") { name = "tickets"; tkSwitchSub("stats"); }   // 兼容旧入口：总览已并入工单统计子页
     if (name === "settings" ? !isAdmin() : !hasPerm(name)) name = defaultTab();   // 无权限的页面强制跳转到首个可用页
     var tabs = document.querySelectorAll("nav.tabs button");
     for (var i = 0; i < tabs.length; i++) {
@@ -1767,6 +1789,7 @@
       sel.value = v;
     });
     switchTab("tickets");
+    tkSwitchSub("list");
     tkPage = 1;
     renderTickets();
     $("sec-tickets").scrollIntoView({ behavior: "smooth", block: "start" });

@@ -1411,11 +1411,12 @@
     if (d.getFullYear() === new Date().getFullYear()) return md + " " + hm;
     return d.getFullYear() + "-" + md + " " + hm;
   }
-  function fmtDateOnly(v){
+  function fmtDateOnly(v, noYear){
     var s = txt(v); if (!s) return "";
-    var d = new Date(s); if (isNaN(d.getTime())) return s.slice(0, 10);
+    var d = new Date(s); if (isNaN(d.getTime())) return noYear ? s.slice(5, 10) : s.slice(0, 10);
     var p = function(n){ return (n < 10 ? "0" : "") + n; };
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+    var md = p(d.getMonth() + 1) + "-" + p(d.getDate());
+    return noYear ? md : d.getFullYear() + "-" + md;
   }
   function normalizeTickets(rows){
     rows.forEach(function(r){
@@ -3229,7 +3230,7 @@
       c6.style.cssText = "font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px; color:var(--sub);";
       var c6b = document.createElement("td");
       if (r.finished_at) {
-        c6b.textContent = fmtDateOnly(r.finished_at);
+        c6b.textContent = fmtDateOnly(r.finished_at, true);
         c6b.title = "完成于 " + fmtDateTime(r.finished_at, true) + "（状态改为完成/重复时自动记录）";
         c6b.style.cssText = "font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px; color:var(--ok);";
       } else {
@@ -3639,7 +3640,7 @@
     var expSeq = {};
     clRows.slice().sort(function(a, b){ return (a.id || 0) - (b.id || 0); }).forEach(function(r, i){ expSeq[r.id] = i + 1; });
     var rows = list.map(function(r){
-      return { "序号": expSeq[r.id] || "", "姓名": txt(r.name), "网址": txt(r.url), "负责人": txt(r.owner), "状态": txt(r.status), "提出时间": r.created_at ? fmtDateOnly(r.created_at) : "", "完成时间": r.finished_at ? fmtDateOnly(r.finished_at) : "", "说明": fmt(r.note), "杂项": fmt(r.misc) };
+      return { "序号": expSeq[r.id] || "", "姓名": txt(r.name), "网址": txt(r.url), "负责人": txt(r.owner), "状态": txt(r.status), "提出时间": r.created_at ? fmtDateOnly(r.created_at) : "", "完成时间": r.finished_at ? fmtDateOnly(r.finished_at, true) : "", "说明": fmt(r.note), "杂项": fmt(r.misc) };
     });
     var ws = XLSX.utils.json_to_sheet(rows);
     ws["!cols"] = [{ wch: 8 }, { wch: 12 }, { wch: 60 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 50 }, { wch: 30 }];

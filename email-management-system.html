@@ -176,6 +176,15 @@
   #cl-tbody .cl-ops .btn{opacity:0; transition:.12s;}
   #cl-tbody tr:hover .cl-ops .btn{opacity:1;}
   #cl-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}
+  /* 采集人：头像圈+姓名；负责人：浅色姓名标签 */
+  .cl-person{display:inline-flex; align-items:center; gap:6px; max-width:220px;}
+  #tickets-tbody td .cl-person .nm{font-weight:500;}
+  .cl-person .ava{width:22px; height:22px; border-radius:50%; background:var(--brand-soft); color:var(--brand); font-size:11px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; flex:none;}
+  .cl-person .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500;}
+  .cl-owner-tag{display:inline-flex; align-items:center; gap:4px; max-width:100%; font-size:12px; color:var(--sub); white-space:nowrap;}
+  .cl-owner-tag .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .cl-owner-tag svg{flex:none; opacity:.55;}
+  .cl-owner-tag.none{color:var(--gray);}
 
   .pill{display:inline-block; font-size:12px; line-height:20px; padding:0 10px; border-radius:10px; white-space:nowrap; font-weight:500;}
   .pill.done{background:var(--ok-soft); color:var(--ok);}
@@ -1689,7 +1698,16 @@
     list.forEach(function(t){
       var tr = document.createElement("tr");
       var c1 = td(t.__date || "—"); c1.style.whiteSpace = "nowrap";
-      var c2 = td(txt(t.requester) || "—");
+      var c2 = document.createElement("td");
+      var reqName = txt(t.requester).trim();
+      if (reqName) {
+        var pw = document.createElement("span"); pw.className = "cl-person";
+        pw.title = reqName;
+        var av = document.createElement("span"); av.className = "ava"; av.textContent = reqName.charAt(0);
+        var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = reqName;
+        pw.appendChild(av); pw.appendChild(nm);
+        c2.appendChild(pw);
+      } else { c2.textContent = "—"; c2.style.color = "var(--gray)"; }
       var c3 = document.createElement("td");
       var tp = document.createElement("span"); tp.className = "pill type";
       tp.textContent = txt(t.issue_type).trim() || "未分类";
@@ -3158,8 +3176,16 @@
       c1.textContent = seqMap[r.id] || (clPage * CL_PAGE + idx + 1);
       c1.title = "创建序号（每新建一条累加）";
       c1.style.cssText = "color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;";
-      var c2 = document.createElement("td"); c2.textContent = clNormName(r.name) || "—"; c2.title = txt(r.name);
+      var c2 = document.createElement("td"); c2.title = txt(r.name);
       c2.style.whiteSpace = "nowrap";
+      var pname = clNormName(r.name);
+      if (pname) {
+        var pw = document.createElement("span"); pw.className = "cl-person";
+        var av = document.createElement("span"); av.className = "ava"; av.textContent = pname.charAt(0);
+        var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = pname;
+        pw.appendChild(av); pw.appendChild(nm);
+        c2.appendChild(pw);
+      } else { c2.textContent = "—"; c2.style.color = "var(--gray)"; }
       var c3 = document.createElement("td");
       var urls = txt(r.url).split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
       urls.forEach(function(u){
@@ -3183,7 +3209,17 @@
         c3.appendChild(wrap);
       });
       if (urls.length > 1) c3.title = urls.length + " 个网址";
-      var c4 = document.createElement("td"); c4.textContent = txt(r.owner).trim() || "—"; c4.style.whiteSpace = "nowrap";
+      var c4 = document.createElement("td"); c4.style.whiteSpace = "nowrap";
+      var oname = txt(r.owner).trim();
+      var ot = document.createElement("span");
+      ot.className = "cl-owner-tag" + (oname ? "" : " none");
+      if (oname) {
+        ot.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+        var onm = document.createElement("span"); onm.className = "nm"; onm.textContent = oname;
+        ot.appendChild(onm);
+        ot.title = "负责人：" + oname;
+      } else { ot.textContent = "—"; }
+      c4.appendChild(ot);
       var c5 = document.createElement("td"); c5.appendChild(clStatusPill(r.__st));
       var c6 = document.createElement("td");
       if (r.created_at) {

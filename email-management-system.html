@@ -606,7 +606,7 @@
         <span class="fcount" id="f-count"></span>
         <button class="btn small" id="btn-export" title="导出当前筛选结果为 Excel">⬇ 导出 Excel</button>
       </div>
-      <div class="table-scroll">
+      <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
         <table>
           <thead><tr>
             <th style="width:96px;">日期</th><th style="width:160px;">提出人</th>
@@ -617,6 +617,14 @@
         </table>
       </div>
       <div class="empty" id="tickets-empty" style="display:none;">没有符合条件的工单</div>
+      <div style="display:flex; align-items:center; gap:10px; margin-top:12px;">
+        <span class="fcount" id="tk-page-info"></span>
+        <span class="spacer"></span>
+        <button class="btn small" id="tk-first" title="第一页">«</button>
+        <button class="btn small" id="tk-prev">‹ 上一页</button>
+        <button class="btn small" id="tk-next">下一页 ›</button>
+        <button class="btn small" id="tk-last" title="最后一页">»</button>
+      </div>
     </div>
   </section>
 
@@ -1442,6 +1450,11 @@
     if (d.getFullYear() === new Date().getFullYear()) return md + " " + hm;
     return d.getFullYear() + "-" + md + " " + hm;
   }
+  // 鼠标划选文字（准备复制）时不触发点击弹框：有非空选区即视为选择操作
+  function hasTextSelection(){
+    var sel = window.getSelection && window.getSelection();
+    return !!(sel && !sel.isCollapsed && String(sel).trim());
+  }
   function fmtDateOnly(v, noYear){
     var s = txt(v); if (!s) return "";
     var d = new Date(s); if (isNaN(d.getTime())) return noYear ? s.slice(5, 10) : s.slice(0, 10);
@@ -1504,6 +1517,7 @@
       sel.value = v;
     });
     switchTab("tickets");
+    tkPage = 0;
     renderTickets();
     $("sec-tickets").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -1668,7 +1682,7 @@
       var det = document.createElement("div"); det.className = "tc-detail";
       det.textContent = maskText(txt(t.details)).slice(0, 200) || "（无详情）";
       det.style.cursor = "pointer"; det.title = "点击查看/编辑";
-      det.onclick = function(){ openTicketModal(t); };
+      det.onclick = function(){ if (hasTextSelection()) return; openTicketModal(t); };
       var acts = document.createElement("div"); acts.className = "tc-actions";
       var b1 = document.createElement("button"); b1.className = "btn small primary"; b1.textContent = "标记已处理";
       b1.onclick = function(){ setTicketStatus(t, "已处理"); };
@@ -1731,11 +1745,17 @@
       return true;
     });
   }
+  var TK_PAGE = 50;   // 工单台账每页条数（与采集工单一致）
+  var tkPage = 0;
   function renderTickets(){
     var list = filteredTickets();
     $("f-count").textContent = "显示 " + list.length + " / " + tickets.length + " 条";
+    var pages = Math.max(1, Math.ceil(list.length / TK_PAGE));
+    if (tkPage >= pages) tkPage = pages - 1;
+    if (tkPage < 0) tkPage = 0;
+    var slice = list.slice(tkPage * TK_PAGE, (tkPage + 1) * TK_PAGE);
     var tb = $("tickets-tbody"); tb.innerHTML = "";
-    list.forEach(function(t){
+    slice.forEach(function(t){
       var tr = document.createElement("tr");
       var c1 = td(t.__date || "—"); c1.style.whiteSpace = "nowrap";
       var c2 = document.createElement("td");
@@ -1757,14 +1777,14 @@
       var c4in = document.createElement("div"); c4in.className = "clamp-inner";
       c4in.textContent = (maskText(txt(t.details)) || "—").replace(/\s+/g, " ");
       c4.appendChild(c4in);
-      c4.onclick = function(){ openViewModal(t); };
+      c4.onclick = function(){ if (hasTextSelection()) return; openViewModal(t); };
       var cr = document.createElement("td");
       cr.classList.add("clamp2"); cr.style.maxWidth = "130px";
       cr.style.color = "var(--sub)"; cr.title = "点击查看完整信息";
       var crin = document.createElement("div"); crin.className = "clamp-inner";
       crin.textContent = (maskText(txt(t.remarks)) || "—").replace(/\s+/g, " ");
       cr.appendChild(crin);
-      cr.onclick = function(){ openViewModal(t); };
+      cr.onclick = function(){ if (hasTextSelection()) return; openViewModal(t); };
       var c5 = document.createElement("td"); c5.appendChild(statusPill(t.__status));
       var c6 = document.createElement("td"); c6.className = "cl-ops";
       if (t.__status !== "done") {
@@ -1780,12 +1800,26 @@
       tb.appendChild(tr);
     });
     $("tickets-empty").style.display = list.length ? "none" : "block";
+    var shown = tb.children.length;
+    var from = shown ? tkPage * TK_PAGE + 1 : 0;
+    var to = from + shown - 1;
+    $("tk-page-info").textContent = list.length
+      ? "本页 " + shown + " 条（第 " + from + "–" + to + " 条）· 共 " + list.length + " 条 · 第 " + (tkPage + 1) + "/" + pages + " 页 · 每页 " + TK_PAGE + " 条"
+      : "暂无数据";
+    $("tk-prev").disabled = $("tk-first").disabled = tkPage === 0;
+    $("tk-next").disabled = $("tk-last").disabled = tkPage >= pages - 1;
   }
   function td(text){
     var c = document.createElement("td"); c.textContent = text; return c;
   }
   ["f-search", "f-status", "f-type", "f-person", "f-month"].forEach(function(id){
-    $(id).addEventListener(id === "f-search" ? "input" : "change", function(){ renderTickets(); });
+    $(id).addEventListener(id === "f-search" ? "input" : "change", function(){ tkPage = 0; renderTickets(); });
+  });
+  $("tk-first").addEventListener("click", function(){ tkPage = 0; renderTickets(); });
+  $("tk-prev").addEventListener("click", function(){ if (tkPage > 0) { tkPage--; renderTickets(); } });
+  $("tk-next").addEventListener("click", function(){ tkPage++; renderTickets(); });
+  $("tk-last").addEventListener("click", function(){
+    tkPage = Math.max(0, Math.ceil(filteredTickets().length / TK_PAGE) - 1); renderTickets();
   });
 
   /* ---------- 导出 Excel（当前筛选结果，含完整详情/备注） ---------- */
@@ -3211,6 +3245,7 @@
       tr.title = "点击编辑这条工单";
       tr.onclick = function(e){
         if (e.target.closest("a,button")) return;   // 链接和按钮不触发行编辑
+        if (hasTextSelection()) return;             // 划选文字复制时不弹编辑框
         openClModal(r);
       };
       var c1 = document.createElement("td");
@@ -3235,13 +3270,14 @@
         // 整行（蓝色文字与复制图标之间的空白也算）点击 = 复制
         wrap.onclick = function(e){
           if (e.target.closest("a,button")) return;
+          if (hasTextSelection()) return;   // 划选文字时不整段复制
           e.stopPropagation();
           mmCopyText(u, "网址已复制");
         };
         var a = document.createElement("a");
         a.href = u; a.target = "_blank"; a.rel = "noopener";
         a.textContent = u; a.title = "打开网址：" + u;
-        a.onclick = function(e){ e.stopPropagation(); };   // 蓝色文字 = 跳转，不触发复制/行编辑
+        a.onclick = function(e){ e.stopPropagation(); if (hasTextSelection()) e.preventDefault(); };   // 蓝色文字 = 跳转；划选复制时不跳转
         wrap.appendChild(a);
         var bCopy = document.createElement("button"); bCopy.type = "button"; bCopy.className = "cl-copy";
         bCopy.textContent = "⧉"; bCopy.title = "复制网址";

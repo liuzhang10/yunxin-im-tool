@@ -114,6 +114,11 @@
   .switch input:checked + .slider::before{transform:translateX(20px);}
   .section{display:none;}
   .section.active{display:block; animation:fadein .22s ease-out;}
+  /* 登录初始：权限未确认前隐藏全部页签与内容，避免先闪出无权限菜单 */
+  #appView.role-pending nav.tabs button{visibility:hidden;}
+  #appView.role-pending .section.active{display:none;}
+  #appView.role-pending #btn-new-ticket, #appView.role-pending #btn-settings{visibility:hidden;}
+  #appView.role-pending #page-title{visibility:hidden;}
   @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
 
   .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px;}
@@ -502,7 +507,7 @@
 </div>
 
 <!-- 管理系统主界面（登录后才显示并拉取数据） -->
-<div id="appView" class="wrap hidden">
+<div id="appView" class="wrap hidden role-pending">
   <aside class="sidebar">
     <div class="side-brand">
       <div class="logo">邮</div>
@@ -865,6 +870,14 @@
 
   <!-- 邮箱地址（部门 / 人员 / 邮箱台账，Supabase email_contacts 表） -->
   <section class="section" id="sec-contacts">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+      <div class="seg" id="ec-subtabs">
+        <button class="active" data-sub="list">邮箱列表</button>
+        <button data-sub="stats">邮箱统计</button>
+      </div>
+      <span class="fcount">部门 / 人员台账 · 数据实时同步云端</span>
+    </div>
+    <div id="ec-sub-list">
     <div class="card">
       <h3><span class="dot"></span>邮箱地址
         <span class="spacer"></span>
@@ -903,6 +916,33 @@
         <button class="btn small" id="ec-first" title="回到顶部">⤒ 顶部</button>
         <button class="btn small" id="ec-next">加载更多 ↓</button>
         <button class="btn small" id="ec-last" title="一次性显示全部">显示全部</button>
+      </div>
+    </div>
+    </div>
+
+    <!-- 子页：邮箱统计 -->
+    <div id="ec-sub-stats" class="hidden">
+      <div class="kpis" id="ec-kpis"></div>
+      <div class="grid2">
+        <div class="card">
+          <h3><span class="dot"></span>部门 · 邮箱数（点击查看该部门）</h3>
+          <div id="ec-chart-dept"></div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>域名分布 Top 10（点击查看该域名）</h3>
+          <div id="ec-chart-domain"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h3><span class="dot"></span>人员 Top 10 · 邮箱数（点击查看该人员）</h3>
+          <div id="ec-chart-person"></div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>近 6 个月新增邮箱（按创建时间）</h3>
+          <div class="month-chart" id="ec-chart-month"></div>
+          <div class="fcount" style="margin-top:8px;" id="ec-month-note"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -1370,6 +1410,8 @@
     return "collect";
   }
   function applyRoleUI(){
+    // 权限已确认：解除初始隐藏，避免菜单闪烁
+    $("appView").classList.remove("role-pending");
     // 页签按权限显示
     Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"), function(b){
       b.classList.toggle("hidden", !hasPerm(b.getAttribute("data-tab")));
@@ -1389,21 +1431,55 @@
     var cur = act ? act.id.replace("sec-", "") : "";
     if (cur === "settings" ? !isAdmin() : (cur && !hasPerm(cur))) switchTab(defaultTab());
   }
+  function showPermSqlHint(lead){
+    // 非管理员也能看到：权限异常时给出可复制的修复 SQL（独立横幅，不占用工单错误横幅）
+    var el = $("perm-banner");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "perm-banner";
+      el.className = "state-banner err";
+      var app = $("appView");
+      app.insertBefore(el, app.firstChild);
+    }
+    el.style.display = "block";
+    el.innerHTML = esc(lead) + '<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap; max-height:180px; overflow:auto;">' + esc(ROLE_SQL) + '</code><button class="btn small" onclick="mmCopyText(ROLE_SQL, \'权限 SQL 已复制\')">复制 SQL</button> <button class="btn small" onclick="location.reload()">已执行，刷新</button>';
+    window.ROLE_SQL = ROLE_SQL;
+  }
+  function hidePermBanner(){ var el = $("perm-banner"); if (el) el.style.display = "none"; }
   async function loadRole(session){
     userPerms = PERM_KEYS.concat(["admin"]);
     var mail = (session.user.email || "").toLowerCase();
+    var roleErr = "";
     if (mail) {
       try {
-        var res = await db.from("user_roles").select("role,perms").eq("email", mail).limit(1);
-        if (!res.error && res.data && res.data.length) {
-          var r = res.data[0];
+        // 精确匹配（表主键小写）
+        var res = await db.from("user_roles").select("email,role,perms").eq("email", mail).limit(1);
+        var r = (!res.error && res.data && res.data.length) ? res.data[0] : null;
+        if (!r && !res.error) {
+          // 大小写不一致兜底：拉全表忽略大小写比对（普通成员受 RLS 限制只能读到自己的行，管理员可全量）
+          var res2 = await db.from("user_roles").select("email,role,perms");
+          if (!res2.error && res2.data) {
+            for (var i = 0; i < res2.data.length; i++) {
+              if (txt(res2.data[i].email).trim().toLowerCase() === mail) { r = res2.data[i]; break; }
+            }
+          } else if (res2.error) { roleErr = res2.error.message || ""; }
+        } else if (res.error) { roleErr = res.error.message || ""; }
+        if (r) {
           if (Array.isArray(r.perms) && r.perms.length) userPerms = r.perms;
-          else if (r.role === "collector") userPerms = ["collect"];   // 兼容旧结构
-        } else if (res.error && /permission denied/i.test(res.error.message || "")) {
-          toast("无法读取账号权限（缺自读策略），请在设置中执行最新权限 SQL");
+          else if (r.role === "admin") userPerms = PERM_KEYS.concat(["admin"]);
+          else userPerms = ["collect"];   // 旧结构 collector / member 无 perms → 只给采集
         }
-      } catch (e) {}
+      } catch (e) { roleErr = String(e && e.message || e); }
     }
+    if (roleErr && /permission denied/i.test(roleErr)) {
+      // 读不到权限表：不再静默回落管理员，按最小权限处理并给出修复 SQL
+      userPerms = ["collect"];
+      applyRoleUI();
+      showPermSqlHint("无法读取账号权限（user_roles 缺自读策略），已按最小权限显示。请让管理员在 Supabase SQL Editor 执行下方语句后刷新：");
+      if (hasPerm("collect")) clLoad();
+      return;
+    }
+    hidePermBanner();
     applyRoleUI();
     if (isAdmin()) loadRoleAdmin();
     if (hasPerm("tickets")) loadRecords();
@@ -1539,6 +1615,8 @@
       $("tickets-tbody").innerHTML = "";
       userPopClose();
     }
+    // 下次登录（或切换账号）时重新进入权限待确认态，防止闪现上一个账号的菜单
+    if (!loggedIn) $("appView").classList.add("role-pending");
   }
 
   /* ---------- 数据加载 ---------- */
@@ -1651,7 +1729,7 @@
   function renderAll(){
     if (hasPerm("tickets")) { renderKpis(); renderCharts(); renderRecent(); renderTodo(); renderTickets(); fillFilters(); }
     if (hasPerm("collect")) renderClTable();
-    if (hasPerm("contacts")) renderEcTable();
+    if (hasPerm("contacts")) { renderEcTable(); if (ecSub === "stats") renderEcStats(); }
   }
 
   /* ---------- 总览联动：跳转到筛选后的工单记录 / 待办 ---------- */
@@ -4082,8 +4160,81 @@
     }
     ecFillFilters();
     renderEcTable();
+    if (ecSub === "stats") renderEcStats();
   }
   window.ecLoad = ecLoad;
+  /* ---------- 邮箱统计子页 ---------- */
+  var ecSub = "list";
+  function ecSwitchSub(sub){
+    ecSub = sub;
+    Array.prototype.forEach.call(document.querySelectorAll("#ec-subtabs button"), function(b){
+      b.classList.toggle("active", b.getAttribute("data-sub") === sub);
+    });
+    $("ec-sub-list").classList.toggle("hidden", sub !== "list");
+    $("ec-sub-stats").classList.toggle("hidden", sub !== "stats");
+    if (sub === "stats") renderEcStats();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#ec-subtabs button"), function(btn){
+    btn.addEventListener("click", function(){ ecSwitchSub(this.getAttribute("data-sub")); });
+  });
+  function ecSetFilter(id, v){
+    $(id).value = v; ecPage = 1;
+    ecSwitchSub("list");
+    renderEcTable();
+    $("ec-tbody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function renderEcStats(){
+    var kb = $("ec-kpis"); kb.innerHTML = "";
+    if (!ecRows.length) { kb.innerHTML = '<div class="empty">暂无邮箱数据，请先在「邮箱列表」新增</div>'; ["ec-chart-dept","ec-chart-domain","ec-chart-person"].forEach(function(id){ $(id).innerHTML = '<div class="empty">暂无数据</div>'; }); $("ec-chart-month").innerHTML = ""; $("ec-month-note").textContent = ""; return; }
+    var total = ecRows.length;
+    var gDept = groupCount(ecRows, function(r){ return txt(r.dept).trim() || "未填部门"; });
+    var gPerson = groupCount(ecRows, function(r){ return txt(r.name).trim() || "未填姓名"; });
+    var gDom = groupCount(ecRows, function(r){ return ecDomain(r.email) || "无效地址"; });
+    var leftCnt = ecRows.filter(function(r){ return /离职/.test(txt(r.note)); }).length;
+    var fmtN = function(n){ return n.toLocaleString("zh-CN"); };
+    [
+      ["邮箱总数", fmtN(total), "accent-blue", "全部台账记录", null],
+      ["部门数", fmtN(gDept.order.length), "accent-green", "点击查看各部门分布", null],
+      ["人员数", fmtN(gPerson.order.length), "accent-orange", "人均 " + (total / Math.max(1, gPerson.order.length)).toFixed(1) + " 个邮箱", null],
+      ["域名数", fmtN(gDom.order.length), "accent-red", leftCnt ? "含离职备注 " + leftCnt + " 条" : "在用域名", null]
+    ].forEach(function(it){
+      var d = document.createElement("div"); d.className = "kpi " + it[2];
+      d.innerHTML = '<div class="label">' + it[0] + '</div><div class="value">' + it[1] + '</div><div class="hint">' + it[3] + '</div>';
+      kb.appendChild(d);
+    });
+    // 部门分布（全量，按数量排序）
+    var dItems = gDept.order.map(function(k){ return { label: k, value: gDept.map[k] }; }).sort(function(a, b){ return b.value - a.value; });
+    bars("ec-chart-dept", dItems, "linear-gradient(90deg,#4cc38a,#8adbb4)", function(label){ ecSetFilter("ec-dept", label === "未填部门" ? "" : label); });
+    // 域名 Top10
+    var domItems = gDom.order.map(function(k){ return { label: k, value: gDom.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
+    bars("ec-chart-domain", domItems, "linear-gradient(90deg,#a78bfa,#c4b0fc)", function(label){ ecSetFilter("ec-domain", label === "无效地址" ? "" : label); });
+    // 人员 Top10
+    var pItems = gPerson.order.map(function(k){ return { label: k, value: gPerson.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
+    bars("ec-chart-person", pItems, null, function(label){ ecSetFilter("ec-person", label === "未填姓名" ? "" : label); });
+    // 近6个月新增（created_at；历史导入无创建时间的单独说明）
+    var mc = $("ec-chart-month"); mc.innerHTML = "";
+    var now = new Date();
+    var months = [];
+    for (var i = 5; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({ key: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2), label: (d.getMonth() + 1) + "月", count: 0 });
+    }
+    var noDate = 0;
+    ecRows.forEach(function(r){
+      var s = txt(r.created_at);
+      if (!s) { noDate++; return; }
+      var key = s.slice(0, 7);
+      for (var j = 0; j < months.length; j++) if (months[j].key === key) { months[j].count++; return; }
+    });
+    var mmax = 1; months.forEach(function(m){ if (m.count > mmax) mmax = m.count; });
+    months.forEach(function(m){
+      var col = document.createElement("div"); col.className = "month-col";
+      col.title = m.key + " 新增 " + m.count + " 个";
+      col.innerHTML = '<div class="mnum">' + m.count + '</div><div class="mbar" style="height:' + Math.max(3, Math.round(m.count / mmax * 100)) + '%;"></div><div class="mlab">' + m.label + '</div>';
+      mc.appendChild(col);
+    });
+    $("ec-month-note").textContent = noDate ? "另有 " + fmtN(noDate) + " 条历史导入数据无创建时间，未计入月度统计" : "全部记录均有创建时间";
+  }
   function ecFiltered(){
     var kw = $("ec-search").value.trim().toLowerCase();
     var dp = $("ec-dept").value, pe = $("ec-person").value, dm = $("ec-domain").value;
@@ -4220,6 +4371,7 @@
       ? "已显示 " + shown + " / " + list.length + " 条" + (shown < list.length ? " · 滚动到底自动加载（每次 " + EC_PAGE + " 条）" : " · 已全部加载") + "（点击行可编辑）"
       : "暂无数据";
     $("ec-next").disabled = $("ec-last").disabled = shown >= list.length;
+    if (ecSub === "stats") renderEcStats();   // 数据变化时统计子页同步刷新
   }
   // 部门 / 姓名下拉：复用采集工单的人员选择组件（可增改删、管理模式、改名可同步云端）
   var edPicker = clMakePeoplePicker({ p: "ed", field: "ecm-dept", key: "dept", col: "dept", label: "部门", placeholder: "选择部门", lsPrefix: "wb-contacts-", unit: " 个", record: "邮箱记录", table: "email_contacts", rows: function(){ return ecRows; }, keyFn: function(r){ return txt(r.dept).trim(); }, rerender: function(){ ecFillFilters(); renderEcTable(); }, onPick: function(){

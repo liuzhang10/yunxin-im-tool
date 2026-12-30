@@ -4688,7 +4688,7 @@
   function closeEcModal(){ edPicker.close(); enPicker.close(); $("ec-modal").classList.remove("show"); ecEditing = null; ecInsertAfter = null; }
   $("ec-new-btn").addEventListener("click", function(){ openEcModal(null); });
   $("ecm-cancel").addEventListener("click", closeEcModal);
-  $("ec-modal").addEventListener("click", function(e){ if (e.target === this) closeEcModal(); });
+  // 邮箱弹窗：点击弹框外不关闭，防止误点遮罩丢失已填的多行邮箱；仅「取消」/ Esc 关闭
   $("ecm-save").addEventListener("click", async function(){
     var dept = $("ecm-dept").value.trim(), name = $("ecm-name").value.trim();
     if (!dept) { toast("请填写部门"); $("ecm-dept").focus(); return; }

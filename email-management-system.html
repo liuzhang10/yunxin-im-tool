@@ -277,12 +277,14 @@
   .ec-dom-tag.d7{color:#8c6b3f; border-color:#ebdfc9;}
   .ec-dom-tag.d8{color:#5b62b8; border-color:#d9dcf3;}
   .ec-dom-tag.d9{color:#b05050; border-color:#efd7d7;}
-  /* 主域名：沿用细线框，域名后附轻巧「主」字小标签（浅底细框，非实心块；放在 hover 规则之前） */
-  .ec-dom-tag.main{color:var(--brand); border-color:#b8d0fb; background:#fff;}
-  .ec-dom-tag.main .mk{flex:none; margin-left:6px; height:15px; padding:0 5px; display:inline-flex; align-items:center; border-radius:4px; background:var(--brand-soft); border:1px solid #d4e2fb; color:var(--brand); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; font-size:10px; font-weight:500; letter-spacing:0; line-height:1;}
-  .ec-dom-tag.main:hover .mk, .ec-dom-tag.main.active .mk{background:#fff;}
+  /* 主域名：橙色系细线框，域名后附轻巧「主」字小标签（浅底细框，非实心块） */
+  .ec-dom-tag.main{color:#c2570a; border-color:#f3c89a; background:#fffaf4;}
+  .ec-dom-tag.main .mk{flex:none; margin-left:6px; height:15px; padding:0 5px; display:inline-flex; align-items:center; border-radius:4px; background:#fff0db; border:1px solid #f2cfa4; color:#c2570a; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; font-size:10px; font-weight:500; letter-spacing:0; line-height:1;}
   .ec-dom-tag:hover, .ec-dom-tag.active{border-color:var(--brand); background:var(--brand-soft); color:var(--brand);}
   .ec-dom-tag.active{box-shadow:0 0 0 2px rgba(47,111,237,.10);}
+  .ec-dom-tag.main:hover, .ec-dom-tag.main.active{border-color:#e08a36; background:#fff2e2; color:#b84c07;}
+  .ec-dom-tag.main.active{box-shadow:0 0 0 2px rgba(224,138,54,.16);}
+  .ec-dom-tag.main:hover .mk, .ec-dom-tag.main.active .mk{background:#fff; border-color:#eab47e; color:#b84c07;}
   #ec-tbody .ec-created, #ect-tbody .ec-created{color:var(--sub); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums;}
   #ect-tbody .cl-note{max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   #ec-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}

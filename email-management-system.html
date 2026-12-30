@@ -6,8 +6,8 @@
 <title>邮箱管理系统</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/pinyin-pro"></script>
-<script src="./xlsx.full.min.js"></script>
-<script>if (typeof XLSX === "undefined") document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');</script>
+<script src="./xlsx-styled.min.js"></script>
+<script>if (typeof XLSX === "undefined") document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"><\/script>');</script>
 <style>
   :root{
     --bg:#f4f6fa; --card:#ffffff; --line:#e5e9f0; --text:#1f2733; --sub:#6b7686;
@@ -267,7 +267,8 @@
   .ec-dom-tag.main:hover .mk, .ec-dom-tag.main.active .mk{background:#fff;}
   .ec-dom-tag:hover, .ec-dom-tag.active{border-color:var(--brand); background:var(--brand-soft); color:var(--brand);}
   .ec-dom-tag.active{box-shadow:0 0 0 2px rgba(47,111,237,.10);}
-  #ec-tbody .ec-created{color:var(--sub); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  #ec-tbody .ec-created, #ect-tbody .ec-created{color:var(--sub); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  #ect-tbody .cl-note{max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   #ec-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}
   #ec-tbody .cl-ops{white-space:nowrap; text-align:right;}
   #ec-tbody .cl-ops .btn{opacity:0; transition:.12s; padding:3px 9px; font-size:12px;}
@@ -325,6 +326,8 @@
   .pill.pending{background:var(--bad-soft); color:var(--bad); font-weight:600;}
   .pill.waiting{background:var(--warn-soft); color:var(--warn); font-weight:600;}
   .pill.blank{background:var(--gray-soft); color:var(--gray);}
+  .pill.act-add{background:var(--ok-soft); color:var(--ok); font-size:11.5px; font-weight:500;}
+  .pill.act-del{background:var(--bad-soft); color:var(--bad); font-size:11.5px; font-weight:500;}
   .pill.type{background:var(--brand-soft); color:var(--brand);}
 
   .todo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px;}
@@ -962,7 +965,8 @@
       <h3><span class="dot"></span>邮箱地址
         <span class="spacer"></span>
         <button class="btn small primary" id="ec-new-btn">＋ 新增邮箱</button>
-        <button class="btn small" id="ec-trash-btn" title="查看已删除的邮箱，可恢复">🗑 删除历史</button>
+        <button class="btn small" id="ec-edit-mode" title="进入编辑模式后可勾选多行批量删除">✎ 编辑</button>
+        <button class="btn small" id="ec-trash-btn" title="查看邮箱新增与删除的操作记录">🕘 操作记录</button>
         <span class="fcount" id="ec-updated" title="最近一次新增 / 编辑 / 删除 / 恢复的时间" style="margin-right:6px;"></span>
         <button class="btn small" id="ec-export-btn" title="按原 Excel 格式导出当前筛选结果">⬇ 导出 Excel</button>
       </h3>
@@ -974,11 +978,13 @@
         <select id="ec-domain"><option value="">全部域名</option></select>
         <button class="btn small" id="ec-clear-filter" style="display:none;">✕ 清除筛选</button>
         <span class="fcount" id="ec-count"></span>
+        <button class="btn small danger" id="ec-batch-del" style="display:none;" title="批量删除选中的邮箱（可在操作记录中恢复）">删除所选</button>
       </div>
       <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
-        <table style="min-width:920px;">
+        <table style="min-width:960px;">
           <thead><tr>
-            <th style="width:56px;">序号</th>
+            <th id="ec-check-th" style="display:none; width:34px;"><input type="checkbox" id="ec-check-all" title="全选当前已加载的邮箱" style="accent-color:var(--brand); cursor:pointer;"></th>
+            <th style="width:44px;">序号</th>
             <th style="width:130px;">部门</th>
             <th style="width:110px;">姓名</th>
             <th>邮箱地址</th>
@@ -1035,13 +1041,14 @@
         <span class="spacer"></span>
         <span class="fcount" id="fs-count"></span>
         <button class="btn small primary" id="fs-upload-btn">⬆ 上传文件</button>
+        <button class="btn small" id="fs-edit-mode" title="进入编辑模式后可勾选多个文件批量删除">✎ 编辑</button>
         <button class="btn small" id="fs-refresh-btn" title="重新加载文件列表">↻ 刷新</button>
         <button class="btn small" id="fs-sql-btn" title="查看/复制云端初始化 SQL（建桶+策略，可重复执行）">初始化 SQL</button>
         <input type="file" id="fs-file-input" multiple style="display:none;">
       </h3>
       <div class="state-banner" id="fs-banner" style="display:none;"><span id="fs-banner-text"></span></div>
       <div id="fs-dropzone" class="fs-drop">
-        <span id="fs-drop-text">拖文件到这里上传，或点右上「⬆ 上传文件」· 单文件 ≤50MB · 私有桶，仅登录成员可访问 · 下载链接 1 小时有效</span>
+        <span id="fs-drop-text">拖文件到这里上传，或点右上「⬆ 上传文件」· 单文件 ≤50MB · 私有桶，仅登录成员可访问 · 下载链接有效期可在下方设置</span>
         <div id="fs-progress" class="fs-prog" style="display:none;">
           <span id="fs-prog-title"></span>
           <span class="fs-prog-bar"><span class="fs-prog-fill" id="fs-prog-fill"></span></span>
@@ -1071,7 +1078,7 @@
       <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
         <table style="min-width:800px;">
           <thead><tr>
-            <th style="width:36px;"><input type="checkbox" id="fs-check-all" title="全选/取消全选" style="accent-color:var(--brand); cursor:pointer;"></th>
+            <th id="fs-check-th" style="display:none; width:36px;"><input type="checkbox" id="fs-check-all" title="全选/取消全选" style="accent-color:var(--brand); cursor:pointer;"></th>
             <th style="width:44px;">#</th>
             <th>文件名</th>
             <th style="width:100px;">大小</th>
@@ -1163,31 +1170,37 @@
     </div>
   </div>
 
-  <!-- 邮箱删除历史弹窗（回收站：查询 / 恢复 / 彻底删除） -->
+  <!-- 邮箱操作记录弹窗（新增 / 删除留痕，删除项可恢复） -->
   <div class="modal-mask" id="ect-modal">
-    <div class="modal" style="width:780px;">
-      <h3>删除历史 <span class="pp-hint">删除的邮箱先进回收站，可恢复；彻底删除后不可找回</span></h3>
+    <div class="modal" style="width:840px;">
+      <h3>操作记录 <span class="pp-hint">自动记录邮箱的新增与删除；已删除的邮箱可在此恢复</span></h3>
       <div class="state-banner" id="ect-banner" style="display:none;"><span id="ect-banner-text"></span></div>
       <div class="filters">
-        <input type="text" id="ect-search" placeholder="搜索邮箱 / 姓名 / 部门 / 备注…" style="width:240px;">
+        <select id="ect-action" style="width:110px;">
+          <option value="">全部操作</option>
+          <option value="insert">新增</option>
+          <option value="delete">删除</option>
+        </select>
+        <input type="text" id="ect-search" placeholder="搜索邮箱 / 姓名 / 部门 / 备注…" style="width:220px;">
         <span class="fcount" id="ect-count"></span>
         <span class="spacer"></span>
-        <button class="btn small danger" id="ect-purge-all" title="清空回收站（不可恢复）">清空回收站</button>
+        <button class="btn small danger" id="ect-purge-all" title="仅清空操作记录，不影响当前邮箱台账">清空记录</button>
       </div>
       <div class="table-scroll" style="max-height:440px; overflow-y:auto;">
-        <table style="min-width:700px;">
+          <table style="min-width:790px;">
           <thead><tr>
-            <th style="width:120px;">部门</th>
-            <th style="width:90px;">姓名</th>
+            <th style="width:76px;">操作</th>
+            <th style="width:110px;">部门</th>
+            <th style="width:80px;">姓名</th>
             <th>邮箱地址</th>
-            <th style="width:120px;">备注</th>
-            <th style="width:130px;">删除时间</th>
+            <th style="width:130px;">备注</th>
+            <th style="width:145px;">操作时间</th>
             <th style="width:130px;">操作</th>
           </tr></thead>
           <tbody id="ect-tbody"></tbody>
         </table>
       </div>
-      <div class="empty" id="ect-empty" style="display:none;">回收站是空的</div>
+      <div class="empty" id="ect-empty" style="display:none;">还没有操作记录</div>
       <div class="modal-actions">
         <button class="btn" id="ect-close">关闭</button>
       </div>
@@ -2313,6 +2326,33 @@
   });
 
   /* ---------- 导出 Excel（当前筛选结果，含完整详情/备注） ---------- */
+  // 统一样式：全表细边框 + 表头浅蓝底加粗居中；空单元格也补边框。旧版无样式组件会安全降级为无样式但仍可导出
+  var XLSX_BORDER = { top: { style: "thin", color: { rgb: "FFB8C2D0" } }, bottom: { style: "thin", color: { rgb: "FFB8C2D0" } }, left: { style: "thin", color: { rgb: "FFB8C2D0" } }, right: { style: "thin", color: { rgb: "FFB8C2D0" } } };
+  function xlsxStyleSheet(ws, widths){
+    if (widths) ws["!cols"] = widths.map(function(w){ return typeof w === "number" ? { wch: w } : w; });
+    if (!ws["!ref"] || !XLSX.utils.decode_range || !XLSX.utils.encode_cell) return;
+    var range = XLSX.utils.decode_range(ws["!ref"]);
+    var headStyle = { border: XLSX_BORDER, fill: { fgColor: { rgb: "FFEAF1FB" } }, font: { bold: true, color: { rgb: "FF1F4E9C" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
+    var bodyStyle = { border: XLSX_BORDER, alignment: { vertical: "center" } };
+    for (var R = range.s.r; R <= range.e.r; R++) {
+      for (var C = range.s.c; C <= range.e.c; C++) {
+        var addr = XLSX.utils.encode_cell({ r: R, c: C });
+        if (!ws[addr]) ws[addr] = { t: "s", v: "" };   // 空单元格也补边框，表格线不断
+        ws[addr].s = R === 0 ? headStyle : bodyStyle;
+      }
+    }
+  }
+  // 直接用 XLSX.write 生成字节并走 Blob 下载，避开第三方组件 writeFile 的兼容差异
+  function xlsxDownload(wb, fname){
+    if (typeof XLSX.write === "function" && typeof Blob !== "undefined" && typeof URL !== "undefined" && URL.createObjectURL) {
+      var data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      var url = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      var a = document.createElement("a");
+      a.href = url; a.download = fname; a.style.display = "none";
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+    } else XLSX.writeFile(wb, fname);
+  }
   $("btn-export").addEventListener("click", function(){
     if (typeof XLSX === "undefined") { toast("Excel 组件未加载，请检查网络后刷新"); return; }
     var list = filteredTickets();
@@ -2340,13 +2380,13 @@
       };
     });
     var ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [{ wch: 12 }, { wch: 18 }, { wch: 14 }, { wch: 70 }, { wch: 8 }, { wch: 30 }];
+    xlsxStyleSheet(ws, [{ wch: 12 }, { wch: 18 }, { wch: 14 }, { wch: 70 }, { wch: 8 }, { wch: 30 }]);
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "工单记录");
     var now = new Date();
     var stamp = now.getFullYear() + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
     var fname = "邮箱工单记录_" + stamp + (list.length < tickets.length ? "_筛选" + list.length + "条" : "_全量" + list.length + "条") + ".xlsx";
-    XLSX.writeFile(wb, fname);
+    xlsxDownload(wb, fname);
     toast("已导出 " + list.length + " 条 → " + fname);
   });
 
@@ -4259,13 +4299,13 @@
       return { "序号": expSeq[r.id] || "", "姓名": txt(r.name), "网址": txt(r.url), "负责人": txt(r.owner), "状态": txt(r.status), "提出时间": r.created_at ? fmtDateOnly(r.created_at) : "", "完成时间": r.finished_at ? fmtDateOnly(r.finished_at, true) : "", "说明": fmt(r.note), "杂项": fmt(r.misc) };
     });
     var ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [{ wch: 8 }, { wch: 12 }, { wch: 60 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 50 }, { wch: 30 }];
+    xlsxStyleSheet(ws, [{ wch: 8 }, { wch: 12 }, { wch: 60 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 50 }, { wch: 30 }]);
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "采集工单");
     var now = new Date();
     var stamp = now.getFullYear() + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
     var fname = "邮箱数据采集工单_" + stamp + (list.length < clRows.length ? "_筛选" + list.length + "条" : "_全量" + list.length + "条") + ".xlsx";
-    XLSX.writeFile(wb, fname);
+    xlsxDownload(wb, fname);
     toast("已导出 " + list.length + " 条");
   });
   /* ---------- Tab 切换 ---------- */
@@ -4545,11 +4585,46 @@
     ecBuildDeptColors();
     ecBuildDomColors();
   }
+  var ecEditMode = false;   // 默认不带勾选列；点「✎ 编辑」进入多选模式
+  var ecSelected = {};      // 多选删除：{ [id]: true }，按 id 保留勾选（切换筛选/加载更多不丢）
+  function ecSelIds(){ return Object.keys(ecSelected).filter(function(k){ return ecSelected[k]; }); }
+  function ecSyncSelUI(loaded){
+    $("ec-check-th").style.display = ecEditMode ? "table-cell" : "none";
+    var all = $("ec-check-all"), btn = $("ec-batch-del");
+    if (!ecEditMode) {
+      ecSelected = {};
+      all.checked = false; all.indeterminate = false;
+      btn.style.display = "none";
+      return;
+    }
+    var valid = {};
+    ecRows.forEach(function(r){ valid[r.id] = 1; });
+    Object.keys(ecSelected).forEach(function(k){ if (!valid[k]) delete ecSelected[k]; });
+    var inView = 0;
+    loaded.forEach(function(r){ if (ecSelected[r.id]) inView++; });
+    all.checked = loaded.length > 0 && inView === loaded.length;
+    all.indeterminate = inView > 0 && inView < loaded.length;
+    all.title = "全选当前已加载的 " + loaded.length + " 条邮箱";
+    var n = ecSelIds().length;
+    btn.style.display = n ? "inline-block" : "none";
+    btn.textContent = "删除所选 (" + n + ")";
+    // 同步已渲染行的复选框（全选/取消全选时立即反映到每一行）
+    Array.prototype.forEach.call(document.querySelectorAll("#ec-tbody input.ec-row-check"), function(c){
+      c.checked = !!ecSelected[c.getAttribute("data-id")];
+    });
+  }
+  $("ec-edit-mode").addEventListener("click", function(){
+    ecEditMode = !ecEditMode;
+    this.textContent = ecEditMode ? "✓ 完成编辑" : "✎ 编辑";
+    this.classList.toggle("primary", ecEditMode);
+    renderEcTable();
+  });
   function renderEcTable(){
     var list = ecFiltered();
     var pages = Math.max(1, Math.ceil(list.length / EC_PAGE));
     ecPage = Math.min(Math.max(1, ecPage), pages);
     var slice = list.slice(0, ecPage * EC_PAGE);
+    ecSyncSelUI(slice);
     var seqMap = {};
     ecRows.forEach(function(r, i){ seqMap[r.id] = i + 1; });
     var tb = $("ec-tbody"); tb.innerHTML = "";
@@ -4557,10 +4632,17 @@
       var tr = document.createElement("tr");
       tr.title = "点击编辑这条记录";
       tr.onclick = function(e){
-        if (e.target.closest("a,button")) return;
+        if (e.target.closest("a,button,input")) return;
         if (hasTextSelection()) return;
         openEcModal(r);
       };
+      var c0 = document.createElement("td");
+      c0.style.display = ecEditMode ? "" : "none";
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "ec-row-check"; cb.setAttribute("data-id", r.id); cb.style.cssText = "accent-color:var(--brand); cursor:pointer;";
+      cb.checked = !!ecSelected[r.id];
+      cb.title = "勾选以批量删除";
+      cb.onclick = function(e){ e.stopPropagation(); ecSelected[r.id] = cb.checked; ecSyncSelUI(slice); };
+      c0.appendChild(cb);
       var c1 = document.createElement("td"); c1.className = "ec-seq";
       c1.textContent = seqMap[r.id] || "";
       var c2 = document.createElement("td");
@@ -4647,7 +4729,7 @@
       var be = document.createElement("button"); be.className = "btn small"; be.textContent = "编辑";
       be.onclick = function(e){ e.stopPropagation(); openEcModal(r); };
       c8.appendChild(be);
-      [c1, c2, c3, c4, c5, c6, c7, c8].forEach(function(c){ tr.appendChild(c); });
+      [c0, c1, c2, c3, c4, c5, c6, c7, c8].forEach(function(c){ tr.appendChild(c); });
       tb.appendChild(tr);
     });
     $("ec-empty").style.display = list.length ? "none" : "block";
@@ -4733,12 +4815,14 @@
     ecFillFilters();
     renderEcTable();
     ecTouchUpdate();
+    if (!ecEditing && res.data && res.data.length) ecLogAction("insert", res.data);
     toast(ecEditing ? "已保存" : (emailLines.length > 1 ? "已新增 " + emailLines.length + " 个邮箱（每行一个）" : (insertedAfter ? "已在该行后新增" : "已新增")));
   });
-  /* ---------- 删除历史（回收站）：删除先存档到 email_contacts_trash，可查询/恢复/彻底删除 ---------- */
-  var ECT_SQL = "create table if not exists public.email_contacts_trash (\n  id bigint generated always as identity primary key,\n  orig_id bigint,\n  dept text,\n  name text,\n  email text,\n  vendor text,\n  note text,\n  created_at timestamptz,\n  deleted_at timestamptz default now()\n);\ngrant select, insert, update, delete on public.email_contacts_trash to authenticated;\nalter table public.email_contacts_trash enable row level security;\ndrop policy if exists \"email_contacts_trash_perm\" on public.email_contacts_trash;\ncreate policy \"email_contacts_trash_perm\" on public.email_contacts_trash\n  for all to authenticated using (public.has_perm('contacts')) with check (public.has_perm('contacts'));";
+  /* ---------- 邮箱操作记录：新增 / 删除留痕（email_contacts_log），删除项可恢复 ---------- */
+  var ECT_SQL = "do $$\ndeclare need_migrate boolean;\nbegin\n  need_migrate := to_regclass('public.email_contacts_log') is null and to_regclass('public.email_contacts_trash') is not null;\n  create table if not exists public.email_contacts_log (\n    id bigint generated always as identity primary key,\n    action text not null check (action in ('insert','delete')),\n    orig_id bigint,\n    dept text,\n    name text,\n    email text,\n    vendor text,\n    note text,\n    op_at timestamptz default now()\n  );\n  if need_migrate then\n    insert into public.email_contacts_log (action, orig_id, dept, name, email, vendor, note, op_at)\n    select 'delete', orig_id, dept, name, email, vendor, note, coalesce(deleted_at, now())\n    from public.email_contacts_trash;\n  end if;\nend $$;\ngrant select, insert, update, delete on public.email_contacts_log to authenticated;\nalter table public.email_contacts_log enable row level security;\ndrop policy if exists \"email_contacts_log_perm\" on public.email_contacts_log;\ncreate policy \"email_contacts_log_perm\" on public.email_contacts_log\n  for all to authenticated using (public.has_perm('contacts')) with check (public.has_perm('contacts'));";
   window.ECT_SQL = ECT_SQL;
-  var ectRows = [], ectReady = true;   // ectReady=false 表示云端回收站表未建
+  var ectRows = [], ectReady = true;   // ectReady=false 表示云端操作记录表未建
+  var ectWarned = false;               // 写日志失败只提示一次，避免批量操作刷屏
   function ectBanner(msg, isErr){
     var el = $("ect-banner");
     if (!msg) { el.style.display = "none"; return; }
@@ -4747,20 +4831,39 @@
     el.style.color = isErr ? "var(--warn)" : "var(--brand)";
     $("ect-banner-text").innerHTML = msg;
   }
-  function ectMissing(msg){ return /email_contacts_trash/i.test(msg) && /(does not exist|schema cache|relation)/i.test(msg); }
+  function ectMissing(msg){ return /email_contacts_log/i.test(msg) && /(does not exist|schema cache|relation)/i.test(msg); }
   function ectSqlBanner(lead){
-    ectBanner(lead + '<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;">' + esc(ECT_SQL) + '</code><button class="btn small" onclick="mmCopyText(ECT_SQL, \'SQL 已复制\')">复制 SQL</button> <button class="btn small" onclick="ectLoad()">已执行，重试</button>', true);
+    ectBanner(lead + '<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;">' + esc(ECT_SQL) + '</code><button class="btn small" onclick="mmCopyText(ECT_SQL, \'SQL 已复制\'\)">复制 SQL</button> <button class="btn small" onclick="ectLoad()">已执行，重试</button>', true);
+  }
+  function ectLogPayload(action, r){
+    return { action: action, orig_id: r.id || null, dept: txt(r.dept).trim() || null,
+             name: txt(r.name).trim() || null, email: txt(r.email).trim(),
+             vendor: txt(r.vendor).trim() || null, note: txt(r.note).trim() || null };
+  }
+  // 写操作日志（新增后调用；失败不阻塞主流程，仅提示一次）
+  async function ecLogAction(action, rows){
+    if (!rows || !rows.length) return true;
+    var lr = await db.from("email_contacts_log").insert(rows.map(function(r){ return ectLogPayload(action, r); }));
+    if (lr.error) {
+      if (!ectWarned) {
+        ectWarned = true;
+        ectReady = false;
+        toast("操作记录写入失败：" + (lr.error.message || "未知错误") + "，可在「操作记录」中查看初始化 SQL");
+      }
+      return false;
+    }
+    return true;
   }
   async function ectLoad(){
-    var res = await db.from("email_contacts_trash").select("*").order("deleted_at", { ascending: false }).limit(2000);
+    var res = await db.from("email_contacts_log").select("*").order("op_at", { ascending: false }).limit(2000);
     if (res.error) {
       var msg = res.error.message || "";
       ectRows = [];
       if (ectMissing(msg) || /permission denied/i.test(msg)) {
         ectReady = false;
-        ectSqlBanner("云端还没有删除历史表（回收站）。请在 Supabase SQL Editor 执行下方语句后点重试：");
+        ectSqlBanner("云端还没有操作记录表。请在 Supabase SQL Editor 执行下方语句（可自动迁移旧删除历史）后点重试：");
       } else {
-        ectBanner("删除历史加载失败：" + esc(msg), true);
+        ectBanner("操作记录加载失败：" + esc(msg), true);
       }
       renderEct();
       return;
@@ -4771,9 +4874,11 @@
     renderEct();
   }
   function ectFiltered(){
+    var act = $("ect-action").value;
     var kw = $("ect-search").value.trim().toLowerCase();
-    if (!kw) return ectRows;
     return ectRows.filter(function(r){
+      if (act && txt(r.action) !== act) return false;
+      if (!kw) return true;
       return (txt(r.email) + "|" + txt(r.name) + "|" + txt(r.dept) + "|" + txt(r.note)).toLowerCase().indexOf(kw) !== -1;
     });
   }
@@ -4782,6 +4887,12 @@
     var tb = $("ect-tbody"); tb.innerHTML = "";
     list.forEach(function(r){
       var tr = document.createElement("tr");
+      var isDel = txt(r.action) === "delete";
+      var c0 = document.createElement("td");
+      var ab = document.createElement("span");
+      ab.className = "pill " + (isDel ? "act-del" : "act-add");
+      ab.textContent = isDel ? "删除" : "新增";
+      c0.appendChild(ab);
       var c1 = document.createElement("td");
       var dept = txt(r.dept).trim();
       if (dept) { var dt = document.createElement("span"); dt.className = "ec-dept-tag " + ecDeptColor(dept); dt.textContent = dept; c1.appendChild(dt); }
@@ -4793,42 +4904,50 @@
       var c4 = document.createElement("td"); c4.className = "cl-note";
       var note = txt(r.note).trim(); c4.textContent = note || "—"; c4.title = note;
       var c5 = document.createElement("td"); c5.className = "ec-created";
-      var da = txt(r.deleted_at);
+      var da = txt(r.op_at) || txt(r.deleted_at);
       c5.textContent = da ? da.replace("T", " ").slice(0, 16) : "—";
       var c6 = document.createElement("td"); c6.style.whiteSpace = "nowrap";
-      var br = document.createElement("button"); br.className = "btn small"; br.textContent = "恢复";
-      br.title = "恢复到邮箱列表";
-      br.onclick = async function(){
-        br.disabled = true;
-        var ir = await db.from("email_contacts").insert([{ dept: txt(r.dept).trim() || null, name: txt(r.name).trim() || null, email: txt(r.email).trim(), vendor: txt(r.vendor).trim() || null, note: txt(r.note).trim() || null }]).select();
-        if (ir.error) { br.disabled = false; toast("恢复失败：" + ir.error.message); return; }
-        var dr = await db.from("email_contacts_trash").delete().eq("id", r.id);
-        if (dr.error) { br.disabled = false; toast("已恢复，但回收站记录清理失败：" + dr.error.message); }
+      var first = true;
+      function addBtn(text, cls, title, fn){
+        var b = document.createElement("button"); b.className = "btn small" + (cls ? " " + cls : "");
+        b.textContent = text; b.title = title; b.onclick = fn;
+        if (!first) b.style.marginLeft = "6px";
+        first = false;
+        c6.appendChild(b);
+        return b;
+      }
+      if (isDel) {
+        addBtn("恢复", "", "恢复到邮箱列表", async function(){
+          var btn = this; btn.disabled = true;
+          var ir = await db.from("email_contacts").insert([{ dept: txt(r.dept).trim() || null, name: txt(r.name).trim() || null, email: txt(r.email).trim(), vendor: txt(r.vendor).trim() || null, note: txt(r.note).trim() || null }]).select();
+          if (ir.error) { btn.disabled = false; toast("恢复失败：" + ir.error.message); return; }
+          // 恢复后写一条「新增」记录，并移除原「删除」记录（避免重复恢复）
+          await ecLogAction("insert", ir.data && ir.data.length ? ir.data : [r]);
+          var dr = await db.from("email_contacts_log").delete().eq("id", r.id);
+          if (dr.error) toast("恢复成功，但删除记录清理失败：" + dr.error.message);
+          ectRows = ectRows.filter(function(x){ return x.id !== r.id; });
+          if (ir.data && ir.data[0]) ecRows.push(ir.data[0]);
+          ecFillFilters(); renderEcTable(); renderEct();
+          ecTouchUpdate();
+          toast("已恢复：" + txt(r.email).trim());
+        });
+      }
+      addBtn("移除记录", "danger", "仅删除这条操作记录，不影响邮箱台账", async function(){
+        var btn = this; btn.disabled = true;
+        var dr = await db.from("email_contacts_log").delete().eq("id", r.id);
+        if (dr.error) { btn.disabled = false; toast("移除失败：" + dr.error.message); return; }
         ectRows = ectRows.filter(function(x){ return x.id !== r.id; });
-        if (ir.data && ir.data[0]) ecRows.push(ir.data[0]);
-        ecFillFilters(); renderEcTable(); renderEct();
-        ecTouchUpdate();
-        toast("已恢复：" + txt(r.email).trim());
-      };
-      var bd = document.createElement("button"); bd.className = "btn small danger"; bd.textContent = "彻底删除";
-      bd.style.marginLeft = "6px";
-      bd.onclick = async function(){
-        if (!window.confirm("彻底删除 " + txt(r.email).trim() + "？\n此操作不可恢复。")) return;
-        bd.disabled = true;
-        var dr = await db.from("email_contacts_trash").delete().eq("id", r.id);
-        if (dr.error) { bd.disabled = false; toast("删除失败：" + dr.error.message); return; }
-        ectRows = ectRows.filter(function(x){ return x.id !== r.id; });
-        renderEct(); toast("已彻底删除");
-      };
-      c6.appendChild(br); c6.appendChild(bd);
-      [c1, c2, c3, c4, c5, c6].forEach(function(c){ tr.appendChild(c); });
+        renderEct(); toast("已移除该条操作记录");
+      });
+      [c0, c1, c2, c3, c4, c5, c6].forEach(function(c){ tr.appendChild(c); });
       tb.appendChild(tr);
     });
+    var adds = ectRows.filter(function(r){ return txt(r.action) !== "delete"; }).length;
     $("ect-empty").style.display = list.length ? "none" : "block";
-    $("ect-empty").textContent = ectRows.length ? "没有匹配的删除记录" : "回收站是空的";
-    $("ect-count").textContent = $("ect-search").value.trim()
+    $("ect-empty").textContent = ectRows.length ? "没有匹配的操作记录" : "还没有操作记录";
+    $("ect-count").textContent = $("ect-search").value.trim() || $("ect-action").value
       ? "筛选出 " + list.length + " / " + ectRows.length + " 条"
-      : "共 " + ectRows.length + " 条";
+      : "共 " + ectRows.length + " 条（新增 " + adds + " · 删除 " + (ectRows.length - adds) + "）";
     $("ect-purge-all").disabled = !ectRows.length || !ectReady;
   }
   $("ec-trash-btn").addEventListener("click", function(){
@@ -4838,43 +4957,95 @@
   $("ect-close").addEventListener("click", function(){ $("ect-modal").classList.remove("show"); });
   $("ect-modal").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("show"); });
   $("ect-search").addEventListener("input", renderEct);
+  $("ect-action").addEventListener("change", renderEct);
   $("ect-purge-all").addEventListener("click", async function(){
     if (!ectRows.length) return;
-    if (!window.confirm("清空回收站？将彻底删除全部 " + ectRows.length + " 条记录，不可恢复。")) return;
+    if (!window.confirm("清空操作记录？将删除全部 " + ectRows.length + " 条记录，不影响当前邮箱台账。")) return;
     var btn = this; btn.disabled = true;
-    var dr = await db.from("email_contacts_trash").delete().gte("id", 0);
+    var dr = await db.from("email_contacts_log").delete().gte("id", 0);
     btn.disabled = false;
     if (dr.error) { toast("清空失败：" + dr.error.message); return; }
-    ectRows = []; renderEct(); toast("回收站已清空");
+    ectRows = []; renderEct(); toast("操作记录已清空");
   });
   $("ecm-delete").addEventListener("click", async function(){
     if (!ecEditing) return;
     var em = txt(ecEditing.email).trim();
-    if (!window.confirm("确定删除邮箱 " + em + "（" + txt(ecEditing.name).trim() + "）？\n删除后可在「删除历史」中查询和恢复。")) return;
+    if (!window.confirm("确定删除邮箱 " + em + "（" + txt(ecEditing.name).trim() + "）？\n删除后可在「操作记录」中查询和恢复。")) return;
     var r = ecEditing, rid = r.id;
-    // 先存档到回收站，再删主表（存档失败则不删，避免丢数据）
-    var ar = await db.from("email_contacts_trash").insert([{ orig_id: rid, dept: txt(r.dept).trim() || null, name: txt(r.name).trim() || null, email: em, vendor: txt(r.vendor).trim() || null, note: txt(r.note).trim() || null, created_at: r.created_at || null }]);
-    if (ar.error) {
-      var msg = ar.error.message || "";
+    // 先写操作记录，再删主表（写日志失败则不删，避免无法追溯与恢复）
+    var lr = await db.from("email_contacts_log").insert([ectLogPayload("delete", r)]).select();
+    if (lr.error) {
+      var msg = lr.error.message || "";
       if (ectMissing(msg) || /permission denied/i.test(msg)) {
         ectReady = false;
-        ecBanner('删除前需先建回收站表（删除历史）。请在 Supabase SQL Editor 执行下方语句后重新删除：<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;">' + esc(ECT_SQL) + '</code><button class="btn small" onclick="mmCopyText(ECT_SQL, \'SQL 已复制\')">复制 SQL</button>', true);
+        ecBanner('删除前需先建操作记录表。请在 Supabase SQL Editor 执行下方语句后重新删除：<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;">' + esc(ECT_SQL) + '</code><button class="btn small" onclick="mmCopyText(ECT_SQL, \'SQL 已复制\'\)">复制 SQL</button>', true);
         window.ECT_SQL = ECT_SQL;
-        toast("云端缺少删除历史表，请先执行 SQL");
+        toast("云端缺少操作记录表，请先执行 SQL");
       } else {
-        toast("存档到回收站失败，未删除：" + msg);
+        toast("写入操作记录失败，未删除：" + msg);
       }
       return;
     }
     var dr = await db.from("email_contacts").delete().eq("id", rid).select();
-    if (dr.error) { toast("删除失败：" + dr.error.message); return; }
-    if (!dr.data || !dr.data.length) { toast("云端未删除任何行（可能已被他人删除），正在刷新"); closeEcModal(); ecLoad(); return; }
+    var logId = lr.data && lr.data[0] && lr.data[0].id;
+    if (dr.error || !dr.data || !dr.data.length) {
+      if (logId != null) await db.from("email_contacts_log").delete().eq("id", logId);
+      toast(dr.error ? "删除失败：" + dr.error.message : "云端未删除任何行（可能已被他人删除），正在刷新");
+      closeEcModal(); ecLoad(); return;
+    }
     ecRows = ecRows.filter(function(x){ return x.id !== rid; });
     closeEcModal();
     ecFillFilters();
     renderEcTable();
     ecTouchUpdate();
-    toast("已删除，可在「删除历史」中恢复");
+    toast("已删除，可在「操作记录」中查询和恢复");
+  });
+  /* ---------- 邮箱多选删除：全选当前已加载行 + 勾选批量删除（写入操作记录） ---------- */
+  $("ec-check-all").addEventListener("change", function(){
+    var slice = ecFiltered().slice(0, ecPage * EC_PAGE);
+    var on = this.checked;
+    slice.forEach(function(r){ ecSelected[r.id] = on; });
+    ecSyncSelUI(slice);
+  });
+  $("ec-batch-del").addEventListener("click", async function(){
+    var rows = ecRows.filter(function(r){ return ecSelected[r.id]; });
+    if (!rows.length) return;
+    var sample = rows.slice(0, 3).map(function(r){ return txt(r.email).trim(); });
+    if (!window.confirm("确定删除选中的 " + rows.length + " 个邮箱？\n" + sample.join("、") + (rows.length > 3 ? " 等" : "") + "\n\n删除后可在「操作记录」中查询和恢复。")) return;
+    var btn = this; btn.disabled = true;
+    var ok = 0, fail = 0, setupNeeded = false, done = {};
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      // 先写「删除」操作记录，再删主表；写日志失败则不删该条，保证可追溯可恢复
+      var lr = await db.from("email_contacts_log").insert([ectLogPayload("delete", r)]).select();
+      if (lr.error) {
+        fail++;
+        if (ectMissing(lr.error.message) || /permission denied/i.test(lr.error.message)) { setupNeeded = true; break; }
+        continue;
+      }
+      var dr = await db.from("email_contacts").delete().eq("id", r.id).select();
+      var logId = lr.data && lr.data[0] && lr.data[0].id;
+      if (dr.error || !dr.data || !dr.data.length) {
+        if (logId != null) await db.from("email_contacts_log").delete().eq("id", logId);
+        fail++; continue;
+      }
+      delete ecSelected[r.id];
+      done[r.id] = 1;
+      ok++;
+    }
+    btn.disabled = false;
+    ecRows = ecRows.filter(function(r){ return !done[r.id]; });
+    ecFillFilters();
+    renderEcTable();
+    if (ok) ecTouchUpdate();
+    if (typeof renderEct === "function") renderEct();
+    if (setupNeeded) {
+      ectReady = false;
+      ecBanner('批量删除前需先建操作记录表。请在 Supabase SQL Editor 执行下方语句后重试：<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;">' + esc(ECT_SQL) + '</code><button class="btn small" onclick="mmCopyText(ECT_SQL, \'SQL 已复制\'\)">复制 SQL</button>', true);
+      toast("云端缺少操作记录表，请先执行 SQL");
+    } else {
+      toast("已删除 " + ok + " 个邮箱" + (fail ? "，失败 " + fail + " 个" : "") + (ok ? "（可在操作记录中恢复）" : ""));
+    }
   });
   $("ec-search").addEventListener("input", function(){ ecPage = 1; renderEcTable(); });
   ["ec-dept", "ec-person", "ec-domain"].forEach(function(id){
@@ -4905,12 +5076,12 @@
       aoa.push([i + 1, txt(r.dept).trim(), txt(r.name).trim(), txt(r.email).trim(), null, ecDomain(r.email), txt(r.note).trim() || null]);
     });
     var ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [{ wch: 5 }, { wch: 14 }, { wch: 10 }, { wch: 40 }, { wch: 8 }, { wch: 24 }, { wch: 20 }];
+    xlsxStyleSheet(ws, [{ wch: 5 }, { wch: 14 }, { wch: 10 }, { wch: 40 }, { wch: 8 }, { wch: 24 }, { wch: 20 }]);
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "帐号导出文件");
     var d = new Date();
     var stamp = d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
-    XLSX.writeFile(wb, "邮件地址_" + stamp + ".xlsx");
+    xlsxDownload(wb, "邮件地址_" + stamp + ".xlsx");
     toast("已导出 " + list.length + " 条");
   });
 
@@ -4980,18 +5151,31 @@
     if (!kw) return fsRows;
     return fsRows.filter(function(f){ return f.name.toLowerCase().indexOf(kw) !== -1; });
   }
-  var fsSelected = {};   // 勾选的文件名集合（按 name 记，搜索/刷新后仍保留勾选）
+  var fsEditMode = false;   // 默认不带勾选列；点「✎ 编辑」进入多选模式
+  var fsSelected = {};      // 勾选的文件名集合（按 name 记，搜索/刷新后仍保留勾选）
   function fsUpdateSelUI(){
+    $("fs-check-th").style.display = fsEditMode ? "table-cell" : "none";
+    var btn = $("fs-batch-del"), all = $("fs-check-all");
+    if (!fsEditMode) {
+      fsSelected = {};
+      btn.style.display = "none";
+      all.checked = false; all.indeterminate = false;
+      return;
+    }
     var list = fsFiltered();
     var selCnt = Object.keys(fsSelected).length;
-    var btn = $("fs-batch-del");
     btn.style.display = selCnt ? "inline-block" : "none";
     btn.textContent = "删除所选 (" + selCnt + ")";
-    var all = $("fs-check-all");
     var visSel = list.filter(function(f){ return fsSelected[f.name]; }).length;
     all.checked = list.length > 0 && visSel === list.length;
     all.indeterminate = visSel > 0 && visSel < list.length;
   }
+  $("fs-edit-mode").addEventListener("click", function(){
+    fsEditMode = !fsEditMode;
+    this.textContent = fsEditMode ? "✓ 完成编辑" : "✎ 编辑";
+    this.classList.toggle("primary", fsEditMode);
+    renderFs();
+  });
   function renderFs(){
     var list = fsFiltered();
     var tb = $("fs-tbody"); tb.innerHTML = "";
@@ -5003,6 +5187,7 @@
       var tr = document.createElement("tr");
       var meta = f.metadata || {};
       var c0 = document.createElement("td");
+      c0.style.display = fsEditMode ? "" : "none";
       var cb = document.createElement("input");
       cb.type = "checkbox"; cb.checked = !!fsSelected[f.name];
       cb.style.cssText = "accent-color:var(--brand); cursor:pointer;";

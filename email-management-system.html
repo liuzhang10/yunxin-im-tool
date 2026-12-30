@@ -1020,6 +1020,15 @@
       </div>
       <div class="filters">
         <input type="text" id="fs-search" placeholder="搜索文件名…" style="width:220px;">
+        <label class="fcount" style="display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">链接有效期
+          <select id="fs-ttl" style="padding:4px 6px; border:1px solid var(--line); border-radius:7px; font-size:12px; color:var(--text); background:#fff;">
+            <option value="86400">24 小时</option>
+            <option value="604800">7 天</option>
+            <option value="2592000">30 天</option>
+            <option value="315360000" selected>长期（10 年）</option>
+          </select>
+        </label>
+        <button class="btn small danger" id="fs-batch-del" style="display:none;">删除所选 (0)</button>
         <span class="spacer"></span>
         <span class="fs-quota" id="fs-quota" style="display:none;">
           <span class="fs-quota-bar"><span class="fs-quota-fill" id="fs-quota-fill"></span></span>
@@ -1029,9 +1038,10 @@
         </span>
       </div>
       <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
-        <table style="min-width:760px;">
+        <table style="min-width:800px;">
           <thead><tr>
-            <th style="width:52px;">#</th>
+            <th style="width:36px;"><input type="checkbox" id="fs-check-all" title="全选/取消全选" style="accent-color:var(--brand); cursor:pointer;"></th>
+            <th style="width:44px;">#</th>
             <th>文件名</th>
             <th style="width:100px;">大小</th>
             <th style="width:130px;">上传时间</th>
@@ -4844,12 +4854,38 @@
     if (!kw) return fsRows;
     return fsRows.filter(function(f){ return f.name.toLowerCase().indexOf(kw) !== -1; });
   }
+  var fsSelected = {};   // 勾选的文件名集合（按 name 记，搜索/刷新后仍保留勾选）
+  function fsUpdateSelUI(){
+    var list = fsFiltered();
+    var selCnt = Object.keys(fsSelected).length;
+    var btn = $("fs-batch-del");
+    btn.style.display = selCnt ? "inline-block" : "none";
+    btn.textContent = "删除所选 (" + selCnt + ")";
+    var all = $("fs-check-all");
+    var visSel = list.filter(function(f){ return fsSelected[f.name]; }).length;
+    all.checked = list.length > 0 && visSel === list.length;
+    all.indeterminate = visSel > 0 && visSel < list.length;
+  }
   function renderFs(){
     var list = fsFiltered();
     var tb = $("fs-tbody"); tb.innerHTML = "";
+    // 清理已不存在文件的勾选（被删除/被他人移除）
+    var exist = {};
+    fsRows.forEach(function(f){ exist[f.name] = 1; });
+    Object.keys(fsSelected).forEach(function(k){ if (!exist[k]) delete fsSelected[k]; });
     list.forEach(function(f, idx){
       var tr = document.createElement("tr");
       var meta = f.metadata || {};
+      var c0 = document.createElement("td");
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = !!fsSelected[f.name];
+      cb.style.cssText = "accent-color:var(--brand); cursor:pointer;";
+      cb.onclick = function(e){
+        e.stopPropagation();
+        if (this.checked) fsSelected[f.name] = 1; else delete fsSelected[f.name];
+        fsUpdateSelUI();
+      };
+      c0.appendChild(cb);
       var c1 = document.createElement("td");
       c1.textContent = idx + 1;
       c1.style.cssText = "color:var(--sub); font-size:12px;";
@@ -4870,8 +4906,8 @@
       var bd = document.createElement("button"); bd.className = "btn small"; bd.textContent = "下载";
       bd.onclick = function(){ fsDownload(f); };
       var bl = document.createElement("button"); bl.className = "btn small"; bl.textContent = "复制链接";
-      bl.style.marginLeft = "6px"; bl.title = "复制 1 小时有效的下载链接";
-      bl.onclick = function(){ fsSignedUrl(f, function(url){ mmCopyText(url, "下载链接已复制（1 小时有效）"); }); };
+      bl.style.marginLeft = "6px"; bl.title = "复制下载链接（有效期可在上方「链接有效期」调整）";
+      bl.onclick = function(){ fsSignedUrl(f, function(url){ mmCopyText(url, "下载链接已复制（" + fsTtlLabel(fsTtl()) + "有效）"); }); };
       var bx = document.createElement("button"); bx.className = "btn small danger"; bx.textContent = "删除";
       bx.style.marginLeft = "6px";
       bx.onclick = async function(){
@@ -4883,14 +4919,39 @@
         renderFs(); toast("已删除：" + f.name);
       };
       c6.appendChild(bd); c6.appendChild(bl); c6.appendChild(bx);
-      [c1, c2, c3, c4, c5, c6].forEach(function(c){ tr.appendChild(c); });
+      [c0, c1, c2, c3, c4, c5, c6].forEach(function(c){ tr.appendChild(c); });
       tb.appendChild(tr);
     });
     $("fs-empty").style.display = list.length ? "none" : (fsLoaded ? "block" : "none");
     var totalSize = fsRows.reduce(function(s, f){ return s + (Number(f.metadata && f.metadata.size) || 0); }, 0);
     $("fs-count").textContent = fsRows.length ? fsRows.length + " 个文件 · " + fsFmtSize(totalSize) : "";
     fsRenderQuota(totalSize);
+    fsUpdateSelUI();
   }
+  /* 全选（作用于当前筛选结果） */
+  $("fs-check-all").addEventListener("change", function(){
+    var list = fsFiltered(), on = this.checked;
+    list.forEach(function(f){ if (on) fsSelected[f.name] = 1; else delete fsSelected[f.name]; });
+    renderFs();
+  });
+  /* 批量删除 */
+  $("fs-batch-del").addEventListener("click", async function(){
+    var names = Object.keys(fsSelected);
+    if (!names.length) return;
+    if (!window.confirm("删除所选 " + names.length + " 个文件？\n云端文件删除后不可恢复。")) return;
+    var btn = this; btn.disabled = true;
+    var dr = await db.storage.from(FS_BUCKET).remove(names);
+    btn.disabled = false;
+    if (dr.error) { toast("批量删除失败：" + dr.error.message); return; }
+    var removed = {};
+    (dr.data || []).forEach(function(x){ removed[x && x.name ? x.name : x] = 1; });
+    // 以云端返回为准清本地；返回为空时按请求名单清（部分 SDK 版本 data 为对象数组）
+    var gone = Object.keys(removed).length ? removed : null;
+    fsRows = fsRows.filter(function(f){ return gone ? !gone[f.name] : names.indexOf(f.name) === -1; });
+    fsSelected = {};
+    renderFs();
+    toast("已删除 " + names.length + " 个文件");
+  });
   /* 空间使用与剩余：总容量默认 Supabase 免费版 1GB，可手动调整（升级套餐后改大） */
   var FS_QUOTA_KEY = "wb-files-quota-v1";
   function fsQuotaBytes(){
@@ -4925,8 +4986,38 @@
     renderFs();
     toast("总容量已设为 " + n + " GB");
   });
+  /* 链接有效期：24小时 / 7天 / 30天 / 长期(10年)，记在本机 */
+  var FS_TTL_KEY = "wb-files-link-ttl-v1";
+  var FS_TTL_LONG = 315360000;   // 10 年，签名链接没有真正"永久"，用超长有效期近似
+  function fsTtl(){
+    var v = 0;
+    try { v = Number(localStorage.getItem(FS_TTL_KEY)) || 0; } catch(e){}
+    // 旧版本存过 10分钟~6小时 等短时长：一律归到 24 小时档
+    if (v !== 86400 && v !== 604800 && v !== 2592000 && v !== FS_TTL_LONG) v = FS_TTL_LONG;
+    return v;
+  }
+  function fsTtlLabel(sec){
+    if (sec >= FS_TTL_LONG) return "长期";
+    if (sec < 3600) return Math.round(sec / 60) + " 分钟";
+    if (sec <= 86400) return Math.round(sec / 3600) + " 小时";
+    return Math.round(sec / 86400) + " 天";
+  }
+  (function(){
+    var sel = $("fs-ttl");
+    sel.value = String(fsTtl());
+    sel.addEventListener("change", function(){
+      try { localStorage.setItem(FS_TTL_KEY, this.value); } catch(e){}
+      toast("下载链接有效期已设为 " + fsTtlLabel(Number(this.value)) + (Number(this.value) >= FS_TTL_LONG ? "（约 10 年）" : ""));
+      fsSyncTtlHint();
+    });
+    fsSyncTtlHint();
+  })();
+  function fsSyncTtlHint(){
+    var el = $("fs-drop-text");
+    if (el) el.textContent = "拖文件到这里上传，或点右上「⬆ 上传文件」· 单文件 ≤50MB · 私有桶，仅登录成员可访问 · 下载链接 " + fsTtlLabel(fsTtl()) + "有效";
+  }
   function fsSignedUrl(f, cb){
-    db.storage.from(FS_BUCKET).createSignedUrl(f.name, 3600).then(function(res){
+    db.storage.from(FS_BUCKET).createSignedUrl(f.name, fsTtl()).then(function(res){
       if (res.error || !res.data) { toast("生成下载链接失败：" + (res.error ? res.error.message : "未知错误")); return; }
       cb(res.data.signedUrl);
     });

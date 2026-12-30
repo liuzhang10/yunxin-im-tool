@@ -277,6 +277,20 @@
   #ec-tbody tr:hover .ec-insert{opacity:1;}
   .ec-insert:hover{border-color:var(--brand); border-style:solid; background:var(--brand-soft); color:var(--brand); transform:scale(1.08);}
 
+  /* 工具箱 */
+  .tools-intro{font-size:12.5px; color:var(--sub); margin:12px 0 10px;}
+  .tools-stat{display:flex; align-items:center; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--sub); margin-bottom:10px;}
+  .tools-stat b{color:var(--text); font-weight:600;}
+  .tools-stat b.warn{color:var(--warn);}
+  .tools-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
+  .tools-io{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0;}
+  .tools-lab{font-size:12.5px; color:var(--text); font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:6px;}
+  #tools-lower-tbody .old{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--warn);}
+  #tools-lower-tbody .arr{color:var(--gray); padding:0 6px;}
+  #tools-lower-tbody .new{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--ok);}
+  #tools-lower-tbody .conflict{color:var(--bad); font-size:11px; margin-left:8px;}
+  @media(max-width:760px){ .tools-io{grid-template-columns:1fr;} }
+
   /* 文件存储：拖拽上传区 + 文件行 */
   .fs-drop{border:1.5px dashed var(--line); border-radius:10px; padding:9px 14px; text-align:center; color:var(--sub); font-size:12.5px; margin-bottom:12px; transition:.15s; cursor:pointer;}
   .fs-drop:hover, .fs-drop.over{border-color:var(--brand); background:var(--brand-soft); color:var(--brand);}
@@ -580,6 +594,7 @@
       <button data-tab="collect"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>邮箱数据采集</button>
       <button data-tab="contacts"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>邮箱地址</button>
       <button data-tab="files"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>文件存储</button>
+      <button data-tab="tools"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5 2.5-2.5z"/></svg>工具箱</button>
     </nav>
   </aside>
 
@@ -1071,6 +1086,69 @@
     </div>
   </section>
 
+  <!-- 工具箱：集中放置各种小工具 -->
+  <section class="section" id="sec-tools">
+    <div class="card">
+      <h3><span class="dot"></span>工具箱
+        <span class="spacer"></span>
+        <span class="fcount">小工具集合 · 按需扩展</span>
+      </h3>
+      <div class="seg" id="tools-subtabs">
+        <button class="active" data-sub="lower">邮箱台账转小写</button>
+        <button data-sub="text">文本转小写</button>
+      </div>
+
+      <!-- 工具 1：邮箱台账批量转小写 -->
+      <div id="tools-sub-lower">
+        <div class="tools-intro">扫描邮箱地址台账中含大写字母的邮箱，确认后一键写入云端统一为小写；在此之后新增 / 编辑邮箱也会自动转小写。</div>
+        <div class="tools-stat" id="tools-lower-stat"></div>
+        <div class="tools-actions">
+          <button class="btn small primary" id="tools-lower-run">⬇ 一键全部转小写</button>
+          <button class="btn small" id="tools-lower-refresh">↻ 重新扫描</button>
+          <span class="spacer"></span>
+          <span class="fcount" id="tools-lower-prog"></span>
+        </div>
+        <div class="table-scroll" style="max-height:420px; overflow-y:auto;">
+          <table style="min-width:640px;">
+            <thead><tr>
+              <th style="width:50px;">#</th>
+              <th style="width:110px;">部门</th>
+              <th style="width:90px;">姓名</th>
+              <th>原邮箱</th>
+              <th>转换后</th>
+            </tr></thead>
+            <tbody id="tools-lower-tbody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="tools-lower-empty" style="display:none;"></div>
+      </div>
+
+      <!-- 工具 2：通用文本转小写 -->
+      <div id="tools-sub-text" class="hidden">
+        <div class="tools-intro">粘贴任意文本或多行邮箱，一键转小写（可去重、去空行），只在本机处理，不改动云端数据。</div>
+        <div class="tools-io">
+          <div>
+            <div class="tools-lab">原始内容 <span class="fcount" id="tools-text-in-cnt"></span></div>
+            <textarea id="tools-text-in" class="memo-input" style="min-height:190px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px;" placeholder="粘贴邮箱或任意文本，每行一条…"></textarea>
+          </div>
+          <div>
+            <div class="tools-lab">转换结果 <span class="fcount" id="tools-text-out-cnt"></span></div>
+            <textarea id="tools-text-out" class="memo-input" style="min-height:190px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px;" readonly placeholder="点「转为小写」生成结果…"></textarea>
+          </div>
+        </div>
+        <div class="tools-actions">
+          <label class="mm-check"><input type="checkbox" id="tools-text-dedup" checked> 去重</label>
+          <label class="mm-check"><input type="checkbox" id="tools-text-trim" checked> 去空行 / 首尾空格</label>
+          <button class="btn small primary" id="tools-text-run">转为小写</button>
+          <button class="btn small" id="tools-text-copy">复制结果</button>
+          <button class="btn small" id="tools-text-clear">清空</button>
+          <span class="spacer"></span>
+          <span class="fcount" id="tools-text-msg"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 文件存储初始化 SQL 弹窗（常驻入口，可反复打开复制） -->
   <div class="modal-mask" id="fs-sql-modal">
     <div class="modal" style="width:680px;">
@@ -1316,6 +1394,7 @@
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="collect"> 邮箱数据采集</label>
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="contacts"> 邮箱地址</label>
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="files"> 文件存储</label>
+          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="tools"> 工具箱</label>
         </div>
         <div class="set-desc" style="margin-bottom:10px;">新账号请先在 Supabase 后台 Authentication → Users → Add user 创建（勾选 Auto Confirm User），再到这里勾选功能。「待办 / 工单记录」共用工单数据（工单统计已并入工单记录页），勾选其一时建议一并勾选另一项。</div>
         <div class="table-scroll" style="max-height:260px; overflow-y:auto;">
@@ -1536,10 +1615,11 @@
     { k: "massmail", label: "群发系统" },
     { k: "collect", label: "邮箱数据采集" },
     { k: "contacts", label: "邮箱地址" },
-    { k: "files", label: "文件存储" }
+    { k: "files", label: "文件存储" },
+    { k: "tools", label: "工具箱" }
   ];
   var PERM_KEYS = PERM_MODULES.map(function(m){ return m.k; });
-  var ROLE_SQL = "create table if not exists public.user_roles (\n  email text primary key,\n  role text not null default 'collector',\n  created_at timestamptz default now()\n);\nalter table public.user_roles add column if not exists perms text[];\nalter table public.user_roles drop constraint if exists user_roles_role_check;\nupdate public.user_roles set perms = array['collect'] where perms is null and role = 'collector';\nupdate public.user_roles set perms = array['todo','tickets','memos','massmail','overview','collect','contacts','files'] where perms is null and role = 'admin';\nupdate public.user_roles set perms = array['admin'] || perms where role = 'admin' and perms is not null and not ('admin' = any(perms));\ngrant select, insert, update, delete on public.user_roles to authenticated;\nalter table public.user_roles enable row level security;\ncreate or replace function public.my_perms() returns text[]\nlanguage sql stable security definer set search_path = public as $$\n  select coalesce((select perms from public.user_roles where lower(email) = lower(coalesce(auth.jwt() ->> 'email',''))), array['admin','todo','tickets','memos','massmail','overview','collect','contacts','files'])\n$$;\ndrop policy if exists \"user_roles_read_own\" on public.user_roles;\ncreate policy \"user_roles_read_own\" on public.user_roles\n  for select to authenticated using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));\ncreate or replace function public.my_role() returns text\nlanguage sql stable security definer set search_path = public as $$\n  select case when 'admin' = any(public.my_perms()) then 'admin' else 'member' end\n$$;\ncreate or replace function public.has_perm(p text) returns boolean\nlanguage sql stable security definer set search_path = public as $$\n  select 'admin' = any(public.my_perms()) or p = any(public.my_perms())\n$$;\ndrop policy if exists \"user_roles_admin_all\" on public.user_roles;\ncreate policy \"user_roles_admin_all\" on public.user_roles\n  for all to authenticated using (public.my_role() = 'admin') with check (public.my_role() = 'admin');\ndrop policy if exists \"collect_tasks_auth_all\" on public.collect_tasks;\ncreate policy \"collect_tasks_auth_all\" on public.collect_tasks\n  for all to authenticated using (public.has_perm('collect')) with check (public.has_perm('collect'));\nalter table public.memos enable row level security;\ndrop policy if exists \"email_records_admin_only\" on public.email_records;\ncreate policy \"email_records_admin_only\" on public.email_records\n  for all to authenticated using (public.has_perm('tickets')) with check (public.has_perm('tickets'));\ndrop policy if exists \"memos_admin_only\" on public.memos;\ncreate policy \"memos_admin_only\" on public.memos\n  for all to authenticated using (public.has_perm('memos')) with check (public.has_perm('memos'));";
+  var ROLE_SQL = "create table if not exists public.user_roles (\n  email text primary key,\n  role text not null default 'collector',\n  created_at timestamptz default now()\n);\nalter table public.user_roles add column if not exists perms text[];\nalter table public.user_roles drop constraint if exists user_roles_role_check;\nupdate public.user_roles set perms = array['collect'] where perms is null and role = 'collector';\nupdate public.user_roles set perms = array['todo','tickets','memos','massmail','overview','collect','contacts','files','tools'] where perms is null and role = 'admin';\nupdate public.user_roles set perms = array['admin'] || perms where role = 'admin' and perms is not null and not ('admin' = any(perms));\ngrant select, insert, update, delete on public.user_roles to authenticated;\nalter table public.user_roles enable row level security;\ncreate or replace function public.my_perms() returns text[]\nlanguage sql stable security definer set search_path = public as $$\n  select coalesce((select perms from public.user_roles where lower(email) = lower(coalesce(auth.jwt() ->> 'email',''))), array['admin','todo','tickets','memos','massmail','overview','collect','contacts','files','tools'])\n$$;\ndrop policy if exists \"user_roles_read_own\" on public.user_roles;\ncreate policy \"user_roles_read_own\" on public.user_roles\n  for select to authenticated using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));\ncreate or replace function public.my_role() returns text\nlanguage sql stable security definer set search_path = public as $$\n  select case when 'admin' = any(public.my_perms()) then 'admin' else 'member' end\n$$;\ncreate or replace function public.has_perm(p text) returns boolean\nlanguage sql stable security definer set search_path = public as $$\n  select 'admin' = any(public.my_perms()) or p = any(public.my_perms())\n$$;\ndrop policy if exists \"user_roles_admin_all\" on public.user_roles;\ncreate policy \"user_roles_admin_all\" on public.user_roles\n  for all to authenticated using (public.my_role() = 'admin') with check (public.my_role() = 'admin');\ndrop policy if exists \"collect_tasks_auth_all\" on public.collect_tasks;\ncreate policy \"collect_tasks_auth_all\" on public.collect_tasks\n  for all to authenticated using (public.has_perm('collect')) with check (public.has_perm('collect'));\nalter table public.memos enable row level security;\ndrop policy if exists \"email_records_admin_only\" on public.email_records;\ncreate policy \"email_records_admin_only\" on public.email_records\n  for all to authenticated using (public.has_perm('tickets')) with check (public.has_perm('tickets'));\ndrop policy if exists \"memos_admin_only\" on public.memos;\ncreate policy \"memos_admin_only\" on public.memos\n  for all to authenticated using (public.has_perm('memos')) with check (public.has_perm('memos'));";
   var userPerms = PERM_KEYS.concat(["admin"]);   // 当前账号权限集合
   function isAdmin(){ return userPerms.indexOf("admin") !== -1; }
   function hasPerm(k){ return isAdmin() || userPerms.indexOf(k) !== -1; }
@@ -1906,6 +1986,7 @@
       }
     }
     if (typeof syncSettingsIcon === "function") syncSettingsIcon();
+    if (name === "tools" && typeof toolsScanLower === "function") toolsScanLower();
   }
   function gotoTickets(filters){
     $("f-search").value = filters.kw || "";
@@ -4337,6 +4418,7 @@
     renderEcTable();
     if (ecSub === "stats") renderEcStats();
     ecShowUpdate();
+    if ($("sec-tools").classList.contains("active") && typeof toolsScanLower === "function") toolsScanLower();
   }
   window.ecLoad = ecLoad;
   /* ---------- 邮箱台账更新时间：本地记每次变更 + 云端数据最新创建时间兜底 ---------- */
@@ -4612,7 +4694,7 @@
     if (!dept) { toast("请填写部门"); $("ecm-dept").focus(); return; }
     if (!name) { toast("请填写姓名"); $("ecm-name").focus(); return; }
     // 多行邮箱：每行一个，去空行、去重；新增时每行生成一条独立记录，编辑时只取第一行
-    var emailLines = $("ecm-email").value.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    var emailLines = $("ecm-email").value.split(/\n+/).map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean);
     var seenE = {};
     emailLines = emailLines.filter(function(u){ var k = u.toLowerCase(); if (seenE[k]) return false; seenE[k] = 1; return true; });
     if (ecEditing) emailLines = emailLines.slice(0, 1);
@@ -5225,6 +5307,136 @@
   // 整页防拖拽误打开文件
   ["dragover", "drop"].forEach(function(ev){
     document.addEventListener(ev, function(e){ if (!e.target.closest || !e.target.closest("#fs-dropzone")) e.preventDefault(); });
+  });
+
+  /* ---------- 工具箱 ---------- */
+  var toolsSub = "lower", toolsLowerRows = [], toolsLowerBusy = false;
+  function toolsSwitchSub(sub){
+    toolsSub = sub;
+    Array.prototype.forEach.call($("tools-subtabs").children, function(b){
+      b.classList.toggle("active", b.getAttribute("data-sub") === sub);
+    });
+    $("tools-sub-lower").classList.toggle("hidden", sub !== "lower");
+    $("tools-sub-text").classList.toggle("hidden", sub !== "text");
+    if (sub === "lower") toolsScanLower();
+  }
+  function toolsScanLower(){
+    var stat = $("tools-lower-stat"), tb = $("tools-lower-tbody"), empty = $("tools-lower-empty");
+    stat.innerHTML = ""; tb.innerHTML = "";
+    $("tools-lower-prog").textContent = "";
+    if (!hasPerm("contacts")) {
+      stat.innerHTML = '<b class="warn">当前账号无「邮箱地址」权限</b>';
+      empty.style.display = "block";
+      empty.textContent = "台账转小写需要邮箱地址权限，请联系管理员开通；「文本转小写」可直接使用。";
+      $("tools-lower-run").disabled = true;
+      toolsLowerRows = [];
+      return;
+    }
+    var all = ecRows || [], bad = [], lowerSet = {};
+    all.forEach(function(r){
+      var e = txt(r.email).trim();
+      if (e) lowerSet[e.toLowerCase()] = (lowerSet[e.toLowerCase()] || 0) + 1;
+      if (/[A-Z]/.test(e)) bad.push(r);
+    });
+    toolsLowerRows = bad;
+    var conflictCnt = bad.filter(function(r){
+      return lowerSet[txt(r.email).trim().toLowerCase()] > 1;
+    }).length;
+    stat.innerHTML = '<span>台账总数 <b>' + all.length + '</b></span>'
+      + '<span>含大写 <b class="warn">' + bad.length + '</b></span>'
+      + (conflictCnt ? '<span>转换后会与已有小写重复 <b style="color:var(--bad)">' + conflictCnt + '</b>（自动跳过）</span>' : '');
+    empty.style.display = bad.length ? "none" : "block";
+    empty.textContent = all.length ? "全部邮箱已是小写，无需转换" : "邮箱台账尚未加载，稍后自动刷新";
+    $("tools-lower-run").disabled = !bad.length || toolsLowerBusy;
+    bad.forEach(function(r, idx){
+      var oldE = txt(r.email).trim(), newE = oldE.toLowerCase();
+      var conflict = lowerSet[newE] > 1;
+      var tr = document.createElement("tr");
+      if (conflict) tr.title = "转换后会与台账中另一条记录重复，将自动跳过";
+      var c1 = document.createElement("td"); c1.textContent = idx + 1;
+      c1.style.cssText = "color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums;";
+      var c2 = document.createElement("td"); c2.textContent = txt(r.dept).trim() || "—";
+      c2.style.cssText = "font-size:12px; color:var(--sub);";
+      var c3 = document.createElement("td"); c3.textContent = txt(r.name).trim() || "—";
+      c3.style.cssText = "font-size:12px;";
+      var c4 = document.createElement("td"); c4.innerHTML = '<span class="old">' + esc(oldE) + '</span>';
+      var c5 = document.createElement("td");
+      c5.innerHTML = '<span class="arr">→</span><span class="new">' + esc(newE) + '</span>'
+        + (conflict ? '<span class="conflict">与已有记录重复，跳过</span>' : '');
+      [c1, c2, c3, c4, c5].forEach(function(c){ tr.appendChild(c); });
+      tb.appendChild(tr);
+    });
+  }
+  async function toolsLowerRun(){
+    if (toolsLowerBusy) return;
+    var list = toolsLowerRows.filter(function(r){
+      var e = txt(r.email).trim(), lo = e.toLowerCase();
+      if (e === lo) return false;
+      // 转换后若与另一条记录重复，跳过，避免写入重复邮箱
+      return ecRows.filter(function(x){ return txt(x.email).trim().toLowerCase() === lo; }).length <= 1;
+    });
+    if (!list.length) { toast("没有可转换的邮箱"); toolsScanLower(); return; }
+    if (!confirm("将把 " + list.length + " 条含大写字母的邮箱统一改为小写并写入云端，确定继续？")) return;
+    toolsLowerBusy = true;
+    $("tools-lower-run").disabled = true;
+    var prog = $("tools-lower-prog"), ok = 0, fail = 0, failMsg = "";
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i], lo = txt(r.email).trim().toLowerCase();
+      prog.textContent = "正在更新 " + (i + 1) + " / " + list.length + "…";
+      try {
+        var res = await db.from("email_contacts").update({ email: lo }).eq("id", r.id);
+        if (res.error) { fail++; failMsg = res.error.message || ""; }
+        else { ok++; r.email = lo; }
+      } catch (e) { fail++; failMsg = String(e && e.message || e); }
+    }
+    toolsLowerBusy = false;
+    prog.textContent = "";
+    if (ok) {
+      ecFillFilters(); renderEcTable(); renderEct();
+      if (typeof ecTouchUpdate === "function") ecTouchUpdate();
+    }
+    toolsScanLower();
+    toast("已转小写 " + ok + " 条" + (fail ? "，失败 " + fail + " 条：" + failMsg : ""));
+  }
+  function toolsTextCount(){
+    var v = $("tools-text-in").value;
+    $("tools-text-in-cnt").textContent = v ? v.split(/\r?\n/).length + " 行" : "";
+  }
+  function toolsTextRun(){
+    var raw = $("tools-text-in").value;
+    var trim = $("tools-text-trim").checked, dedup = $("tools-text-dedup").checked;
+    var lines = raw.split(/\r?\n/).map(function(s){ return trim ? s.trim() : s; });
+    if (trim) lines = lines.filter(Boolean);
+    lines = lines.map(function(s){ return s.toLowerCase(); });
+    var removed = 0;
+    if (dedup) {
+      var seen = {}, out = [];
+      lines.forEach(function(s){ if (seen[s]) { removed++; return; } seen[s] = 1; out.push(s); });
+      lines = out;
+    }
+    $("tools-text-out").value = lines.join("\n");
+    $("tools-text-out-cnt").textContent = lines.length + " 行";
+    $("tools-text-msg").textContent = removed ? "已去除 " + removed + " 条重复" : "完成";
+  }
+  Array.prototype.forEach.call($("tools-subtabs").children, function(b){
+    b.addEventListener("click", function(){ toolsSwitchSub(this.getAttribute("data-sub")); });
+  });
+  $("tools-lower-run").addEventListener("click", toolsLowerRun);
+  $("tools-lower-refresh").addEventListener("click", function(){ toolsScanLower(); toast("已重新扫描"); });
+  $("tools-text-in").addEventListener("input", toolsTextCount);
+  ["tools-text-dedup", "tools-text-trim"].forEach(function(id){
+    $(id).addEventListener("change", function(){ if ($("tools-text-out").value) toolsTextRun(); });
+  });
+  $("tools-text-run").addEventListener("click", toolsTextRun);
+  $("tools-text-copy").addEventListener("click", function(){
+    var v = $("tools-text-out").value;
+    if (!v) { toast("请先生成结果"); return; }
+    mmCopyText(v, "已复制转换结果");
+  });
+  $("tools-text-clear").addEventListener("click", function(){
+    $("tools-text-in").value = ""; $("tools-text-out").value = "";
+    $("tools-text-in-cnt").textContent = ""; $("tools-text-out-cnt").textContent = "";
+    $("tools-text-msg").textContent = "";
   });
 
   /* ---------- 启动 ---------- */

@@ -246,11 +246,27 @@
   .ec-email{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; letter-spacing:-.2px;}
   .ec-email .local{color:var(--text); font-weight:400;}
   .ec-email .at{color:var(--gray); padding:0 1px;}
-  .ec-email .dom{color:var(--sub);}
+  .ec-email .dom{color:var(--gray);}
   #ec-tbody .cl-url-wrap:hover .ec-email .local{color:var(--brand);}
-  .ec-dom-tag{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--sub); background:var(--gray-soft); border:none; border-radius:9px; padding:1px 8px; cursor:pointer; white-space:nowrap; transition:.12s;}
-  .ec-dom-tag:hover{color:var(--brand); background:var(--brand-soft);}
-  .ec-dom-tag .d{width:5px; height:5px; border-radius:50%; background:currentColor; opacity:.45; flex:none;}
+  /* 域名：细线框徽章，按域名固定配色（与部门彩标签区分开），点击筛选 */
+  .ec-dom-tag{display:inline-flex; align-items:center; max-width:100%; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px; letter-spacing:-.2px; background:#fff; border:1px solid var(--line); border-radius:6px; padding:2px 8px; cursor:pointer; white-space:nowrap; transition:.14s; line-height:1.45;}
+  .ec-dom-tag .dt{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .ec-dom-tag.d0{color:#3b6fd4; border-color:#d5e3fa;}
+  .ec-dom-tag.d1{color:#0f8a7a; border-color:#ccebe5;}
+  .ec-dom-tag.d2{color:#8a5cd0; border-color:#e6daf8;}
+  .ec-dom-tag.d3{color:#bd6b2a; border-color:#f4dfc9;}
+  .ec-dom-tag.d4{color:#b5487e; border-color:#f2d6e5;}
+  .ec-dom-tag.d5{color:#4d7a2b; border-color:#dcebc9;}
+  .ec-dom-tag.d6{color:#3a7fa0; border-color:#cfe5ef;}
+  .ec-dom-tag.d7{color:#8c6b3f; border-color:#ebdfc9;}
+  .ec-dom-tag.d8{color:#5b62b8; border-color:#d9dcf3;}
+  .ec-dom-tag.d9{color:#b05050; border-color:#efd7d7;}
+  /* 主域名：沿用细线框，域名后附轻巧「主」字小标签（浅底细框，非实心块；放在 hover 规则之前） */
+  .ec-dom-tag.main{color:var(--brand); border-color:#b8d0fb; background:#fff;}
+  .ec-dom-tag.main .mk{flex:none; margin-left:6px; height:15px; padding:0 5px; display:inline-flex; align-items:center; border-radius:4px; background:var(--brand-soft); border:1px solid #d4e2fb; color:var(--brand); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; font-size:10px; font-weight:500; letter-spacing:0; line-height:1;}
+  .ec-dom-tag.main:hover .mk, .ec-dom-tag.main.active .mk{background:#fff;}
+  .ec-dom-tag:hover, .ec-dom-tag.active{border-color:var(--brand); background:var(--brand-soft); color:var(--brand);}
+  .ec-dom-tag.active{box-shadow:0 0 0 2px rgba(47,111,237,.10);}
   #ec-tbody .ec-created{color:var(--sub); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums;}
   #ec-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}
   #ec-tbody .cl-ops{white-space:nowrap; text-align:right;}
@@ -4245,6 +4261,7 @@
     el.style.color = isErr ? "var(--warn)" : "var(--brand)";
     $("ec-banner-text").innerHTML = msg;
   }
+  var EC_MAIN_DOMAIN = "olofamily.com";
   function ecDomain(email){
     var s = txt(email).trim();
     var i = s.lastIndexOf("@");
@@ -4264,6 +4281,20 @@
     var s = txt(dept).trim();
     return ecDeptColorMap[s] || "c0";
   }
+  // 域名 → 固定颜色：按出现顺序分配，已分配的域名不重排（新增邮箱不会让老域名变色）
+  var ecDomColorMap = {}, ecDomColorSeq = 0;
+  function ecBuildDomColors(){
+    var seen = {};
+    ecRows.forEach(function(r){
+      var d = ecDomain(r.email);
+      if (d && d !== EC_MAIN_DOMAIN && !seen[d] && !(d in ecDomColorMap)) {
+        ecDomColorMap[d] = "d" + (ecDomColorSeq % 10);
+        ecDomColorSeq++;
+      }
+      if (d) seen[d] = 1;
+    });
+  }
+  function ecDomColor(dm){ return ecDomColorMap[dm] || "d0"; }
   async function ecFetchAll(){
     var all = [], from = 0, PAGE = 1000;
     for (;;) {
@@ -4367,9 +4398,12 @@
     // 部门分布（全量，按数量排序）
     var dItems = gDept.order.map(function(k){ return { label: k, value: gDept.map[k] }; }).sort(function(a, b){ return b.value - a.value; });
     bars("ec-chart-dept", dItems, "linear-gradient(90deg,#4cc38a,#8adbb4)", function(label){ ecSetFilter("ec-dept", label === "未填部门" ? "" : label); });
-    // 域名 Top10
-    var domItems = gDom.order.map(function(k){ return { label: k, value: gDom.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
-    bars("ec-chart-domain", domItems, "linear-gradient(90deg,#a78bfa,#c4b0fc)", function(label){ ecSetFilter("ec-domain", label === "无效地址" ? "" : label); });
+    // 域名 Top10（主域名带「主」标记）
+    var domItems = gDom.order.map(function(k){ return { label: k === EC_MAIN_DOMAIN ? k + "（主）" : k, value: gDom.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
+    bars("ec-chart-domain", domItems, "linear-gradient(90deg,#a78bfa,#c4b0fc)", function(label){
+      var dm = label.replace(/（主）$/, "");
+      ecSetFilter("ec-domain", dm === "无效地址" ? "" : dm);
+    });
     // 人员 Top10
     var pItems = gPerson.order.map(function(k){ return { label: k, value: gPerson.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
     bars("ec-chart-person", pItems, null, function(label){ ecSetFilter("ec-person", label === "未填姓名" ? "" : label); });
@@ -4409,21 +4443,25 @@
     });
   }
   function ecFillFilters(){
-    function fill(id, values, allLabel){
+    function fill(id, values, allLabel, labelFn){
       var sel = $(id), cur = sel.value;
       var cnt = {};
       values.forEach(function(v){ if (v) cnt[v] = (cnt[v] || 0) + 1; });
       sel.innerHTML = '<option value="">' + allLabel + '</option>';
       Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; }).forEach(function(v){
-        var o = document.createElement("option"); o.value = v; o.textContent = v + "（" + cnt[v] + "）";
+        var o = document.createElement("option"); o.value = v;
+        o.textContent = labelFn ? labelFn(v, cnt[v]) : v + "（" + cnt[v] + "）";
         sel.appendChild(o);
       });
       sel.value = cnt[cur] ? cur : "";
     }
     fill("ec-dept", ecRows.map(function(r){ return txt(r.dept).trim(); }), "全部部门");
     fill("ec-person", ecRows.map(function(r){ return txt(r.name).trim(); }), "全部人员");
-    fill("ec-domain", ecRows.map(function(r){ return ecDomain(r.email); }), "全部域名");
+    fill("ec-domain", ecRows.map(function(r){ return ecDomain(r.email); }), "全部域名", function(v, c){
+      return v === EC_MAIN_DOMAIN ? v + "（主 · " + c + "）" : v + "（" + c + "）";
+    });
     ecBuildDeptColors();
+    ecBuildDomColors();
   }
   function renderEcTable(){
     var list = ecFiltered();
@@ -4491,14 +4529,20 @@
       var c5 = document.createElement("td");
       var dm = ecDomain(r.email);
       if (dm) {
-        var dg = document.createElement("span"); dg.className = "ec-dom-tag";
-        dg.title = "点击筛选该域名";
-        var dot = document.createElement("span"); dot.className = "d";
-        var ds = document.createElement("span"); ds.textContent = dm;
-        dg.appendChild(dot); dg.appendChild(ds);
+        var isMain = dm === EC_MAIN_DOMAIN;
+        var active = $("ec-domain").value === dm;
+        var dg = document.createElement("span");
+        dg.className = "ec-dom-tag " + (isMain ? "main" : ecDomColor(dm)) + (active ? " active" : "");
+        dg.title = (isMain ? "主域名 · " : "") + (active ? "点击取消域名筛选：" : "点击筛选该域名：") + dm;
+        var ds = document.createElement("span"); ds.className = "dt"; ds.textContent = dm;
+        dg.appendChild(ds);
+        if (isMain) {
+          var mk = document.createElement("span"); mk.className = "mk"; mk.textContent = "主"; mk.title = "主域名";
+          dg.appendChild(mk);
+        }
         dg.onclick = function(e){
           e.stopPropagation();
-          $("ec-domain").value = dm; ecPage = 1; renderEcTable();
+          $("ec-domain").value = active ? "" : dm; ecPage = 1; renderEcTable();
         };
         c5.appendChild(dg);
       } else { c5.textContent = "—"; c5.className = "ec-none"; }

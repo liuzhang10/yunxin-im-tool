@@ -246,19 +246,20 @@
   #ec-tbody td{vertical-align:middle;}
   #ec-tbody .ec-seq{color:var(--gray); font-size:12px; font-variant-numeric:tabular-nums;}
   #ec-tbody .ec-none{color:var(--gray);}
-  .ec-dept-tag{display:inline-block; font-size:12px; line-height:20px; padding:0 9px; border-radius:10px; background:var(--gray-soft); color:var(--sub); white-space:nowrap; max-width:124px; overflow:hidden; text-overflow:ellipsis; cursor:pointer; transition:.12s; font-weight:500;}
-  .ec-dept-tag:hover{filter:brightness(.96); box-shadow:inset 0 0 0 1px currentColor;}
-  /* 部门配色：按部门名哈希固定分配，同名部门永远同色 */
-  .ec-dept-tag.c0{background:#eaf1fe; color:#2f6fed;}
-  .ec-dept-tag.c1{background:#e6f6ed; color:#1a9d55;}
-  .ec-dept-tag.c2{background:#fdf3e3; color:#c26a05;}
-  .ec-dept-tag.c3{background:#f3e8fd; color:#8b3fd9;}
-  .ec-dept-tag.c4{background:#fdecec; color:#d13c3c;}
-  .ec-dept-tag.c5{background:#e0f4f7; color:#0e8ba3;}
-  .ec-dept-tag.c6{background:#fdeef5; color:#cc3d8a;}
-  .ec-dept-tag.c7{background:#eef0fb; color:#5865c9;}
-  .ec-dept-tag.c8{background:#f2f6e3; color:#7a9416;}
-  .ec-dept-tag.c9{background:#f0ece4; color:#8a6d3b;}
+  /* 部门标签：柔和实底 + 白字全圆角药丸，色块辨识度高 */
+  .ec-dept-tag{display:inline-block; box-sizing:border-box; height:22px; font-size:12px; line-height:22px; padding:0 10px; border-radius:999px; background:#8b95a5; color:#fff; white-space:nowrap; max-width:124px; overflow:hidden; text-overflow:ellipsis; cursor:pointer; transition:filter .12s; font-weight:500; vertical-align:middle;}
+  .ec-dept-tag:hover{filter:brightness(.92);}
+  /* 部门配色：按部门出现顺序固定分配，同名部门永远同色；实底均保证白字清晰 */
+  .ec-dept-tag.c0{background:#3b72e8;}
+  .ec-dept-tag.c1{background:#17804d;}
+  .ec-dept-tag.c2{background:#ab5808;}
+  .ec-dept-tag.c3{background:#8542cf;}
+  .ec-dept-tag.c4{background:#cc3f3f;}
+  .ec-dept-tag.c5{background:#0c7890;}
+  .ec-dept-tag.c6{background:#c23e88;}
+  .ec-dept-tag.c7{background:#5663c9;}
+  .ec-dept-tag.c8{background:#5f7511;}
+  .ec-dept-tag.c9{background:#84683a;}
   .ec-email{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; letter-spacing:-.2px;}
   .ec-email .local{color:var(--text); font-weight:400;}
   .ec-email .at{color:var(--gray); padding:0 1px;}

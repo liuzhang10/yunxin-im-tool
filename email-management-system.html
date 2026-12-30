@@ -216,9 +216,9 @@
   #cl-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}
   /* 采集人：头像圈+姓名；负责人：浅色姓名标签 */
   .cl-person{display:inline-flex; align-items:center; gap:6px; max-width:220px;}
-  #tickets-tbody td .cl-person .nm{font-weight:500;}
+  #tickets-tbody td .cl-person .nm{font-weight:400;}
   .cl-person .ava{width:22px; height:22px; border-radius:50%; background:var(--brand-soft); color:var(--brand); font-size:11px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; flex:none;}
-  .cl-person .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500;}
+  .cl-person .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400;}
   .cl-owner-tag{display:inline-flex; align-items:center; gap:4px; max-width:100%; font-size:12px; color:var(--sub); white-space:nowrap;}
   .cl-owner-tag .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .cl-owner-tag svg{flex:none; opacity:.55;}
@@ -244,7 +244,7 @@
   .ec-dept-tag.c8{background:#f2f6e3; color:#7a9416;}
   .ec-dept-tag.c9{background:#f0ece4; color:#8a6d3b;}
   .ec-email{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; letter-spacing:-.2px;}
-  .ec-email .local{color:var(--text); font-weight:600;}
+  .ec-email .local{color:var(--text); font-weight:400;}
   .ec-email .at{color:var(--gray); padding:0 1px;}
   .ec-email .dom{color:var(--sub);}
   #ec-tbody .cl-url-wrap:hover .ec-email .local{color:var(--brand);}
@@ -260,6 +260,35 @@
   .ec-insert{width:22px; height:22px; border:1px dashed var(--line); border-radius:50%; background:transparent; color:var(--sub); font-size:13px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:.14s; flex:none; padding:0;}
   #ec-tbody tr:hover .ec-insert{opacity:1;}
   .ec-insert:hover{border-color:var(--brand); border-style:solid; background:var(--brand-soft); color:var(--brand); transform:scale(1.08);}
+
+  /* 文件存储：拖拽上传区 + 文件行 */
+  .fs-drop{border:1.5px dashed var(--line); border-radius:10px; padding:9px 14px; text-align:center; color:var(--sub); font-size:12.5px; margin-bottom:12px; transition:.15s; cursor:pointer;}
+  .fs-drop:hover, .fs-drop.over{border-color:var(--brand); background:var(--brand-soft); color:var(--brand);}
+  #fs-tbody .fs-name{font-weight:500; word-break:break-all;}
+  #fs-tbody .fs-meta{color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  #fs-tbody .cl-ops{white-space:nowrap; text-align:right;}
+  #fs-tbody .fs-icon{display:inline-flex; width:26px; height:26px; border-radius:7px; background:var(--brand-soft); color:var(--brand); align-items:center; justify-content:center; font-size:11px; font-weight:700; margin-right:8px; vertical-align:middle; flex:none;}
+  /* 空间使用：与搜索框同一行的紧凑用量条 */
+  .fs-quota{display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--sub); white-space:nowrap;}
+  .fs-quota b{color:var(--text); font-weight:600;}
+  .fs-quota-bar{display:inline-block; width:90px; height:6px; border-radius:3px; background:var(--gray-soft); overflow:hidden; flex:none;}
+  .fs-quota-fill{display:block; height:100%; width:0; border-radius:3px; background:var(--brand); transition:width .3s;}
+  .fs-quota-fill.warn{background:var(--warn);}
+  .fs-quota-fill.full{background:var(--bad);}
+  #fs-quota-left.warn{color:var(--warn); font-weight:600;}
+  #fs-quota-left.full{color:var(--bad); font-weight:600;}
+  /* 上传进度：内嵌在拖拽区同一行（上传时替换提示文案，不新增行） */
+  .fs-prog{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text); min-width:0;}
+  #fs-prog-title{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:0 1 auto; min-width:0;}
+  #fs-prog-pct{color:var(--brand); font-weight:700; font-variant-numeric:tabular-nums; flex:none;}
+  .fs-prog-bar{display:inline-block; width:140px; height:6px; border-radius:3px; background:#fff; overflow:hidden; flex:none; border:1px solid var(--line);}
+  .fs-prog-fill{display:block; height:100%; width:0; border-radius:3px; background:linear-gradient(90deg,var(--brand),#6ea3f7); transition:width .2s;}
+  .fs-prog-fill.done{background:var(--ok);}
+  .fs-prog-fill.err{background:var(--bad);}
+  .fs-prog-sub{font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:0 1 auto; min-width:0;}
+  .fs-drop.uploading{border-style:solid; border-color:var(--brand); background:var(--brand-soft); cursor:default;}
+  .fs-drop.uploading.done{border-color:var(--ok); background:var(--ok-soft);}
+  .fs-drop.uploading.err{border-color:var(--bad); background:var(--bad-soft);}
 
   .pill{display:inline-block; font-size:12px; line-height:20px; padding:0 10px; border-radius:10px; white-space:nowrap; font-weight:500;}
   .pill.done{background:var(--ok-soft); color:var(--ok);}
@@ -534,6 +563,7 @@
       <button data-tab="massmail"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>群发系统</button>
       <button data-tab="collect"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>邮箱数据采集</button>
       <button data-tab="contacts"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>邮箱地址</button>
+      <button data-tab="files"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>文件存储</button>
     </nav>
   </aside>
 
@@ -967,6 +997,68 @@
     </div>
   </section>
 
+  <!-- 文件存储（Supabase Storage：email-files 存储桶，私有桶 + 签名链接下载） -->
+  <section class="section" id="sec-files">
+    <div class="card">
+      <h3><span class="dot"></span>文件存储
+        <span class="spacer"></span>
+        <span class="fcount" id="fs-count"></span>
+        <button class="btn small primary" id="fs-upload-btn">⬆ 上传文件</button>
+        <button class="btn small" id="fs-refresh-btn" title="重新加载文件列表">↻ 刷新</button>
+        <button class="btn small" id="fs-sql-btn" title="查看/复制云端初始化 SQL（建桶+策略，可重复执行）">初始化 SQL</button>
+        <input type="file" id="fs-file-input" multiple style="display:none;">
+      </h3>
+      <div class="state-banner" id="fs-banner" style="display:none;"><span id="fs-banner-text"></span></div>
+      <div id="fs-dropzone" class="fs-drop">
+        <span id="fs-drop-text">拖文件到这里上传，或点右上「⬆ 上传文件」· 单文件 ≤50MB · 私有桶，仅登录成员可访问 · 下载链接 1 小时有效</span>
+        <div id="fs-progress" class="fs-prog" style="display:none;">
+          <span id="fs-prog-title"></span>
+          <span class="fs-prog-bar"><span class="fs-prog-fill" id="fs-prog-fill"></span></span>
+          <span id="fs-prog-pct"></span>
+          <span class="fs-prog-sub" id="fs-prog-sub"></span>
+        </div>
+      </div>
+      <div class="filters">
+        <input type="text" id="fs-search" placeholder="搜索文件名…" style="width:220px;">
+        <span class="spacer"></span>
+        <span class="fs-quota" id="fs-quota" style="display:none;">
+          <span class="fs-quota-bar"><span class="fs-quota-fill" id="fs-quota-fill"></span></span>
+          <span id="fs-quota-text"></span>
+          <span id="fs-quota-left"></span>
+          <button class="btn small" id="fs-quota-edit" title="修改总容量（默认按 Supabase 免费版 1GB；升级套餐后可改大）">容量设置</button>
+        </span>
+      </div>
+      <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
+        <table style="min-width:760px;">
+          <thead><tr>
+            <th style="width:52px;">#</th>
+            <th>文件名</th>
+            <th style="width:100px;">大小</th>
+            <th style="width:130px;">上传时间</th>
+            <th style="width:150px;">上传人</th>
+            <th style="width:180px;">操作</th>
+          </tr></thead>
+          <tbody id="fs-tbody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="fs-empty" style="display:none;">还没有文件，拖拽或点「⬆ 上传文件」开始</div>
+    </div>
+  </section>
+
+  <!-- 文件存储初始化 SQL 弹窗（常驻入口，可反复打开复制） -->
+  <div class="modal-mask" id="fs-sql-modal">
+    <div class="modal" style="width:680px;">
+      <h3>文件存储 · 云端初始化 SQL <span class="pp-hint">在 Supabase SQL Editor 执行；可重复执行，会覆盖旧策略</span></h3>
+      <div class="hint" style="margin-bottom:8px;">上传报「row-level security / Bucket not found」等错误时，复制下方语句到 Supabase 控制台 SQL Editor 执行一次，回来点「已执行，刷新」。</div>
+      <pre id="fs-sql-code" style="max-height:320px; overflow:auto; background:var(--gray-soft); border-radius:8px; padding:12px; font-size:12px; line-height:1.55; white-space:pre-wrap; word-break:break-all;"></pre>
+      <div style="display:flex; gap:8px; margin-top:12px; justify-content:flex-end;">
+        <button class="btn" id="fs-sql-close">关闭</button>
+        <button class="btn" id="fs-sql-retry">已执行，刷新</button>
+        <button class="btn primary" id="fs-sql-copy">复制 SQL</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 邮箱删除历史弹窗（回收站：查询 / 恢复 / 彻底删除） -->
   <div class="modal-mask" id="ect-modal">
     <div class="modal" style="width:780px;">
@@ -1197,6 +1289,7 @@
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="massmail"> 群发系统</label>
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="collect"> 邮箱数据采集</label>
           <label class="perm-chk"><input type="checkbox" class="rp-mod" value="contacts"> 邮箱地址</label>
+          <label class="perm-chk"><input type="checkbox" class="rp-mod" value="files"> 文件存储</label>
         </div>
         <div class="set-desc" style="margin-bottom:10px;">新账号请先在 Supabase 后台 Authentication → Users → Add user 创建（勾选 Auto Confirm User），再到这里勾选功能。「待办 / 工单记录」共用工单数据（工单统计已并入工单记录页），勾选其一时建议一并勾选另一项。</div>
         <div class="table-scroll" style="max-height:260px; overflow-y:auto;">
@@ -1416,10 +1509,11 @@
     { k: "memos", label: "备忘录" },
     { k: "massmail", label: "群发系统" },
     { k: "collect", label: "邮箱数据采集" },
-    { k: "contacts", label: "邮箱地址" }
+    { k: "contacts", label: "邮箱地址" },
+    { k: "files", label: "文件存储" }
   ];
   var PERM_KEYS = PERM_MODULES.map(function(m){ return m.k; });
-  var ROLE_SQL = "create table if not exists public.user_roles (\n  email text primary key,\n  role text not null default 'collector',\n  created_at timestamptz default now()\n);\nalter table public.user_roles add column if not exists perms text[];\nalter table public.user_roles drop constraint if exists user_roles_role_check;\nupdate public.user_roles set perms = array['collect'] where perms is null and role = 'collector';\nupdate public.user_roles set perms = array['todo','tickets','memos','massmail','overview','collect','contacts'] where perms is null and role = 'admin';\nupdate public.user_roles set perms = array['admin'] || perms where role = 'admin' and perms is not null and not ('admin' = any(perms));\ngrant select, insert, update, delete on public.user_roles to authenticated;\nalter table public.user_roles enable row level security;\ncreate or replace function public.my_perms() returns text[]\nlanguage sql stable security definer set search_path = public as $$\n  select coalesce((select perms from public.user_roles where lower(email) = lower(coalesce(auth.jwt() ->> 'email',''))), array['admin','todo','tickets','memos','massmail','overview','collect','contacts'])\n$$;\ndrop policy if exists \"user_roles_read_own\" on public.user_roles;\ncreate policy \"user_roles_read_own\" on public.user_roles\n  for select to authenticated using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));\ncreate or replace function public.my_role() returns text\nlanguage sql stable security definer set search_path = public as $$\n  select case when 'admin' = any(public.my_perms()) then 'admin' else 'member' end\n$$;\ncreate or replace function public.has_perm(p text) returns boolean\nlanguage sql stable security definer set search_path = public as $$\n  select 'admin' = any(public.my_perms()) or p = any(public.my_perms())\n$$;\ndrop policy if exists \"user_roles_admin_all\" on public.user_roles;\ncreate policy \"user_roles_admin_all\" on public.user_roles\n  for all to authenticated using (public.my_role() = 'admin') with check (public.my_role() = 'admin');\ndrop policy if exists \"collect_tasks_auth_all\" on public.collect_tasks;\ncreate policy \"collect_tasks_auth_all\" on public.collect_tasks\n  for all to authenticated using (public.has_perm('collect')) with check (public.has_perm('collect'));\nalter table public.memos enable row level security;\ndrop policy if exists \"email_records_admin_only\" on public.email_records;\ncreate policy \"email_records_admin_only\" on public.email_records\n  for all to authenticated using (public.has_perm('tickets')) with check (public.has_perm('tickets'));\ndrop policy if exists \"memos_admin_only\" on public.memos;\ncreate policy \"memos_admin_only\" on public.memos\n  for all to authenticated using (public.has_perm('memos')) with check (public.has_perm('memos'));";
+  var ROLE_SQL = "create table if not exists public.user_roles (\n  email text primary key,\n  role text not null default 'collector',\n  created_at timestamptz default now()\n);\nalter table public.user_roles add column if not exists perms text[];\nalter table public.user_roles drop constraint if exists user_roles_role_check;\nupdate public.user_roles set perms = array['collect'] where perms is null and role = 'collector';\nupdate public.user_roles set perms = array['todo','tickets','memos','massmail','overview','collect','contacts','files'] where perms is null and role = 'admin';\nupdate public.user_roles set perms = array['admin'] || perms where role = 'admin' and perms is not null and not ('admin' = any(perms));\ngrant select, insert, update, delete on public.user_roles to authenticated;\nalter table public.user_roles enable row level security;\ncreate or replace function public.my_perms() returns text[]\nlanguage sql stable security definer set search_path = public as $$\n  select coalesce((select perms from public.user_roles where lower(email) = lower(coalesce(auth.jwt() ->> 'email',''))), array['admin','todo','tickets','memos','massmail','overview','collect','contacts','files'])\n$$;\ndrop policy if exists \"user_roles_read_own\" on public.user_roles;\ncreate policy \"user_roles_read_own\" on public.user_roles\n  for select to authenticated using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));\ncreate or replace function public.my_role() returns text\nlanguage sql stable security definer set search_path = public as $$\n  select case when 'admin' = any(public.my_perms()) then 'admin' else 'member' end\n$$;\ncreate or replace function public.has_perm(p text) returns boolean\nlanguage sql stable security definer set search_path = public as $$\n  select 'admin' = any(public.my_perms()) or p = any(public.my_perms())\n$$;\ndrop policy if exists \"user_roles_admin_all\" on public.user_roles;\ncreate policy \"user_roles_admin_all\" on public.user_roles\n  for all to authenticated using (public.my_role() = 'admin') with check (public.my_role() = 'admin');\ndrop policy if exists \"collect_tasks_auth_all\" on public.collect_tasks;\ncreate policy \"collect_tasks_auth_all\" on public.collect_tasks\n  for all to authenticated using (public.has_perm('collect')) with check (public.has_perm('collect'));\nalter table public.memos enable row level security;\ndrop policy if exists \"email_records_admin_only\" on public.email_records;\ncreate policy \"email_records_admin_only\" on public.email_records\n  for all to authenticated using (public.has_perm('tickets')) with check (public.has_perm('tickets'));\ndrop policy if exists \"memos_admin_only\" on public.memos;\ncreate policy \"memos_admin_only\" on public.memos\n  for all to authenticated using (public.has_perm('memos')) with check (public.has_perm('memos'));";
   var userPerms = PERM_KEYS.concat(["admin"]);   // 当前账号权限集合
   function isAdmin(){ return userPerms.indexOf("admin") !== -1; }
   function hasPerm(k){ return isAdmin() || userPerms.indexOf(k) !== -1; }
@@ -1506,6 +1600,7 @@
     else if (hasPerm("memos")) loadMemos();
     if (hasPerm("collect")) clLoad();
     if (hasPerm("contacts")) ecLoad();
+    if (hasPerm("files")) fsLoad();
   }
   /* 角色管理（仅管理员） */
   var roleMissing = false;
@@ -4108,6 +4203,7 @@
     else if (hasPerm("memos")) jobs.push(loadMemos());
     if (hasPerm("collect")) jobs.push(clLoad());
     if (hasPerm("contacts")) jobs.push(ecLoad());
+    if (hasPerm("files")) jobs.push(fsLoad());
     Promise.all(jobs).then(function(){ toast("已刷新"); btn.classList.remove("spinning"); });
   });
   document.addEventListener("keydown", function(e){
@@ -4680,6 +4776,320 @@
     var stamp = d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
     XLSX.writeFile(wb, "邮件地址_" + stamp + ".xlsx");
     toast("已导出 " + list.length + " 条");
+  });
+
+  /* ---------- 文件存储（Supabase Storage：私有桶 email-files + 签名链接） ---------- */
+  var FS_BUCKET = "email-files";
+  var FS_MAX = 50 * 1024 * 1024;   // 单文件 50MB（Supabase 免费版全局上限也是 50MB）
+  var FS_SETUP_SQL = "-- 文件存储初始化（在 Supabase SQL Editor 执行；可重复执行，会覆盖旧策略）\ninsert into storage.buckets (id, name, public, file_size_limit)\nvalues ('email-files', 'email-files', false, 52428800)\non conflict (id) do update set public = false, file_size_limit = 52428800;\n\ndrop policy if exists \"email_files_read\" on storage.objects;\ncreate policy \"email_files_read\" on storage.objects\n  for select to authenticated\n  using (bucket_id = 'email-files');\n\ndrop policy if exists \"email_files_insert\" on storage.objects;\ncreate policy \"email_files_insert\" on storage.objects\n  for insert to authenticated\n  with check (bucket_id = 'email-files');\n\ndrop policy if exists \"email_files_delete\" on storage.objects;\ncreate policy \"email_files_delete\" on storage.objects\n  for delete to authenticated\n  using (bucket_id = 'email-files');";
+  window.FS_SETUP_SQL = FS_SETUP_SQL;
+  var fsRows = [], fsLoaded = false, fsUploading = false;
+  function fsBanner(msg, isErr){
+    var el = $("fs-banner");
+    if (!msg) { el.style.display = "none"; return; }
+    el.style.display = "block";
+    el.style.background = isErr ? "var(--warn-soft)" : "var(--brand-soft)";
+    el.style.color = isErr ? "var(--warn)" : "var(--brand)";
+    $("fs-banner-text").innerHTML = msg;
+  }
+  function fsMissing(msg){ return /bucket not found|not found.*bucket|does not exist/i.test(msg || ""); }
+  function fsPolicyErr(msg){ return /row-level security|permission denied|unauthorized|not allowed/i.test(msg || ""); }
+  function fsSetupBanner(lead){
+    fsBanner(lead + '<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap; max-height:220px; overflow-y:auto;">' + esc(FS_SETUP_SQL) + '</code><button class="btn small primary" onclick="mmCopyText(FS_SETUP_SQL, \'SQL 已复制\')">复制 SQL</button> <button class="btn small" onclick="fsLoad()">已执行，重试</button>', true);
+    // 出错时自动切到文件存储页，避免 SQL 提示停在未打开的页里"一闪而过"
+    if (typeof switchTab === "function" && hasPerm("files")) switchTab("files");
+    var card = $("fs-banner").closest(".card");
+    if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  /* 随时可打开的初始化 SQL 弹窗（不依赖报错横幅） */
+  function fsShowSql(){
+    $("fs-sql-code").textContent = FS_SETUP_SQL;
+    $("fs-sql-modal").classList.add("show");
+  }
+  window.fsShowSql = fsShowSql;
+  function fsFmtSize(n){
+    n = Number(n) || 0;
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + " MB";
+    return (n / 1073741824).toFixed(2) + " GB";
+  }
+  function fsExt(name){
+    var m = txt(name).match(/\.([A-Za-z0-9]{1,5})$/);
+    return m ? m[1].toUpperCase() : "FILE";
+  }
+  async function fsLoad(){
+    if (!hasPerm("files")) return;
+    var res;
+    try {
+      res = await db.storage.from(FS_BUCKET).list("", { limit: 1000, sortBy: { column: "created_at", order: "desc" } });
+    } catch (e) { res = { data: null, error: { message: String(e && e.message || e) } }; }
+    if (res.error) {
+      fsRows = [];
+      if (fsMissing(res.error.message)) fsSetupBanner("云端还没有文件存储桶。请在 Supabase SQL Editor 执行下方语句后点重试：");
+      else if (fsPolicyErr(res.error.message)) fsSetupBanner("存储桶已存在，但访问策略缺失或为旧版（RLS 拒绝）。请在 Supabase SQL Editor 重新执行下方语句（可重复执行，会覆盖旧策略）后点重试：");
+      else fsBanner("文件列表加载失败：" + esc(res.error.message) + ' <button class="btn small" onclick="fsLoad()">重试</button>', true);
+      renderFs();
+      return;
+    }
+    // 过滤掉占位目录项（.emptyFolderPlaceholder）
+    fsRows = (res.data || []).filter(function(f){ return f.name && f.name !== ".emptyFolderPlaceholder"; });
+    fsLoaded = true;
+    fsBanner("");
+    renderFs();
+  }
+  window.fsLoad = fsLoad;
+  function fsFiltered(){
+    var kw = $("fs-search").value.trim().toLowerCase();
+    if (!kw) return fsRows;
+    return fsRows.filter(function(f){ return f.name.toLowerCase().indexOf(kw) !== -1; });
+  }
+  function renderFs(){
+    var list = fsFiltered();
+    var tb = $("fs-tbody"); tb.innerHTML = "";
+    list.forEach(function(f, idx){
+      var tr = document.createElement("tr");
+      var meta = f.metadata || {};
+      var c1 = document.createElement("td");
+      c1.textContent = idx + 1;
+      c1.style.cssText = "color:var(--sub); font-size:12px;";
+      var c2 = document.createElement("td");
+      var ic = document.createElement("span"); ic.className = "fs-icon"; ic.textContent = fsExt(f.name).slice(0, 4);
+      var nm = document.createElement("span"); nm.className = "fs-name"; nm.textContent = f.name;
+      c2.appendChild(ic); c2.appendChild(nm);
+      c2.style.cursor = "pointer"; c2.title = "点击下载";
+      c2.onclick = function(){ fsDownload(f); };
+      var c3 = document.createElement("td"); c3.className = "fs-meta";
+      c3.textContent = fsFmtSize(meta.size);
+      var c4 = document.createElement("td"); c4.className = "fs-meta";
+      c4.textContent = f.created_at ? fmtDateOnly(f.created_at) : "—";
+      c4.title = f.created_at ? fmtDateTime(f.created_at, true) : "";
+      var c5 = document.createElement("td"); c5.className = "fs-meta";
+      c5.textContent = meta.uploader || "—";
+      var c6 = document.createElement("td"); c6.className = "cl-ops";
+      var bd = document.createElement("button"); bd.className = "btn small"; bd.textContent = "下载";
+      bd.onclick = function(){ fsDownload(f); };
+      var bl = document.createElement("button"); bl.className = "btn small"; bl.textContent = "复制链接";
+      bl.style.marginLeft = "6px"; bl.title = "复制 1 小时有效的下载链接";
+      bl.onclick = function(){ fsSignedUrl(f, function(url){ mmCopyText(url, "下载链接已复制（1 小时有效）"); }); };
+      var bx = document.createElement("button"); bx.className = "btn small danger"; bx.textContent = "删除";
+      bx.style.marginLeft = "6px";
+      bx.onclick = async function(){
+        if (!window.confirm("删除文件「" + f.name + "」？\n云端文件删除后不可恢复。")) return;
+        bx.disabled = true;
+        var dr = await db.storage.from(FS_BUCKET).remove([f.name]);
+        if (dr.error) { bx.disabled = false; toast("删除失败：" + dr.error.message); return; }
+        fsRows = fsRows.filter(function(x){ return x.name !== f.name; });
+        renderFs(); toast("已删除：" + f.name);
+      };
+      c6.appendChild(bd); c6.appendChild(bl); c6.appendChild(bx);
+      [c1, c2, c3, c4, c5, c6].forEach(function(c){ tr.appendChild(c); });
+      tb.appendChild(tr);
+    });
+    $("fs-empty").style.display = list.length ? "none" : (fsLoaded ? "block" : "none");
+    var totalSize = fsRows.reduce(function(s, f){ return s + (Number(f.metadata && f.metadata.size) || 0); }, 0);
+    $("fs-count").textContent = fsRows.length ? fsRows.length + " 个文件 · " + fsFmtSize(totalSize) : "";
+    fsRenderQuota(totalSize);
+  }
+  /* 空间使用与剩余：总容量默认 Supabase 免费版 1GB，可手动调整（升级套餐后改大） */
+  var FS_QUOTA_KEY = "wb-files-quota-v1";
+  function fsQuotaBytes(){
+    var v = 0;
+    try { v = Number(localStorage.getItem(FS_QUOTA_KEY)) || 0; } catch(e){}
+    return v > 0 ? v : 1073741824;   // 默认 1GB
+  }
+  function fsRenderQuota(used){
+    var box = $("fs-quota");
+    if (!fsLoaded) { box.style.display = "none"; return; }
+    box.style.display = "inline-flex";
+    var total = fsQuotaBytes();
+    var left = Math.max(0, total - used);
+    var pct = Math.min(100, used / total * 100);
+    var lvl = pct >= 100 ? "full" : (pct >= 80 ? "warn" : "");
+    $("fs-quota-text").innerHTML = "已用 <b>" + fsFmtSize(used) + "</b> / " + fsFmtSize(total);
+    var le = $("fs-quota-left");
+    le.textContent = left > 0 ? "· 剩余 " + fsFmtSize(left) : "· 空间已满";
+    le.title = left > 0 ? "剩余空间 " + fsFmtSize(left) : "空间已满，请清理文件或点「容量设置」调大容量";
+    le.className = lvl;
+    var fill = $("fs-quota-fill");
+    fill.style.width = Math.max(pct, used > 0 ? 1 : 0) + "%";
+    fill.className = "fs-quota-fill" + (lvl ? " " + lvl : "");
+  }
+  $("fs-quota-edit").addEventListener("click", function(){
+    var curGB = fsQuotaBytes() / 1073741824;
+    var v = window.prompt("设置存储总容量（单位 GB）\nSupabase 免费版为 1GB；升级套餐后按实际容量填写。", String(Math.round(curGB * 100) / 100));
+    if (v === null) return;
+    var n = parseFloat(v);
+    if (!(n > 0)) { toast("请输入大于 0 的数字"); return; }
+    try { localStorage.setItem(FS_QUOTA_KEY, String(Math.round(n * 1073741824))); } catch(e){}
+    renderFs();
+    toast("总容量已设为 " + n + " GB");
+  });
+  function fsSignedUrl(f, cb){
+    db.storage.from(FS_BUCKET).createSignedUrl(f.name, 3600).then(function(res){
+      if (res.error || !res.data) { toast("生成下载链接失败：" + (res.error ? res.error.message : "未知错误")); return; }
+      cb(res.data.signedUrl);
+    });
+  }
+  function fsDownload(f){
+    fsSignedUrl(f, function(url){
+      var a = document.createElement("a");
+      a.href = url; a.download = f.name; a.target = "_blank"; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+  }
+  async function fsUploadFiles(files){
+    if (fsUploading) { toast("正在上传中，请稍候"); return; }
+    var arr = Array.prototype.slice.call(files).filter(Boolean);
+    if (!arr.length) return;
+    var tooBig = arr.filter(function(f){ return f.size > FS_MAX; });
+    if (tooBig.length) { toast("超过 50MB 上限：" + tooBig[0].name); return; }
+    // 剩余空间预检（按本地记录的总容量估算，云端实际限额以 Supabase 套餐为准）
+    var usedNow = fsRows.reduce(function(s, f){ return s + (Number(f.metadata && f.metadata.size) || 0); }, 0);
+    var addSize = arr.reduce(function(s, f){ return s + f.size; }, 0);
+    var quota = fsQuotaBytes();
+    if (usedNow + addSize > quota && !window.confirm("本次上传 " + fsFmtSize(addSize) + " 将超出设定容量（已用 " + fsFmtSize(usedNow) + " / " + fsFmtSize(quota) + "）。\n仍要尝试上传吗？（云端实际限额以 Supabase 套餐为准）")) return;
+    fsUploading = true;
+    $("fs-upload-btn").disabled = true;
+    var okCnt = 0, failCnt = 0, setupNeeded = false;
+    var sess = await db.auth.getSession();
+    var session = sess.data.session || {};
+    var uploader = (session.user && session.user.email) || "";
+    var token = session.access_token || SUPABASE_ANON_KEY;
+    var totalBytes = arr.reduce(function(s, f){ return s + f.size; }, 0);
+    var doneBytes = 0;
+    var t0 = Date.now();
+    fsProgShow(arr.length, totalBytes);
+    for (var i = 0; i < arr.length; i++) {
+      var f = arr[i];
+      // 文件名加时间戳前缀防重名覆盖；保留原名便于识别
+      var safeName = f.name.replace(/[\/\\]/g, "_");
+      var path = Date.now() + "_" + safeName;
+      var baseDone = doneBytes;
+      fsProgUpdate(i, arr.length, f, 0, doneBytes, totalBytes, t0);
+      var res = await fsUploadOne(path, f, token, uploader, function(loaded){
+        fsProgUpdate(i, arr.length, f, loaded, baseDone + loaded, totalBytes, t0);
+      });
+      if (res.error) {
+        failCnt++;
+        if (fsMissing(res.error.message) || fsPolicyErr(res.error.message)) { setupNeeded = true; fsProgEnd(false, "上传中断：云端未初始化"); break; }
+        toast("上传失败：" + f.name + " · " + res.error.message);
+      } else { okCnt++; doneBytes += f.size; }
+    }
+    fsUploading = false;
+    $("fs-upload-btn").disabled = false;
+    if (setupNeeded) fsSetupBanner("上传失败：云端存储桶未建或访问策略缺失/为旧版（RLS 拒绝）。请在 Supabase SQL Editor 执行下方语句（可重复执行，会覆盖旧策略）后重试：");
+    else {
+      fsProgEnd(failCnt === 0, failCnt ? "完成 " + okCnt + " 个，失败 " + failCnt + " 个" : "全部上传完成（" + okCnt + " 个 · " + fsFmtSize(totalBytes) + " · 用时 " + fsFmtDur(Date.now() - t0) + "）");
+      if (okCnt) toast("已上传 " + okCnt + " 个文件" + (failCnt ? "，失败 " + failCnt + " 个" : ""));
+    }
+    await fsLoad();
+  }
+  /* 单文件上传：XHR 走 Supabase Storage REST（与 supabase-js 相同的 FormData 协议），带真实字节级进度 */
+  function fsUploadOne(path, file, token, uploader, onProgress){
+    return new Promise(function(resolve){
+      try {
+        var xhr = new XMLHttpRequest();
+        var url = SUPABASE_URL + "/storage/v1/object/" + FS_BUCKET + "/" + encodeURIComponent(path).replace(/%2F/g, "/");
+        xhr.open("POST", url, true);
+        xhr.setRequestHeader("Authorization", "Bearer " + token);
+        xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
+        xhr.setRequestHeader("x-upsert", "false");
+        xhr.upload.onprogress = function(e){ if (e.lengthComputable && onProgress) onProgress(e.loaded); };
+        xhr.onload = function(){
+          if (xhr.status >= 200 && xhr.status < 300) { if (onProgress) onProgress(file.size); resolve({ error: null }); }
+          else {
+            var msg = "HTTP " + xhr.status;
+            try { var j = JSON.parse(xhr.responseText); msg = j.message || j.error || msg; } catch(e){}
+            resolve({ error: { message: msg } });
+          }
+        };
+        xhr.onerror = function(){ resolve({ error: { message: "网络错误，上传中断" } }); };
+        xhr.ontimeout = function(){ resolve({ error: { message: "上传超时" } }); };
+        xhr.timeout = 10 * 60 * 1000;   // 单文件 10 分钟
+        var fd = new FormData();
+        fd.append("cacheControl", "3600");
+        fd.append("metadata", JSON.stringify({ uploader: uploader, origName: file.name }));
+        fd.append("", file, file.name);
+        xhr.send(fd);
+      } catch (e) { resolve({ error: { message: String(e && e.message || e) } }); }
+    });
+  }
+  /* 进度面板 */
+  function fsFmtDur(ms){
+    var s = Math.round(ms / 1000);
+    if (s < 60) return s + " 秒";
+    return Math.floor(s / 60) + " 分 " + (s % 60) + " 秒";
+  }
+  function fsProgShow(n, totalBytes){
+    // 内嵌拖拽区：隐藏提示文案、显示进度行（同一行，不新增高度）
+    $("fs-drop-text").style.display = "none";
+    var p = $("fs-progress");
+    p.style.display = "flex";
+    var dz = $("fs-dropzone");
+    dz.classList.add("uploading"); dz.classList.remove("done", "err");
+    $("fs-prog-fill").className = "fs-prog-fill";
+    $("fs-prog-fill").style.width = "0%";
+    $("fs-prog-pct").textContent = "0%";
+    $("fs-prog-title").textContent = "准备上传 " + n + " 个文件（共 " + fsFmtSize(totalBytes) + "）…";
+    $("fs-prog-sub").textContent = "";
+  }
+  function fsProgUpdate(i, n, f, loaded, doneBytes, totalBytes, t0){
+    var pct = totalBytes ? Math.min(100, doneBytes / totalBytes * 100) : 0;
+    $("fs-prog-title").textContent = "正在上传 " + (i + 1) + " / " + n + "：" + f.name;
+    $("fs-prog-pct").textContent = Math.round(pct) + "%";
+    $("fs-prog-fill").style.width = Math.max(pct, 1) + "%";
+    var elapsed = (Date.now() - t0) / 1000;
+    var speed = elapsed > 0.5 ? doneBytes / elapsed : 0;
+    // 单行紧凑版：速度 + 预计剩余（本文件/总计字节放 title 悬停看）
+    var sub = "";
+    if (speed > 0) {
+      sub = fsFmtSize(speed) + "/s";
+      var remain = totalBytes - doneBytes;
+      if (remain > 0) sub += " · 剩余 " + fsFmtDur(remain / speed * 1000);
+    }
+    $("fs-prog-sub").textContent = sub;
+    $("fs-prog-sub").title = "本文件 " + fsFmtSize(loaded) + " / " + fsFmtSize(f.size) + " · 总计 " + fsFmtSize(doneBytes) + " / " + fsFmtSize(totalBytes);
+  }
+  function fsProgEnd(ok, msg){
+    $("fs-prog-title").textContent = msg;
+    $("fs-prog-pct").textContent = ok ? "100%" : "";
+    var fill = $("fs-prog-fill");
+    fill.className = "fs-prog-fill " + (ok ? "done" : "err");
+    if (ok) fill.style.width = "100%";
+    $("fs-prog-sub").textContent = "";
+    var dz = $("fs-dropzone");
+    dz.classList.add(ok ? "done" : "err");
+    setTimeout(function(){
+      $("fs-progress").style.display = "none";
+      $("fs-drop-text").style.display = "";
+      dz.classList.remove("uploading", "done", "err");
+    }, ok ? 2500 : 6000);
+  }
+  $("fs-sql-btn").addEventListener("click", fsShowSql);
+  $("fs-sql-close").addEventListener("click", function(){ $("fs-sql-modal").classList.remove("show"); });
+  $("fs-sql-modal").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("show"); });
+  $("fs-sql-copy").addEventListener("click", function(){ mmCopyText(FS_SETUP_SQL, "SQL 已复制，去 Supabase SQL Editor 执行"); });
+  $("fs-sql-retry").addEventListener("click", function(){ $("fs-sql-modal").classList.remove("show"); fsLoad(); });
+  $("fs-upload-btn").addEventListener("click", function(){ $("fs-file-input").click(); });
+  $("fs-file-input").addEventListener("change", function(){ fsUploadFiles(this.files); this.value = ""; });
+  $("fs-refresh-btn").addEventListener("click", function(){ fsLoad(); });
+  $("fs-search").addEventListener("input", renderFs);
+  var fsDrop = $("fs-dropzone");
+  fsDrop.addEventListener("click", function(){ if (!fsUploading) $("fs-file-input").click(); });
+  ["dragenter", "dragover"].forEach(function(ev){
+    fsDrop.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); this.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function(ev){
+    fsDrop.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); this.classList.remove("over"); });
+  });
+  fsDrop.addEventListener("drop", function(e){
+    if (fsUploading) { toast("正在上传中，请稍候"); return; }
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) fsUploadFiles(e.dataTransfer.files);
+  });
+  // 整页防拖拽误打开文件
+  ["dragover", "drop"].forEach(function(ev){
+    document.addEventListener(ev, function(e){ if (!e.target.closest || !e.target.closest("#fs-dropzone")) e.preventDefault(); });
   });
 
   /* ---------- 启动 ---------- */

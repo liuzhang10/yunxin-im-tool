@@ -290,6 +290,10 @@
   #ec-tbody .cl-ops .btn{opacity:0; transition:.12s; padding:3px 9px; font-size:12px;}
   #ec-tbody tr:hover .cl-ops .btn{opacity:1;}
   #ec-tbody .cl-ops .ec-insert{margin-right:6px;}
+  #ec-tbody tr.ec-editing .cl-ops .btn, #ec-tbody tr.ec-editing .ec-insert{opacity:1;}
+  .ec-move{width:24px; height:24px; margin-right:4px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--sub); font-size:13px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:.14s; padding:0; vertical-align:middle;}
+  .ec-move:hover:not(:disabled){border-color:var(--brand); background:var(--brand-soft); color:var(--brand);}
+  .ec-move:disabled{opacity:.35; cursor:not-allowed;}
   .ec-insert{width:22px; height:22px; border:1px dashed var(--line); border-radius:50%; background:transparent; color:var(--sub); font-size:13px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:.14s; flex:none; padding:0;}
   #ec-tbody tr:hover .ec-insert{opacity:1;}
   .ec-insert:hover{border-color:var(--brand); border-style:solid; background:var(--brand-soft); color:var(--brand); transform:scale(1.08);}
@@ -997,7 +1001,7 @@
         <button class="btn small danger" id="ec-batch-del" style="display:none;" title="批量删除选中的邮箱（可在操作记录中恢复）">删除所选</button>
       </div>
       <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
-        <table style="min-width:960px;">
+        <table style="min-width:1020px;">
           <thead><tr>
             <th id="ec-check-th" style="display:none; width:34px;"><input type="checkbox" id="ec-check-all" title="全选当前已加载的邮箱" style="accent-color:var(--brand); cursor:pointer;"></th>
             <th style="width:44px;">序号</th>
@@ -1007,7 +1011,7 @@
             <th style="width:170px;">域名</th>
             <th style="width:100px;">创建时间</th>
             <th style="width:150px;">备注</th>
-            <th style="width:96px;">操作</th>
+            <th style="width:150px;">操作</th>
           </tr></thead>
           <tbody id="ec-tbody"></tbody>
         </table>
@@ -4712,6 +4716,7 @@
     ecEditMode = !ecEditMode;
     this.textContent = ecEditMode ? "✓ 完成编辑" : "✎ 编辑";
     this.classList.toggle("primary", ecEditMode);
+    if (ecEditMode && !ecSortReady) ecSortBanner();
     renderEcTable();
   });
   function renderEcTable(){
@@ -4726,7 +4731,7 @@
     slice.forEach(function(r, idx){
       var tr = document.createElement("tr");
       if (ecEditMode) tr.classList.add("ec-editing");
-      tr.title = ecEditMode ? "点击整行勾选 / 取消，按住 Shift 可连续多选" : "点击编辑这条记录";
+      tr.title = ecEditMode ? "点击整行勾选 / 取消，按住 Shift 可连续多选；点 ↑↓ 调整顺序" : "点击编辑这条记录";
       if (ecEditMode) {
         // 编辑模式下从 mousedown 起禁止浏览器产生文本选区（Shift 连选也不选字）
         tr.onmousedown = function(e){
@@ -4838,6 +4843,17 @@
       if (!note) c7.classList.add("ec-none");
       if (/离职/.test(note)) c7.style.color = "var(--warn)";
       var c8 = document.createElement("td"); c8.className = "cl-ops";
+      if (ecEditMode) {
+        [["↑", -1], ["↓", 1]].forEach(function(m){
+          var bm = document.createElement("button"); bm.type = "button"; bm.className = "ec-move"; bm.textContent = m[0];
+          var edge = m[1] < 0 ? idx === 0 : idx === list.length - 1;
+          var dis = !ecSortReady || edge;
+          bm.disabled = dis;
+          bm.title = !ecSortReady ? "云端缺少排序字段，请先执行初始化 SQL" : (edge ? (m[1] < 0 ? "已在第一条" : "已在最后一条") : (m[1] < 0 ? "上移一位（同步云端）" : "下移一位（同步云端）"));
+          bm.onclick = function(e){ e.stopPropagation(); ecMoveRow(r, m[1]); };
+          c8.appendChild(bm);
+        });
+      }
       var bi = document.createElement("button"); bi.className = "ec-insert"; bi.textContent = "＋";
       bi.title = "在此行后新增邮箱（自动带入本部门）";
       bi.onclick = function(e){ e.stopPropagation(); openEcModal(null, r); };
@@ -4901,6 +4917,43 @@
       jobs.push(db.from("email_contacts").update({ sort_order: r.sort_order }).eq("id", r.id));
     });
     await Promise.all(jobs);
+  }
+  var ecMoving = false;
+  async function ecMoveRow(r, dir){
+    if (!r || !ecSortReady) { ecSortBanner(); toast("云端缺少排序字段，请先执行初始化 SQL"); return; }
+    if (ecMoving) return;
+    var view = ecFiltered(), idx = -1;
+    for (var i = 0; i < view.length; i++) if (view[i].id === r.id) { idx = i; break; }
+    var ni = idx + dir;
+    if (idx < 0 || ni < 0 || ni >= view.length) return;
+    var a = view[idx], b = view[ni];
+    var va = ecSortVal(a), vb = ecSortVal(b);
+    // 排序升序：交换两条 sort_order 即完成位置互换；值相同则让当前条越过邻项
+    var newA = vb, newB = va;
+    if (va === vb) { newA = dir < 0 ? vb - 1 : vb + 1; newB = vb; }
+    ecMoving = true;
+    try {
+      var res = await Promise.all([
+        db.from("email_contacts").update({ sort_order: newA }).eq("id", a.id),
+        db.from("email_contacts").update({ sort_order: newB }).eq("id", b.id)
+      ]);
+      var err = null;
+      res.forEach(function(x){ if (x && x.error && !err) err = x.error; });
+      if (err) {
+        if (/sort_order/i.test(err.message || "")) { ecSortReady = false; ecSortBanner(); }
+        toast("移动失败：" + err.message);
+        return;
+      }
+      a.sort_order = newA; b.sort_order = newB;
+      ecRows.sort(function(x, y){ return ecSortVal(x) - ecSortVal(y) || (Number(x.id) || 0) - (Number(y.id) || 0); });
+      ecTouchUpdate();
+      renderEcTable();
+      toast(dir < 0 ? "已上移一位（已同步云端）" : "已下移一位（已同步云端）");
+    } catch (e) {
+      toast("移动失败：" + (e && e.message ? e.message : "未知错误"));
+    } finally {
+      ecMoving = false;
+    }
   }
   function openEcModal(r, afterRow){
     ecEditing = r || null;

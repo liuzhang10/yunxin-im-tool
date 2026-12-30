@@ -2382,19 +2382,20 @@
   });
 
   /* ---------- 导出 Excel（当前筛选结果，含完整详情/备注） ---------- */
-  // 统一样式：全表细边框 + 表头浅蓝底加粗居中；空单元格也补边框。旧版无样式组件会安全降级为无样式但仍可导出
+  // 统一样式：全表细边框 + 表头浅蓝底加粗居中 + 可选隔行浅底；空单元格也补边框。旧版无样式组件会安全降级为无样式但仍可导出
   var XLSX_BORDER = { top: { style: "thin", color: { rgb: "FFB8C2D0" } }, bottom: { style: "thin", color: { rgb: "FFB8C2D0" } }, left: { style: "thin", color: { rgb: "FFB8C2D0" } }, right: { style: "thin", color: { rgb: "FFB8C2D0" } } };
-  function xlsxStyleSheet(ws, widths){
+  function xlsxStyleSheet(ws, widths, zebra){
     if (widths) ws["!cols"] = widths.map(function(w){ return typeof w === "number" ? { wch: w } : w; });
     if (!ws["!ref"] || !XLSX.utils.decode_range || !XLSX.utils.encode_cell) return;
     var range = XLSX.utils.decode_range(ws["!ref"]);
-    var headStyle = { border: XLSX_BORDER, fill: { fgColor: { rgb: "FFEAF1FB" } }, font: { bold: true, color: { rgb: "FF1F4E9C" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
+    var headStyle = { border: XLSX_BORDER, fill: { fgColor: { rgb: "FFD9E8FB" } }, font: { bold: true, color: { rgb: "FF1F4E9C" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
     var bodyStyle = { border: XLSX_BORDER, alignment: { vertical: "center" } };
+    var zebraStyle = { border: XLSX_BORDER, fill: { fgColor: { rgb: "FFF4F6F9" } }, alignment: { vertical: "center" } };
     for (var R = range.s.r; R <= range.e.r; R++) {
       for (var C = range.s.c; C <= range.e.c; C++) {
         var addr = XLSX.utils.encode_cell({ r: R, c: C });
         if (!ws[addr]) ws[addr] = { t: "s", v: "" };   // 空单元格也补边框，表格线不断
-        ws[addr].s = R === 0 ? headStyle : bodyStyle;
+        ws[addr].s = R === 0 ? headStyle : ((zebra && R % 2 === 0) ? zebraStyle : bodyStyle);
       }
     }
   }
@@ -5319,7 +5320,7 @@
       aoa.push([i + 1, txt(r.dept).trim(), txt(r.name).trim(), txt(r.email).trim(), null, ecDomain(r.email), txt(r.note).trim() || null]);
     });
     var ws = XLSX.utils.aoa_to_sheet(aoa);
-    xlsxStyleSheet(ws, [{ wch: 5 }, { wch: 14 }, { wch: 10 }, { wch: 40 }, { wch: 8 }, { wch: 24 }, { wch: 20 }]);
+    xlsxStyleSheet(ws, [{ wch: 5 }, { wch: 14 }, { wch: 10 }, { wch: 40 }, { wch: 8 }, { wch: 24 }, { wch: 20 }], true);
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "帐号导出文件");
     var d = new Date();

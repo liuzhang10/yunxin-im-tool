@@ -180,6 +180,13 @@
   .perm-tags{display:flex; gap:4px; flex-wrap:wrap;}
   .perm-tags .pill{font-size:11px; line-height:18px; padding:0 8px;}
 
+  /* 工单记录列表：未处理=浅红底+红竖条，待处理=浅橙底+橙竖条（与状态徽章同色系） */
+  #tickets-tbody tr.tk-pending td{background:var(--bad-soft);}
+  #tickets-tbody tr.tk-pending td:first-child{box-shadow:inset 3px 0 0 var(--bad);}
+  #tickets-tbody tr.tk-pending:hover td{background:#fadcdc;}
+  #tickets-tbody tr.tk-waiting td{background:var(--warn-soft);}
+  #tickets-tbody tr.tk-waiting td:first-child{box-shadow:inset 3px 0 0 var(--warn);}
+  #tickets-tbody tr.tk-waiting:hover td{background:#fbe9cb;}
   /* 工单记录列表：悬停行才显示操作按钮（与采集列表一致） */
   #tickets-tbody .cl-ops{white-space:nowrap; text-align:right;}
   #tickets-tbody .cl-ops .btn{opacity:0; transition:.12s;}
@@ -188,6 +195,10 @@
   /* 采集工单列表：整行可点击编辑 */
   #cl-tbody tr{cursor:pointer;}
   #cl-tbody tr:hover{background:var(--brand-soft);}
+  /* 未开始的采集工单：浅橙底 + 左侧橙色竖条，与其它状态区分 */
+  #cl-tbody tr.cl-notstart td{background:var(--warn-soft);}
+  #cl-tbody tr.cl-notstart td:first-child{box-shadow:inset 3px 0 0 var(--warn);}
+  #cl-tbody tr.cl-notstart:hover td{background:#fbe9cb;}
   #cl-tbody td{vertical-align:middle;}
   /* 固定宽度 460px：链接没到 460px 完整显示，超过才省略；fit-content 按内容实际宽度收缩，避免百分比 max-width 参照整行导致提前截断 */
   /* 复制热区样式：采集工单网址 与 邮箱地址 共用 */
@@ -891,6 +902,7 @@
         <span class="spacer"></span>
         <button class="btn small primary" id="ec-new-btn">＋ 新增邮箱</button>
         <button class="btn small" id="ec-trash-btn" title="查看已删除的邮箱，可恢复">🗑 删除历史</button>
+        <span class="fcount" id="ec-updated" title="最近一次新增 / 编辑 / 删除 / 恢复的时间" style="margin-right:6px;"></span>
         <button class="btn small" id="ec-export-btn" title="按原 Excel 格式导出当前筛选结果">⬇ 导出 Excel</button>
       </h3>
       <div class="state-banner" id="ec-banner" style="display:none;"><span id="ec-banner-text"></span></div>
@@ -2029,6 +2041,8 @@
     var tb = $("tickets-tbody"); tb.innerHTML = "";
     slice.forEach(function(t){
       var tr = document.createElement("tr");
+      if (t.__status === "pending") tr.className = "tk-pending";        // 未处理：浅红底
+      else if (t.__status === "waiting") tr.className = "tk-waiting";   // 待处理：浅橙底
       var c1 = td(t.__date || "—"); c1.style.whiteSpace = "nowrap";
       var c2 = document.createElement("td");
       var reqName = txt(t.requester).trim();
@@ -3519,7 +3533,8 @@
     var tb = $("cl-tbody"); tb.innerHTML = "";
     slice.forEach(function(r, idx){
       var tr = document.createElement("tr");
-      tr.title = "点击编辑这条工单";
+      if (r.__st === "未开始") { tr.className = "cl-notstart"; tr.title = "未开始 · 点击编辑这条工单"; }
+      else tr.title = "点击编辑这条工单";
       tr.onclick = function(e){
         if (e.target.closest("a,button")) return;   // 链接和按钮不触发行编辑
         if (hasTextSelection()) return;             // 划选文字复制时不弹编辑框
@@ -4184,8 +4199,26 @@
     ecFillFilters();
     renderEcTable();
     if (ecSub === "stats") renderEcStats();
+    ecShowUpdate();
   }
   window.ecLoad = ecLoad;
+  /* ---------- 邮箱台账更新时间：本地记每次变更 + 云端数据最新创建时间兜底 ---------- */
+  var EC_UPD_KEY = "wb-contacts-updated-v1";
+  function ecTouchUpdate(){
+    try { localStorage.setItem(EC_UPD_KEY, new Date().toISOString()); } catch(e){}
+    ecShowUpdate();
+  }
+  function ecShowUpdate(){
+    var el = $("ec-updated"); if (!el) return;
+    var local = ""; try { local = localStorage.getItem(EC_UPD_KEY) || ""; } catch(e){}
+    // 兜底：云端记录里最新的创建时间（换设备/清缓存后仍能显示大致更新时间）
+    var cloud = "";
+    ecRows.forEach(function(r){ var s = txt(r.created_at); if (s && s > cloud) cloud = s; });
+    var v = (local && local >= cloud) ? local : cloud;
+    if (!v) { el.textContent = ""; return; }
+    el.textContent = "最近更新 " + fmtDateTime(v, true);
+    el.title = "最近一次新增 / 编辑 / 删除 / 恢复：" + fmtDateTime(v, true) + (local ? "（本机记录）" : "（按云端最新创建时间估算）");
+  }
   /* ---------- 邮箱统计子页 ---------- */
   var ecSub = "list";
   function ecSwitchSub(sub){
@@ -4467,6 +4500,7 @@
     closeEcModal();
     ecFillFilters();
     renderEcTable();
+    ecTouchUpdate();
     toast(ecEditing ? "已保存" : (emailLines.length > 1 ? "已新增 " + emailLines.length + " 个邮箱（每行一个）" : (insertedAfter ? "已在该行后新增" : "已新增")));
   });
   /* ---------- 删除历史（回收站）：删除先存档到 email_contacts_trash，可查询/恢复/彻底删除 ---------- */
@@ -4541,6 +4575,7 @@
         ectRows = ectRows.filter(function(x){ return x.id !== r.id; });
         if (ir.data && ir.data[0]) ecRows.push(ir.data[0]);
         ecFillFilters(); renderEcTable(); renderEct();
+        ecTouchUpdate();
         toast("已恢复：" + txt(r.email).trim());
       };
       var bd = document.createElement("button"); bd.className = "btn small danger"; bd.textContent = "彻底删除";
@@ -4606,6 +4641,7 @@
     closeEcModal();
     ecFillFilters();
     renderEcTable();
+    ecTouchUpdate();
     toast("已删除，可在「删除历史」中恢复");
   });
   $("ec-search").addEventListener("input", function(){ ecPage = 1; renderEcTable(); });

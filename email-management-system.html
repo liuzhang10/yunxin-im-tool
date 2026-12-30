@@ -71,6 +71,18 @@
   .btn.danger:hover{background:var(--bad-soft);}
   .btn.small{padding:4px 10px; font-size:12px; border-radius:6px;}
   .btn:disabled{opacity:.55; cursor:not-allowed;}
+  .btn.loading{opacity:.8; cursor:wait; display:inline-flex; align-items:center; gap:6px;}
+  .btn .wb-spin{width:12px; height:12px; border-width:1.5px; border-color:#f3c6c6; border-top-color:var(--bad);}
+  .wb-spin{width:18px; height:18px; border-radius:50%; border:2px solid var(--brand-soft); border-top-color:var(--brand); animation:wbSpin .7s linear infinite; flex:none;}
+  @keyframes wbSpin{to{transform:rotate(360deg);}}
+  .wb-busy-mask{position:fixed; inset:0; background:rgba(15,23,42,.18); z-index:119; opacity:0; pointer-events:none; transition:.18s;}
+  .wb-busy-mask.show{opacity:1; pointer-events:auto; cursor:wait;}
+  .wb-busy{position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(.96); z-index:120; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 16px 44px rgba(15,23,42,.22); padding:18px 22px; min-width:270px; max-width:360px; opacity:0; pointer-events:none; transition:.18s;}
+  .wb-busy.show{opacity:1; transform:translate(-50%,-50%) scale(1);}
+  .wb-busy-row{display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--text);}
+  .wb-busy-bar{height:5px; border-radius:99px; background:var(--brand-soft); margin-top:12px; overflow:hidden;}
+  .wb-busy-bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,#2f6fed,#4d84f7); border-radius:99px; transition:width .2s;}
+  .wb-busy-sub{font-size:11px; color:var(--sub); margin-top:7px;}
 
   /* 侧栏布局：左侧固定菜单 + 右侧内容，不再占用列表纵向空间 */
   #appView{display:flex; align-items:flex-start; gap:16px; max-width:1440px;}
@@ -227,6 +239,10 @@
   /* 邮箱地址列表：整行可点编辑 + 视觉优化 */
   #ec-tbody tr{cursor:pointer;}
   #ec-tbody tr:hover{background:var(--brand-soft);}
+  #ec-tbody tr.ec-row-sel td{background:#edf4ff;}
+  #ec-tbody tr.ec-editing{user-select:none; -webkit-user-select:none;}
+  #ec-tbody tr.ec-editing .cl-copy{display:none;}   /* 编辑模式隐藏隐形复制按钮，避免挡住整行勾选 */
+  #ec-tbody tr.ec-editing:hover td{background:var(--brand-soft);}
   #ec-tbody td{vertical-align:middle;}
   #ec-tbody .ec-seq{color:var(--gray); font-size:12px; font-variant-numeric:tabular-nums;}
   #ec-tbody .ec-none{color:var(--gray);}
@@ -1541,6 +1557,12 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="wb-busy-mask" id="wb-busy-mask"></div>
+<div class="wb-busy" id="wb-busy" role="status" aria-live="polite">
+  <div class="wb-busy-row"><i class="wb-spin"></i><span id="wb-busy-title">处理中…</span></div>
+  <div class="wb-busy-bar"><i id="wb-busy-bar"></i></div>
+  <div class="wb-busy-sub" id="wb-busy-sub"></div>
+</div>
 
 <script>
 (function(){
@@ -1561,6 +1583,36 @@
   function toast(msg){
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
     setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+  /* 批量操作加载动画 + 进度 */
+  function wbBusyShow(title, sub){
+    $("wb-busy-title").textContent = title || "处理中…";
+    $("wb-busy-sub").textContent = sub || "";
+    $("wb-busy-bar").style.width = "0%";
+    $("wb-busy-mask").classList.add("show");
+    $("wb-busy").classList.add("show");
+  }
+  function wbBusyStep(done, total){
+    var pct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
+    $("wb-busy-bar").style.width = pct + "%";
+    $("wb-busy-sub").textContent = "已处理 " + done + " / " + total + " · " + pct + "%";
+  }
+  function wbBusyHide(){
+    $("wb-busy-mask").classList.remove("show");
+    $("wb-busy").classList.remove("show");
+  }
+  function btnBusy(btn, on, text){
+    if (!btn) return;
+    if (on) {
+      if (btn.dataset.origHtml == null) btn.dataset.origHtml = btn.innerHTML;
+      btn.classList.add("loading");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="wb-spin"></i>' + esc(text || "处理中…");
+    } else {
+      if (btn.dataset.origHtml != null) { btn.innerHTML = btn.dataset.origHtml; delete btn.dataset.origHtml; }
+      btn.classList.remove("loading");
+      btn.disabled = false;
+    }
   }
   function esc(s){
     return txt(s).replace(/[&<>"']/g, function(c){
@@ -4373,6 +4425,12 @@
   /* ---------- 邮箱地址（部门 / 人员台账，Supabase email_contacts 表实时读写） ---------- */
   var EC_SQL = "create table if not exists public.email_contacts (\n  id bigint generated always as identity primary key,\n  dept text,\n  name text,\n  email text not null,\n  vendor text,\n  note text,\n  created_at timestamptz default now()\n);\ngrant select, insert, update, delete on public.email_contacts to authenticated;\nalter table public.email_contacts enable row level security;\ndrop policy if exists \"email_contacts_perm\" on public.email_contacts;\ncreate policy \"email_contacts_perm\" on public.email_contacts\n  for all to authenticated using (public.has_perm('contacts')) with check (public.has_perm('contacts'));";
   window.EC_SQL = EC_SQL;
+  var EC_SORT_SQL = "alter table public.email_contacts add column if not exists sort_order double precision;\nupdate public.email_contacts set sort_order = id where sort_order is null;";
+  window.EC_SORT_SQL = EC_SORT_SQL;
+  var ecSortReady = true;   // 云端是否已有 sort_order 列（决定插入位置能否持久化）
+  function ecSortBanner(){
+    ecBanner('邮箱排序尚未持久化到云端：行内插入的位置刷新后会回到末尾。请在 Supabase SQL Editor 执行一次下方语句（可重复执行，不丢数据）：<code style="display:block; margin:6px 0; padding:8px 10px; background:rgba(0,0,0,.05); border-radius:6px; font-size:12px; white-space:pre-wrap;">' + esc(EC_SORT_SQL) + '</code><button class="btn small primary" onclick="mmCopyText(EC_SORT_SQL, \'SQL 已复制\'\)">复制 SQL</button> <button class="btn small" onclick="ecBanner(\'\')">知道了</button>', true);
+  }
   var EC_PAGE = 50;
   var ecRows = [];
   var ecPage = 1;   // 已加载页数（滚动到底自动 +1，累积显示）
@@ -4422,8 +4480,18 @@
   async function ecFetchAll(){
     var all = [], from = 0, PAGE = 1000;
     for (;;) {
-      var res = await db.from("email_contacts").select("*").order("id", { ascending: true }).range(from, from + PAGE - 1);
-      if (res.error) return { data: all, error: res.error };
+      var q = db.from("email_contacts").select("*").order(ecSortReady ? "sort_order" : "id", { ascending: true });
+      if (ecSortReady) q = q.order("id", { ascending: true });
+      var res = await q.range(from, from + PAGE - 1);
+      if (res.error) {
+        var msg = res.error.message || "";
+        if (ecSortReady && /sort_order/i.test(msg) && /(does not exist|column|schema cache)/i.test(msg)) {
+          ecSortReady = false;
+          ecSortBanner();
+          return ecFetchAll();   // 降级按 id 读取，列表仍可用
+        }
+        return { data: all, error: res.error };
+      }
       var batch = res.data || [];
       all = all.concat(batch);
       if (batch.length < PAGE) break;
@@ -4454,7 +4522,7 @@
     ecRows = res.data || [];
     if (!ecRows.length) {
       ecBanner('云端暂无邮箱地址数据。点右上「＋ 新增邮箱」开始录入。', false);
-    } else {
+    } else if (ecSortReady) {
       ecBanner("");
     }
     ecFillFilters();
@@ -4589,6 +4657,7 @@
     ecBuildDomColors();
   }
   var ecEditMode = false;   // 默认不带勾选列；点「✎ 编辑」进入多选模式
+  var ecLastSelId = null;   // Shift 区间多选的锚点行
   var ecSelected = {};      // 多选删除：{ [id]: true }，按 id 保留勾选（切换筛选/加载更多不丢）
   function ecSelIds(){ return Object.keys(ecSelected).filter(function(k){ return ecSelected[k]; }); }
   function ecSyncSelUI(loaded){
@@ -4596,6 +4665,7 @@
     var all = $("ec-check-all"), btn = $("ec-batch-del");
     if (!ecEditMode) {
       ecSelected = {};
+      ecLastSelId = null;
       all.checked = false; all.indeterminate = false;
       btn.style.display = "none";
       return;
@@ -4615,6 +4685,28 @@
     Array.prototype.forEach.call(document.querySelectorAll("#ec-tbody input.ec-row-check"), function(c){
       c.checked = !!ecSelected[c.getAttribute("data-id")];
     });
+    Array.prototype.forEach.call(document.querySelectorAll("#ec-tbody tr"), function(tr){
+      var c = tr.querySelector("input.ec-row-check");
+      if (c) tr.classList.toggle("ec-row-sel", !!ecSelected[c.getAttribute("data-id")]);
+    });
+  }
+  function ecClearTextSelection(){
+    var s = window.getSelection && window.getSelection();
+    if (s && s.removeAllRanges) { try { s.removeAllRanges(); } catch(e){} }
+  }
+  // 勾选/取消一行；按住 Shift 时从上次锚点行到当前行整段勾选（或取消）
+  function ecPickRow(r, idx, slice, checked, shift){
+    ecClearTextSelection();
+    if (shift && ecLastSelId != null) {
+      var a = -1;
+      slice.forEach(function(x, i){ if (x.id === ecLastSelId) a = i; });
+      if (a >= 0) {
+        var lo = Math.min(a, idx), hi = Math.max(a, idx);
+        for (var i = lo; i <= hi; i++) ecSelected[slice[i].id] = checked;
+      } else ecSelected[r.id] = checked;
+    } else ecSelected[r.id] = checked;
+    ecLastSelId = r.id;
+    ecSyncSelUI(slice);
   }
   $("ec-edit-mode").addEventListener("click", function(){
     ecEditMode = !ecEditMode;
@@ -4631,11 +4723,25 @@
     var seqMap = {};
     ecRows.forEach(function(r, i){ seqMap[r.id] = i + 1; });
     var tb = $("ec-tbody"); tb.innerHTML = "";
-    slice.forEach(function(r){
+    slice.forEach(function(r, idx){
       var tr = document.createElement("tr");
-      tr.title = "点击编辑这条记录";
+      if (ecEditMode) tr.classList.add("ec-editing");
+      tr.title = ecEditMode ? "点击整行勾选 / 取消，按住 Shift 可连续多选" : "点击编辑这条记录";
+      if (ecEditMode) {
+        // 编辑模式下从 mousedown 起禁止浏览器产生文本选区（Shift 连选也不选字）
+        tr.onmousedown = function(e){
+          if (e.target.closest("a,button,input")) return;
+          e.preventDefault();
+          ecClearTextSelection();
+        };
+      }
       tr.onclick = function(e){
         if (e.target.closest("a,button,input")) return;
+        if (ecEditMode) {
+          ecClearTextSelection();
+          ecPickRow(r, idx, slice, !ecSelected[r.id], e.shiftKey);
+          return;
+        }
         if (hasTextSelection()) return;
         openEcModal(r);
       };
@@ -4643,8 +4749,13 @@
       c0.style.display = ecEditMode ? "" : "none";
       var cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "ec-row-check"; cb.setAttribute("data-id", r.id); cb.style.cssText = "accent-color:var(--brand); cursor:pointer;";
       cb.checked = !!ecSelected[r.id];
-      cb.title = "勾选以批量删除";
-      cb.onclick = function(e){ e.stopPropagation(); ecSelected[r.id] = cb.checked; ecSyncSelUI(slice); };
+      cb.title = "勾选以批量删除（Shift 可连续多选）";
+      cb.onmousedown = function(e){ if (e.shiftKey) { e.preventDefault(); ecClearTextSelection(); } };
+      cb.onclick = function(e){
+        e.stopPropagation();
+        if (e.shiftKey) e.preventDefault();
+        ecPickRow(r, idx, slice, cb.checked, e.shiftKey);
+      };
       c0.appendChild(cb);
       var c1 = document.createElement("td"); c1.className = "ec-seq";
       c1.textContent = seqMap[r.id] || "";
@@ -4654,6 +4765,7 @@
         var dt = document.createElement("span"); dt.className = "ec-dept-tag " + ecDeptColor(dept);
         dt.textContent = dept; dt.title = dept + "（点击筛选该部门）";
         dt.onclick = function(e){
+          if (ecEditMode) return;   // 编辑模式下点整行统一勾选
           e.stopPropagation();
           $("ec-dept").value = dept; ecPage = 1; renderEcTable();
         };
@@ -4672,6 +4784,7 @@
       var wrap = document.createElement("div"); wrap.className = "cl-url-wrap";
       wrap.title = "点击空白区域复制邮箱";
       wrap.onclick = function(e){
+        if (ecEditMode) return;   // 编辑模式下点整行统一勾选，不触发复制
         if (e.target.closest("button")) return;
         if (hasTextSelection()) return;
         e.stopPropagation();
@@ -4756,6 +4869,39 @@
   } });
   var enPicker = clMakePeoplePicker({ p: "en", field: "ecm-name", key: "name", col: "name", label: "姓名", placeholder: "选择姓名", lsPrefix: "wb-contacts-", unit: " 个", record: "邮箱记录", table: "email_contacts", rows: function(){ return ecRows; }, keyFn: function(r){ return txt(r.name).trim(); }, deptOf: function(){ return $("ecm-dept").value; }, rerender: function(){ ecFillFilters(); renderEcTable(); } });
   var ecInsertAfter = null;   // 行内＋新增：插到该行后面（null = 追加到末尾）
+  // 云端排序位置（sort_order）：行内插入取前后两行中点，保证刷新后顺序不丢
+  function ecSortVal(r){
+    if (r && typeof r.sort_order === "number" && isFinite(r.sort_order)) return r.sort_order;
+    return r && r.id ? Number(r.id) : 0;
+  }
+  function ecMaxSort(){
+    var m = 0;
+    ecRows.forEach(function(r){ var v = ecSortVal(r); if (v > m) m = v; });
+    return m;
+  }
+  function ecNextSortOrders(afterRow, n){
+    if (!afterRow) {
+      var tail = [], m = ecMaxSort();
+      for (var k = 0; k < n; k++) tail.push(m + 1 + k);
+      return tail;
+    }
+    var ai = ecRows.indexOf(afterRow);
+    var prev = ai >= 0 ? ecSortVal(ecRows[ai]) : ecMaxSort();
+    var next = (ai >= 0 && ai + 1 < ecRows.length) ? ecSortVal(ecRows[ai + 1]) : null;
+    if (next !== null && next - prev < 1e-6) return null;   // 精度耗尽，需先重排
+    var hi = next === null ? prev + 1 : next;
+    var arr = [];
+    for (var i = 0; i < n; i++) arr.push(prev + (hi - prev) * (i + 1) / (n + 1));
+    return arr;
+  }
+  async function ecRebalanceSort(){
+    var jobs = [];
+    ecRows.forEach(function(r, i){
+      r.sort_order = (i + 1) * 1024;
+      jobs.push(db.from("email_contacts").update({ sort_order: r.sort_order }).eq("id", r.id));
+    });
+    await Promise.all(jobs);
+  }
   function openEcModal(r, afterRow){
     ecEditing = r || null;
     ecInsertAfter = (!r && afterRow) ? afterRow : null;
@@ -4790,14 +4936,27 @@
       return ecRows.some(function(r){ return (!ecEditing || r.id !== ecEditing.id) && txt(r.email).trim().toLowerCase() === u.toLowerCase(); });
     });
     if (dupList.length && !window.confirm("云端已存在 " + dupList.length + " 个相同邮箱（" + dupList.slice(0, 3).join("、") + (dupList.length > 3 ? " 等" : "") + "），仍要保存吗？")) return;
-    // vendor 字段不在弹窗展示：编辑时保留原值，新增为空
-    function ecPayload(u){
-      return { dept: dept, name: name, email: u, vendor: ecEditing ? (txt(ecEditing.vendor).trim() || null) : null, note: $("ecm-note").value.trim() || null };
+    // vendor 字段不在弹窗展示：编辑时保留原值，新增为空；sort_order 仅新增时写入
+    function ecPayload(u, so){
+      var p = { dept: dept, name: name, email: u, vendor: ecEditing ? (txt(ecEditing.vendor).trim() || null) : null, note: $("ecm-note").value.trim() || null };
+      if (!ecEditing && ecSortReady && so != null) p.sort_order = so;
+      return p;
     }
     var btn = this; btn.disabled = true;
+    var sos = null;
+    if (!ecEditing && ecSortReady) {
+      sos = ecNextSortOrders(ecInsertAfter, emailLines.length);
+      if (sos === null) { await ecRebalanceSort(); sos = ecNextSortOrders(ecInsertAfter, emailLines.length); }
+    }
     var res;
     if (ecEditing) res = await db.from("email_contacts").update(ecPayload(emailLines[0])).eq("id", ecEditing.id).select();
-    else res = await db.from("email_contacts").insert(emailLines.map(ecPayload)).select();
+    else {
+      res = await db.from("email_contacts").insert(emailLines.map(function(u, i){ return ecPayload(u, sos ? sos[i] : null); })).select();
+      if (res.error && ecSortReady && /sort_order/i.test(res.error.message || "")) {
+        ecSortReady = false; ecSortBanner();
+        res = await db.from("email_contacts").insert(emailLines.map(function(u){ return ecPayload(u, null); })).select();
+      }
+    }
     btn.disabled = false;
     if (res.error) { toast("保存失败：" + res.error.message); return; }
     if (ecEditing) {
@@ -4805,7 +4964,7 @@
       ecRows = ecRows.map(function(r){ return r.id === ecEditing.id ? row : r; });
     } else if (res.data && res.data.length) {
       if (ecInsertAfter) {
-        // 行内＋新增：插入到该行后面（本地列表位置；云端按 id 排序，刷新后回到末尾）
+        // 行内＋新增：按 sort_order 插到该行后（云端持久化，刷新/换设备位置不变）
         var ai = ecRows.indexOf(ecInsertAfter);
         if (ai >= 0) ecRows.splice.apply(ecRows, [ai + 1, 0].concat(res.data));
         else res.data.forEach(function(r){ ecRows.push(r); });
@@ -4922,7 +5081,14 @@
       if (isDel) {
         addBtn("恢复", "", "恢复到邮箱列表", async function(){
           var btn = this; btn.disabled = true;
-          var ir = await db.from("email_contacts").insert([{ dept: txt(r.dept).trim() || null, name: txt(r.name).trim() || null, email: txt(r.email).trim(), vendor: txt(r.vendor).trim() || null, note: txt(r.note).trim() || null }]).select();
+          var restoreRow = { dept: txt(r.dept).trim() || null, name: txt(r.name).trim() || null, email: txt(r.email).trim(), vendor: txt(r.vendor).trim() || null, note: txt(r.note).trim() || null };
+          if (ecSortReady) restoreRow.sort_order = ecMaxSort() + 1;
+          var ir = await db.from("email_contacts").insert([restoreRow]).select();
+          if (ir.error && ecSortReady && /sort_order/i.test(ir.error.message || "")) {
+            ecSortReady = false; ecSortBanner();
+            delete restoreRow.sort_order;
+            ir = await db.from("email_contacts").insert([restoreRow]).select();
+          }
           if (ir.error) { btn.disabled = false; toast("恢复失败：" + ir.error.message); return; }
           // 恢复后写一条「新增」记录，并移除原「删除」记录（避免重复恢复）
           await ecLogAction("insert", ir.data && ir.data.length ? ir.data : [r]);
@@ -5015,28 +5181,49 @@
     if (!rows.length) return;
     var sample = rows.slice(0, 3).map(function(r){ return txt(r.email).trim(); });
     if (!window.confirm("确定删除选中的 " + rows.length + " 个邮箱？\n" + sample.join("、") + (rows.length > 3 ? " 等" : "") + "\n\n删除后可在「操作记录」中查询和恢复。")) return;
-    var btn = this; btn.disabled = true;
+    var btn = this;
+    btnBusy(btn, true, "删除中…");
+    wbBusyShow("正在批量删除邮箱", "共 " + rows.length + " 条 · 先写操作记录再删除");
     var ok = 0, fail = 0, setupNeeded = false, done = {};
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      // 先写「删除」操作记录，再删主表；写日志失败则不删该条，保证可追溯可恢复
-      var lr = await db.from("email_contacts_log").insert([ectLogPayload("delete", r)]).select();
-      if (lr.error) {
-        fail++;
-        if (ectMissing(lr.error.message) || /permission denied/i.test(lr.error.message)) { setupNeeded = true; break; }
-        continue;
+    try {
+      // 每批 100 条：批量写日志 + 批量删主表，避免逐条串行导致长时间无响应
+      for (var offset = 0; offset < rows.length; offset += 100) {
+        var chunk = rows.slice(offset, offset + 100);
+        var ids = chunk.map(function(r){ return r.id; });
+        // 先写「删除」操作记录，写日志失败则不删该批，保证可追溯可恢复
+        var lr = await db.from("email_contacts_log")
+          .insert(chunk.map(function(r){ return ectLogPayload("delete", r); })).select();
+        if (lr.error) {
+          fail += chunk.length;
+          if (ectMissing(lr.error.message) || /permission denied/i.test(lr.error.message)) setupNeeded = true;
+          break;
+        }
+        var dr = await db.from("email_contacts").delete().in("id", ids).select("id");
+        var deleted = {};
+        (dr.data || []).forEach(function(x){ if (x && x.id != null) deleted[x.id] = 1; });
+        // 回滚未真正删除的日志，避免操作记录出现「已删除」但主表仍在的脏数据
+        var logs = lr.data || [];
+        var rollback = [];
+        logs.forEach(function(g, idx){
+          var oid = g && g.orig_id != null ? g.orig_id : ids[idx];
+          if (oid == null || !deleted[oid]) rollback.push(g.id);
+        });
+        rollback = rollback.filter(function(x){ return x != null; });
+        if (rollback.length) await db.from("email_contacts_log").delete().in("id", rollback);
+        var nOk = Object.keys(deleted).length;
+        Object.keys(deleted).forEach(function(id){ done[id] = 1; delete ecSelected[id]; });
+        ok += nOk;
+        fail += chunk.length - nOk;
+        wbBusyStep(Math.min(offset + chunk.length, rows.length), rows.length);
+        if (setupNeeded) break;
       }
-      var dr = await db.from("email_contacts").delete().eq("id", r.id).select();
-      var logId = lr.data && lr.data[0] && lr.data[0].id;
-      if (dr.error || !dr.data || !dr.data.length) {
-        if (logId != null) await db.from("email_contacts_log").delete().eq("id", logId);
-        fail++; continue;
-      }
-      delete ecSelected[r.id];
-      done[r.id] = 1;
-      ok++;
+    } catch (err) {
+      fail += rows.length - ok;
+      toast("批量删除异常：" + (err && err.message ? err.message : "未知错误"));
+    } finally {
+      btnBusy(btn, false);
+      wbBusyHide();
     }
-    btn.disabled = false;
     ecRows = ecRows.filter(function(r){ return !done[r.id]; });
     ecFillFilters();
     renderEcTable();
@@ -5253,12 +5440,23 @@
     var names = Object.keys(fsSelected);
     if (!names.length) return;
     if (!window.confirm("删除所选 " + names.length + " 个文件？\n云端文件删除后不可恢复。")) return;
-    var btn = this; btn.disabled = true;
-    var dr = await db.storage.from(FS_BUCKET).remove(names);
-    btn.disabled = false;
-    if (dr.error) { toast("批量删除失败：" + dr.error.message); return; }
+    var btn = this;
+    btnBusy(btn, true, "删除中…");
+    wbBusyShow("正在批量删除文件", "共 " + names.length + " 个文件，云端删除后不可恢复");
+    var dr = null, err = null;
+    try {
+      // 分批删除，避免单次请求文件过多，同时更新进度
+      for (var i = 0; i < names.length; i += 50) {
+        var part = names.slice(i, i + 50);
+        dr = await db.storage.from(FS_BUCKET).remove(part);
+        if (dr.error) { err = dr.error; break; }
+        wbBusyStep(Math.min(i + 50, names.length), names.length);
+      }
+    } catch (e) { err = e; }
+    finally { btnBusy(btn, false); wbBusyHide(); }
+    if (err) { toast("批量删除失败：" + (err.message || "未知错误")); return; }
     var removed = {};
-    (dr.data || []).forEach(function(x){ removed[x && x.name ? x.name : x] = 1; });
+    (dr && dr.data || []).forEach(function(x){ removed[x && x.name ? x.name : x] = 1; });
     // 以云端返回为准清本地；返回为空时按请求名单清（部分 SDK 版本 data 为对象数组）
     var gone = Object.keys(removed).length ? removed : null;
     fsRows = fsRows.filter(function(f){ return gone ? !gone[f.name] : names.indexOf(f.name) === -1; });

@@ -4216,7 +4216,7 @@
     ecRows.forEach(function(r){ var s = txt(r.created_at); if (s && s > cloud) cloud = s; });
     var v = (local && local >= cloud) ? local : cloud;
     if (!v) { el.textContent = ""; return; }
-    el.textContent = "最近更新 " + fmtDateTime(v, true);
+    el.textContent = "最近更新 " + fmtDateOnly(v);   // 只显示到天；悬停可看完整时刻
     el.title = "最近一次新增 / 编辑 / 删除 / 恢复：" + fmtDateTime(v, true) + (local ? "（本机记录）" : "（按云端最新创建时间估算）");
   }
   /* ---------- 邮箱统计子页 ---------- */

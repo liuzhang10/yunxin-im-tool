@@ -214,7 +214,7 @@
   #cl-tbody .cl-ops .btn{opacity:0; transition:.12s;}
   #cl-tbody tr:hover .cl-ops .btn{opacity:1;}
   #cl-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}
-  /* 采集人：头像圈+姓名；负责人：浅色姓名标签 */
+  /* 提出人：头像圈+姓名；负责人：浅色姓名标签 */
   .cl-person{display:inline-flex; align-items:center; gap:6px; max-width:220px;}
   #tickets-tbody td .cl-person .nm{font-weight:400;}
   .cl-person .ava{width:22px; height:22px; border-radius:50%; background:var(--brand-soft); color:var(--brand); font-size:11px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; flex:none;}
@@ -891,9 +891,9 @@
           <button class="btn small" id="cl-export-btn" title="导出当前筛选结果为 Excel">⬇ 导出 Excel</button>
         </h3>
         <div class="filters">
-          <input type="text" id="cl-search" placeholder="搜索网址 / 采集人 / 说明…" style="width:220px;">
+          <input type="text" id="cl-search" placeholder="搜索网址 / 提出人 / 说明…" style="width:220px;">
           <select id="cl-status"><option value="">全部状态</option></select>
-          <select id="cl-person"><option value="">全部采集人</option></select>
+          <select id="cl-person"><option value="">全部提出人</option></select>
           <select id="cl-owner"><option value="">全部负责人</option></select>
           <button class="btn small" id="cl-clear-filter" style="display:none;">✕ 清除筛选</button>
           <span class="fcount" id="cl-count"></span>
@@ -902,7 +902,7 @@
           <table>
             <thead><tr>
               <th style="width:52px;">序号</th>
-              <th style="width:100px;">采集人</th>
+              <th style="width:100px;">提出人</th>
               <th>来源网址</th>
               <th style="width:86px;">负责人</th>
               <th style="width:100px;">状态</th>
@@ -934,7 +934,7 @@
           <div id="cl-chart-status"></div>
         </div>
         <div class="card">
-          <h3><span class="dot"></span>采集人 Top 10 · 完成任务数（点击查看工单）</h3>
+          <h3><span class="dot"></span>提出人 Top 10 · 工单数（点击查看工单）</h3>
           <div id="cl-chart-people"></div>
         </div>
       </div>
@@ -1256,10 +1256,10 @@
     <div class="modal" style="width:640px;">
       <h3 id="clm-title">新增采集工单</h3>
       <div class="fgrid">
-        <div class="fitem"><label>采集人 <span class="pp-hint">下拉可增改删</span></label>
+        <div class="fitem"><label>提出人 <span class="pp-hint">下拉可增改删</span></label>
           <input type="hidden" id="clm-name">
           <div class="pp-select placeholder" id="cn-trigger">
-            <span class="pp-text" id="cn-text">选择采集人</span><span class="pp-arrow">▾</span>
+            <span class="pp-text" id="cn-text">选择提出人</span><span class="pp-arrow">▾</span>
           </div>
           <div class="pp-pop hidden" id="cn-pop">
             <div class="pp-search"><input type="text" id="cn-search" placeholder="搜索或输入新名字，回车添加" autocomplete="off"></div>
@@ -2075,7 +2075,7 @@
       var row = document.createElement("div"); row.className = "bar-row";
       if (onClick) {
         row.style.cursor = "pointer";
-        row.title = "点击查看「" + it.label + "」的工单";
+        row.title = it.tip || ("点击查看「" + it.label + "」的工单");
         row.onclick = function(){ onClick(it.label); };
       }
       var l = document.createElement("div"); l.className = "bl"; l.textContent = it.label; l.title = it.label;
@@ -3726,9 +3726,12 @@
     var gs = groupCount(clRows, function(r){ return r.__st; });
     var stItems = gs.order.map(function(k){ return { label: k, value: gs.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 8);
     bars("cl-chart-status", stItems, "linear-gradient(90deg,#f5a623,#f7c873)", function(label){ clSetFilter("cl-status", label); });
-    // 采集人 Top10（完成任务数）
-    var gp = groupCount(doneRows, function(r){ return r.__n || "未署名"; });
-    var pItems = gp.order.map(function(k){ return { label: k, value: gp.map[k] }; }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
+    // 提出人 Top10（全部工单数，与点击筛选结果一致；悬停附完成数）
+    var gp = groupCount(clRows, function(r){ return r.__n || "未署名"; });
+    var gpDone = groupCount(doneRows, function(r){ return r.__n || "未署名"; });
+    var pItems = gp.order.map(function(k){
+      return { label: k, value: gp.map[k], tip: "共 " + gp.map[k] + " 单 · 完成 " + (gpDone.map[k] || 0) + " 单 · 点击查看" };
+    }).sort(function(a, b){ return b.value - a.value; }).slice(0, 10);
     bars("cl-chart-people", pItems, null, function(label){ clSetFilter("cl-person", label === "未署名" ? "" : label); });
     // 域名 Top10（工单数）
     var byDom = {};
@@ -3746,7 +3749,7 @@
     });
     // 筛选下拉
     var gpe = groupCount(clRows, function(r){ return r.__n; });
-    clFillSelect("cl-person", gpe.order.map(function(k){ return { v: k, c: gpe.map[k] }; }).sort(function(a, b){ return b.c - a.c; }), "全部采集人");
+    clFillSelect("cl-person", gpe.order.map(function(k){ return { v: k, c: gpe.map[k] }; }).sort(function(a, b){ return b.c - a.c; }), "全部提出人");
     var gow = groupCount(clRows, function(r){ return txt(r.owner).trim(); });
     clFillSelect("cl-owner", gow.order.map(function(k){ return { v: k, c: gow.map[k] }; }).sort(function(a, b){ return b.c - a.c; }), "全部负责人");
     var gst = groupCount(clRows, function(r){ return r.__st; });
@@ -3894,7 +3897,7 @@
     });
   });
 
-  /* ---------- 采集人 / 负责人下拉（仿工单提出人，现有数据生成，可增改删） ---------- */
+  /* ---------- 提出人 / 负责人下拉（仿工单提出人，现有数据生成，可增改删） ---------- */
   function clMakePeoplePicker(cfg){
     var CUSTOM = (cfg.lsPrefix || "wb-collect-") + cfg.key + "-custom-v1";
     var HIDDEN = (cfg.lsPrefix || "wb-collect-") + cfg.key + "-hidden-v1";
@@ -4095,7 +4098,7 @@
     });
     return { set: setValue, close: close, refresh: render, reset: function(){ manage = false; } };
   }
-  var cnPicker = clMakePeoplePicker({ p: "cn", field: "clm-name", key: "name", col: "name", label: "采集人", placeholder: "选择采集人", keyFn: function(r){ return r.__n; }, rows: function(){ return clRows; }, decorate: clDecorate });
+  var cnPicker = clMakePeoplePicker({ p: "cn", field: "clm-name", key: "name", col: "name", label: "提出人", placeholder: "选择提出人", keyFn: function(r){ return r.__n; }, rows: function(){ return clRows; }, decorate: clDecorate });
   var coPicker = clMakePeoplePicker({ p: "co", field: "clm-owner", key: "owner", col: "owner", label: "负责人", placeholder: "选择负责人", keyFn: function(r){ return txt(r.owner).trim(); }, rows: function(){ return clRows; }, decorate: clDecorate });
 
   /* ---------- 采集工单弹窗（新增 / 编辑） ---------- */
@@ -4265,7 +4268,7 @@
       // 新增：每行网址生成一个独立工单（不再把多行合并进一个工单）
       var newVals = urlLines.map(clmVals);
       var dupCnt = newVals.filter(function(v){ return clRows.some(function(r){ return clKey(r) === clKey(v); }); }).length;
-      if (dupCnt && !window.confirm("有 " + dupCnt + " 条与已有工单的 网址+采集人 相同，仍要新增吗？")) { btn.disabled = false; return; }
+      if (dupCnt && !window.confirm("有 " + dupCnt + " 条与已有工单的 网址+提出人 相同，仍要新增吗？")) { btn.disabled = false; return; }
       var ir = await db.from("collect_tasks").insert(newVals.map(clRowPayload)).select();
       btn.disabled = false;
       if (ir.error) {

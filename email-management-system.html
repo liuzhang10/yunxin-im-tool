@@ -287,16 +287,32 @@
   #tickets-tbody .cl-ops .btn{opacity:0; transition:.12s;}
   #tickets-tbody tr:hover .cl-ops .btn{opacity:1;}
 
-  /* 采集工单列表：整行可点击编辑 */
+  /* 邮箱采集工单列表：整行可点击编辑；与工单记录列表同一套视觉（浅蓝灰渐变表头 + 轻量状态着色 + 淡斑马纹） */
+  #sec-collect .table-scroll{border-color:#e4e9f1; border-radius:12px; background:#fff;}
+  #sec-collect thead th{background:linear-gradient(180deg,#f8fafd 0%,#f1f5fb 100%); color:#51607a; font-size:12px; letter-spacing:.2px; padding:11px 14px; border-bottom:1px solid #e1e8f2;}
+  #sec-collect thead th:last-child{text-align:right;}
   #cl-tbody tr{cursor:pointer;}
-  #cl-tbody tr:hover{background:var(--brand-soft);}
-  /* 未开始的采集工单：浅橙底 + 左侧橙色竖条，与其它状态区分 */
-  #cl-tbody tr.cl-notstart td{background:var(--warn-soft);}
-  #cl-tbody tr.cl-notstart td:first-child{box-shadow:inset 3px 0 0 var(--warn);}
-  #cl-tbody tr.cl-notstart:hover td{background:#fbe9cb;}
-  #cl-tbody td{vertical-align:middle;}
+  #cl-tbody td{padding:12px 14px; vertical-align:middle; font-size:13px; color:#344256; line-height:1.55; border-bottom:1px solid #eef2f7;}
+  #cl-tbody tr:last-child td{border-bottom:none;}
+  #cl-tbody tr:nth-child(even):not(.cl-notstart) td{background:#fafcfe;}
+  #cl-tbody tr:not(.cl-notstart):hover td{background:#f1f6ff;}
+  /* 未开始的邮箱采集工单：淡橙底 + 左侧橙色竖条，与其它状态区分 */
+  #cl-tbody tr.cl-notstart td{background:#fff9f0; border-bottom-color:#f8e3c6;}
+  #cl-tbody tr.cl-notstart:nth-child(even) td{background:#fff5e6;}
+  #cl-tbody tr.cl-notstart td:first-child{box-shadow:inset 3px 0 0 #e8963c;}
+  #cl-tbody tr.cl-notstart:hover td{background:#ffeed6;}
+  #cl-tbody .cl-seq{display:inline-block; min-width:26px; padding:1px 7px; border-radius:6px; background:#f1f4f8; color:#5b6676; font-size:11.5px; font-weight:600; text-align:center; font-variant-numeric:tabular-nums; line-height:1.5;}
+  #cl-tbody tr.cl-notstart .cl-seq{background:#ffe6c2; color:#9a5a12;}
+  #cl-tbody .cl-person .ava{width:24px; height:24px; font-size:11.5px; background:linear-gradient(135deg,#e9f2ff,#d8e6ff); color:#2f5fb3;}
+  #cl-tbody .cl-owner-tag:not(.none){background:#f3f6fa; border-radius:999px; padding:2px 9px 2px 7px; color:#51607a;}
+  #cl-tbody .pill{display:inline-block; min-width:54px; text-align:center; font-size:11.5px; line-height:22px; padding:0 10px; border-radius:999px; white-space:nowrap;}
+  #cl-tbody .cl-url-wrap{margin:1px 0;}
+  #cl-tbody .cl-note{max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#5b6676; font-size:12.5px;}
+  #cl-tbody .cl-ops{white-space:nowrap; text-align:right;}
+  #cl-tbody .cl-ops .btn{opacity:0; transition:.12s; padding:4px 11px;}
+  #cl-tbody tr:hover .cl-ops .btn{opacity:1;}
   /* 固定宽度 460px：链接没到 460px 完整显示，超过才省略；fit-content 按内容实际宽度收缩，避免百分比 max-width 参照整行导致提前截断 */
-  /* 复制热区样式：采集工单网址 与 邮箱地址 共用 */
+  /* 复制热区样式：邮箱采集工单网址 与 邮箱地址 共用 */
   #cl-tbody .cl-url-wrap, #ec-tbody .cl-url-wrap{display:flex; align-items:center; gap:6px; max-width:460px; width:fit-content; cursor:copy; border-radius:6px; transition:.12s;}
   #cl-tbody .cl-url-wrap:hover, #ec-tbody .cl-url-wrap:hover{background:rgba(37,99,235,.06);}
   #cl-tbody .cl-url-wrap a{flex:0 1 auto; max-width:430px; min-width:0; color:var(--brand); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;}
@@ -305,10 +321,6 @@
   #cl-tbody .cl-copy, #ec-tbody .cl-copy{border:none; background:transparent; color:var(--sub); font-size:12px; padding:2px 5px; border-radius:5px; cursor:pointer; flex:none; opacity:0; transition:.12s;}
   #cl-tbody tr:hover .cl-copy, #ec-tbody tr:hover .cl-copy{opacity:1;}
   #cl-tbody .cl-copy:hover, #ec-tbody .cl-copy:hover{background:#fff; color:var(--brand);}
-  #cl-tbody .cl-ops{white-space:nowrap; text-align:right;}
-  #cl-tbody .cl-ops .btn{opacity:0; transition:.12s;}
-  #cl-tbody tr:hover .cl-ops .btn{opacity:1;}
-  #cl-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}
   /* 提出人：头像圈+姓名；负责人：浅色姓名标签 */
   .cl-person{display:inline-flex; align-items:center; gap:6px; max-width:220px;}
   #tickets-tbody td .cl-person .nm{font-weight:400;}
@@ -319,15 +331,25 @@
   .cl-owner-tag svg{flex:none; opacity:.55;}
   .cl-owner-tag.none{color:var(--gray);}
 
-  /* 邮箱地址列表：整行可点编辑 + 视觉优化 */
+  /* 邮箱地址列表：与工单记录 / 邮箱采集工单列表同一套视觉（浅蓝灰渐变表头 + 淡斑马纹） */
+  #sec-contacts .table-scroll{border-color:#e4e9f1; border-radius:12px; background:#fff;}
+  #sec-contacts thead th{background:linear-gradient(180deg,#f8fafd 0%,#f1f5fb 100%); color:#51607a; font-size:12px; letter-spacing:.2px; padding:11px 14px; border-bottom:1px solid #e1e8f2;}
+  #sec-contacts thead th:last-child{text-align:right;}
   #ec-tbody tr{cursor:pointer;}
-  #ec-tbody tr:hover{background:var(--brand-soft);}
+  #ec-tbody td{padding:12px 14px; vertical-align:middle; font-size:13px; color:#344256; line-height:1.55; border-bottom:1px solid #eef2f7;}
+  #ec-tbody tr:last-child td{border-bottom:none;}
+  #ec-tbody tr:nth-child(even) td{background:#fafcfe;}
+  #ec-tbody tr:hover td{background:#f1f6ff;}
   #ec-tbody tr.ec-row-sel td{background:#edf4ff;}
   #ec-tbody tr.ec-editing{user-select:none; -webkit-user-select:none;}
   #ec-tbody tr.ec-editing .cl-copy{display:none;}   /* 编辑模式隐藏隐形复制按钮，避免挡住整行勾选 */
-  #ec-tbody tr.ec-editing:hover td{background:var(--brand-soft);}
-  #ec-tbody td{vertical-align:middle;}
-  #ec-tbody .ec-seq{color:var(--gray); font-size:12px; font-variant-numeric:tabular-nums;}
+  #ec-tbody tr.ec-editing:not(.ec-row-sel):hover td{background:#f1f6ff;}
+  #ec-tbody tr.ec-editing.ec-row-sel:hover td{background:#edf4ff;}
+  #ec-tbody td.ec-seq{padding-left:12px; padding-right:10px; white-space:nowrap;}
+  #ec-tbody .cl-seq{display:inline-block; min-width:26px; padding:1px 7px; border-radius:6px; background:#f1f4f8; color:#5b6676; font-size:11.5px; font-weight:600; text-align:center; font-variant-numeric:tabular-nums; line-height:1.5;}
+  #ec-tbody tr:hover .cl-seq{background:#e6efff; color:#2f5fb3;}
+  #ec-tbody tr.ec-row-sel .cl-seq{background:#dbe8ff; color:#2f5fb3;}
+  #ec-tbody .cl-person .ava{width:24px; height:24px; font-size:11.5px; background:linear-gradient(135deg,#e9f2ff,#d8e6ff); color:#2f5fb3;}
   #ec-tbody .ec-none{color:var(--gray);}
   /* 部门标签：柔和实底 + 白字全圆角药丸，色块辨识度高 */
   /* 邮箱台账「最近更新」胶囊：小圆点 + 文案 + 时间（今天/昨天带时分，更早显示日期） */
@@ -374,18 +396,18 @@
   .ec-dom-tag.main:hover, .ec-dom-tag.main.active{border-color:#e08a36; background:#fff2e2; color:#b84c07;}
   .ec-dom-tag.main.active{box-shadow:0 0 0 2px rgba(224,138,54,.16);}
   .ec-dom-tag.main:hover .mk, .ec-dom-tag.main.active .mk{background:#fff; border-color:#eab47e; color:#b84c07;}
-  #ec-tbody .ec-created, #ect-tbody .ec-created{color:var(--sub); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  #ec-tbody .ec-created, #ect-tbody .ec-created{color:#5b6676; font-size:12.5px; white-space:nowrap; font-variant-numeric:tabular-nums;}
   #ect-tbody .cl-note{max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  #ec-tbody .cl-note{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); font-size:12px;}
+  #ec-tbody .cl-note{max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#5b6676; font-size:12.5px;}
   #ec-tbody .cl-ops{white-space:nowrap; text-align:right;}
-  #ec-tbody .cl-ops .btn{opacity:0; transition:.12s; padding:3px 9px; font-size:12px;}
+  #ec-tbody .cl-ops .btn{opacity:0; transition:.12s; padding:4px 10px; border-radius:7px; font-size:12px;}
   #ec-tbody tr:hover .cl-ops .btn{opacity:1;}
   #ec-tbody .cl-ops .ec-insert{margin-right:6px;}
   #ec-tbody tr.ec-editing .cl-ops .btn, #ec-tbody tr.ec-editing .ec-insert{opacity:1;}
   .ec-move{width:24px; height:24px; margin-right:4px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--sub); font-size:13px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:.14s; padding:0; vertical-align:middle;}
   .ec-move:hover:not(:disabled){border-color:var(--brand); background:var(--brand-soft); color:var(--brand);}
   .ec-move:disabled{opacity:.35; cursor:not-allowed;}
-  .ec-insert{width:22px; height:22px; border:1px dashed var(--line); border-radius:50%; background:transparent; color:var(--sub); font-size:13px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:.14s; flex:none; padding:0;}
+  .ec-insert{width:24px; height:24px; border:1px dashed var(--line); border-radius:50%; background:transparent; color:var(--sub); font-size:13px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:.14s; flex:none; padding:0;}
   #ec-tbody tr:hover .ec-insert{opacity:1;}
   .ec-insert:hover{border-color:var(--brand); border-style:solid; background:var(--brand-soft); color:var(--brand); transform:scale(1.08);}
 
@@ -692,7 +714,7 @@
       <button data-tab="tickets"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9.5 8h5M9.5 12h5M9.5 16h3"/></svg>工单记录</button>
       <button data-tab="memos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 14h5"/></svg>备忘录 <span class="badge" id="memo-badge" style="display:none;background:var(--brand);">0</span></button>
       <button data-tab="massmail"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>群发系统</button>
-      <button data-tab="collect"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>邮箱数据采集</button>
+      <button data-tab="collect"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>邮箱采集</button>
       <button data-tab="contacts"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>邮箱地址</button>
       <button data-tab="files"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>文件存储</button>
       <button data-tab="tools"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5 2.5-2.5z"/></svg>工具箱</button>
@@ -923,19 +945,19 @@
   <section class="section" id="sec-collect">
     <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
       <div class="seg" id="cl-subtabs">
-        <button class="active" data-sub="orders">采集工单</button>
-        <button data-sub="stats">采集统计</button>
+        <button class="active" data-sub="orders">邮箱采集工单</button>
+        <button data-sub="stats">邮箱采集统计</button>
       </div>
       <span class="fcount">2026 年度 · 数据实时同步 Supabase</span>
     </div>
     <div class="state-banner" id="cl-banner" style="display:none;"><span id="cl-banner-text"></span></div>
 
-    <!-- 子页：采集工单 -->
+    <!-- 子页：邮箱采集工单 -->
     <div id="cl-sub-orders">
       <div class="card">
-        <h3><span class="dot"></span>采集工单
+        <h3><span class="dot"></span>邮箱采集工单
           <span class="spacer"></span>
-          <button class="btn small primary" id="cl-new-btn">＋ 新增采集工单</button>
+          <button class="btn small primary" id="cl-new-btn">＋ 新增邮箱采集工单</button>
           <button class="btn small" id="cl-export-btn" title="导出当前筛选结果为 Excel">⬇ 导出 Excel</button>
         </h3>
         <div class="filters">
@@ -949,20 +971,20 @@
         <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
           <table>
             <thead><tr>
-              <th style="width:52px;">序号</th>
-              <th style="width:100px;">提出人</th>
+              <th style="width:62px;">序号</th>
+              <th style="width:104px;">提出人</th>
               <th>来源网址</th>
-              <th style="width:86px;">负责人</th>
-              <th style="width:100px;">状态</th>
-              <th style="width:110px;">提出时间</th>
-              <th style="width:110px;">完成时间</th>
-              <th style="width:180px;">说明</th>
-              <th style="width:76px;">操作</th>
+              <th style="width:96px;">负责人</th>
+              <th style="width:96px;">状态</th>
+              <th style="width:106px;">提出时间</th>
+              <th style="width:106px;">完成时间</th>
+              <th style="width:190px;">说明</th>
+              <th style="width:84px;">操作</th>
             </tr></thead>
             <tbody id="cl-tbody"></tbody>
           </table>
         </div>
-        <div class="empty" id="cl-empty" style="display:none;">没有符合条件的采集工单</div>
+        <div class="empty" id="cl-empty" style="display:none;">没有符合条件的邮箱采集工单</div>
         <div style="display:flex; align-items:center; gap:10px; margin-top:12px;">
           <span class="fcount" id="cl-page-info"></span>
           <span class="spacer"></span>
@@ -973,7 +995,7 @@
       </div>
     </div>
 
-    <!-- 子页：采集统计 -->
+    <!-- 子页：邮箱采集统计 -->
     <div id="cl-sub-stats" class="hidden">
       <div class="kpis" id="cl-kpis"></div>
       <div class="grid2">
@@ -1029,17 +1051,17 @@
         <button class="btn small danger" id="ec-batch-del" style="display:none;" title="批量删除选中的邮箱（可在操作记录中恢复）">删除所选</button>
       </div>
       <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
-        <table style="min-width:1020px;">
+        <table style="min-width:1060px;">
           <thead><tr>
             <th id="ec-check-th" style="display:none; width:34px;"><input type="checkbox" id="ec-check-all" title="全选当前已加载的邮箱" style="accent-color:var(--brand); cursor:pointer;"></th>
-            <th style="width:44px;">序号</th>
+            <th style="width:56px;">序号</th>
             <th style="width:130px;">部门</th>
-            <th style="width:110px;">姓名</th>
+            <th style="width:112px;">姓名</th>
             <th>邮箱地址</th>
             <th style="width:170px;">域名</th>
-            <th style="width:100px;">创建时间</th>
-            <th style="width:150px;">备注</th>
-            <th style="width:150px;">操作</th>
+            <th style="width:104px;">创建时间</th>
+            <th style="width:170px;">备注</th>
+            <th style="width:160px;">操作</th>
           </tr></thead>
           <tbody id="ec-tbody"></tbody>
         </table>
@@ -1295,10 +1317,10 @@
     </div>
   </div>
 
-  <!-- 采集工单弹窗（新增 / 编辑） -->
+  <!-- 邮箱采集工单弹窗（新增 / 编辑） -->
   <div class="modal-mask" id="cl-modal">
     <div class="modal" style="width:640px;">
-      <h3 id="clm-title">新增采集工单</h3>
+      <h3 id="clm-title">新增邮箱采集工单</h3>
       <div class="fgrid">
         <div class="fitem"><label>提出人 <span class="pp-hint">下拉可增改删</span></label>
           <input type="hidden" id="clm-name">
@@ -1420,7 +1442,7 @@
 
       <div class="card" style="grid-column:1 / -1;">
         <h3><span class="dot"></span>数据来源说明</h3>
-        <div class="set-desc" id="cl-source-note">2026 年度采集工单 · 数据实时读写 Supabase（collect_tasks 表）· 说明列含账号密码，已按脱敏开关处理</div>
+        <div class="set-desc" id="cl-source-note">2026 年度邮箱采集工单 · 数据实时读写 Supabase（collect_tasks 表）· 说明列含账号密码，已按脱敏开关处理</div>
       </div>
 
       <div class="card" id="role-admin-card" style="grid-column:1 / -1; display:none;">
@@ -1463,7 +1485,7 @@
                 <label class="perm-chk"><input type="checkbox" class="rp-mod" value="tickets"> 工单记录</label>
                 <label class="perm-chk"><input type="checkbox" class="rp-mod" value="memos"> 备忘录</label>
                 <label class="perm-chk"><input type="checkbox" class="rp-mod" value="massmail"> 群发系统</label>
-                <label class="perm-chk"><input type="checkbox" class="rp-mod" value="collect"> 邮箱数据采集</label>
+                <label class="perm-chk"><input type="checkbox" class="rp-mod" value="collect"> 邮箱采集</label>
                 <label class="perm-chk"><input type="checkbox" class="rp-mod" value="contacts"> 邮箱地址</label>
                 <label class="perm-chk"><input type="checkbox" class="rp-mod" value="files"> 文件存储</label>
                 <label class="perm-chk"><input type="checkbox" class="rp-mod" value="tools"> 工具箱</label>
@@ -1722,7 +1744,7 @@
     { k: "tickets", label: "工单记录" },
     { k: "memos", label: "备忘录" },
     { k: "massmail", label: "群发系统" },
-    { k: "collect", label: "邮箱数据采集" },
+    { k: "collect", label: "邮箱采集" },
     { k: "contacts", label: "邮箱地址" },
     { k: "files", label: "文件存储" },
     { k: "tools", label: "工具箱" }
@@ -2430,7 +2452,7 @@
       return true;
     });
   }
-  var TK_PAGE = 50;   // 工单台账每页条数（与采集工单一致）
+  var TK_PAGE = 50;   // 工单台账每页条数（与邮箱采集工单一致）
   var tkPage = 1;   // 已加载页数（滚动到底自动 +1，累积显示）
   function renderTickets(){
     var list = filteredTickets();
@@ -3504,7 +3526,7 @@
     loadRecords();
   });
 
-  /* ---------- 邮箱数据采集（2026 年度，Supabase collect_tasks 表实时读写） ---------- */
+  /* ---------- 邮箱采集（2026 年度，Supabase collect_tasks 表实时读写） ---------- */
   var CL_LS = "wb-email-collect-2026-v1";   // 仅用于旧本机数据一次性迁移
   var CL_PAGE = 50;
   var clRows = [];
@@ -3625,11 +3647,11 @@
         var re = await clFetchAll();
         if (!re.error) clRows = (re.data || []).map(clDecorate);
       } else {
-        clBanner('云端暂无采集工单。点右上「＋ 新增采集工单」开始录入。', false);
+        clBanner('云端暂无邮箱采集工单。点右上「＋ 新增邮箱采集工单」开始录入。', false);
       }
     }
     var csn = $("cl-source-note");
-    if (csn) csn.textContent = "2026 年度采集工单 · 数据实时读写 Supabase（collect_tasks 表）· 说明列含账号密码，已按脱敏开关处理";
+    if (csn) csn.textContent = "2026 年度邮箱采集工单 · 数据实时读写 Supabase（collect_tasks 表）· 说明列含账号密码，已按脱敏开关处理";
     renderCollect();
   }
   window.clLoad = clLoad;
@@ -3671,7 +3693,7 @@
     $("cl-tbody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function renderCollect(){
-    if (!clRows.length) { $("cl-kpis").innerHTML = '<div class="empty">暂无采集数据，请新增采集工单</div>'; return; }
+    if (!clRows.length) { $("cl-kpis").innerHTML = '<div class="empty">暂无邮箱采集数据，请新增邮箱采集工单</div>'; return; }
     var total = clRows.length;
     var doneRows = clRows.filter(function(r){ return r.__st === "完成"; });
     var dupCnt = clRows.filter(function(r){ return r.__st === "重复"; }).length;
@@ -3679,7 +3701,7 @@
     var fmtN = function(n){ return n.toLocaleString("zh-CN"); };
     var kb = $("cl-kpis"); kb.innerHTML = "";
     [
-      ["采集工单总数", fmtN(total), "accent-blue", "2026 年度网址任务", null],
+      ["邮箱采集工单总数", fmtN(total), "accent-blue", "2026 年度网址任务", null],
       ["完成任务", fmtN(doneRows.length), "accent-green", "完成率 " + Math.round(doneRows.length / total * 100) + "% · 点击查看", function(){ clSetFilter("cl-status", "完成"); }],
       ["待采集", fmtN(pendingCnt), "accent-orange", "未开始 / 进行中 / 未填", null],
       ["重复任务", fmtN(dupCnt), "accent-red", "占比 " + Math.round(dupCnt / total * 100) + "% · 点击查看", function(){ clSetFilter("cl-status", "重复"); }]
@@ -3757,9 +3779,11 @@
         openClModal(r);
       };
       var c1 = document.createElement("td");
-      c1.textContent = seqMap[r.id] || (idx + 1);
+      var seq = document.createElement("span"); seq.className = "cl-seq";
+      seq.textContent = seqMap[r.id] || (idx + 1);
+      c1.appendChild(seq);
       c1.title = "创建序号（每新建一条累加）";
-      c1.style.cssText = "color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;";
+      c1.style.whiteSpace = "nowrap";
       var c2 = document.createElement("td"); c2.title = txt(r.name);
       c2.style.whiteSpace = "nowrap";
       var pname = clNormName(r.name);
@@ -3992,7 +4016,7 @@
     function remove(name){
       var inData = cfg.rows().some(function(r){ return txt(cfg.keyFn(r)).trim() === name; });
       var msg = inData
-        ? "从常用列表移除「" + name + "」？\n（仅隐藏选项，历史" + (cfg.record || "采集工单") + "数据不受影响）"
+        ? "从常用列表移除「" + name + "」？\n（仅隐藏选项，历史" + (cfg.record || "邮箱采集工单") + "数据不受影响）"
         : "删除常用人员「" + name + "」？";
       if (!window.confirm(msg)) return;
       saveList(CUSTOM, loadList(CUSTOM).filter(function(x){ return x !== name; }));
@@ -4033,7 +4057,7 @@
       if (ci !== -1) { custom[ci] = nv; saveList(CUSTOM, custom); }
       else { if (custom.indexOf(nv) === -1) custom.push(nv); saveList(CUSTOM, custom); }
       var affected = cfg.rows().filter(function(r){ return txt(cfg.keyFn(r)).trim() === oldName; }).length;
-      var syncHistory = affected > 0 && window.confirm("有 " + affected + " 条" + (cfg.record || "采集工单") + "的" + cfg.label + "是「" + oldName + "」。\n\n确定 = 同步改为「" + nv + "」（写入数据库）\n取消 = 仅改选项列表，历史记录保持原值");
+      var syncHistory = affected > 0 && window.confirm("有 " + affected + " 条" + (cfg.record || "邮箱采集工单") + "的" + cfg.label + "是「" + oldName + "」。\n\n确定 = 同步改为「" + nv + "」（写入数据库）\n取消 = 仅改选项列表，历史记录保持原值");
       if (!syncHistory) {
         var hidden = loadList(HIDDEN);
         if (hidden.indexOf(oldName) === -1) { hidden.push(oldName); saveList(HIDDEN, hidden); }
@@ -4044,7 +4068,7 @@
         var res = await db.from(cfg.table || "collect_tasks").update(payload).eq(cfg.col, oldName);
         if (res.error) { toast("历史记录更新失败：" + res.error.message); render(); return; }
         cfg.rows().forEach(function(r){ if (txt(cfg.keyFn(r)).trim() === oldName) { r[cfg.col] = nv; if (cfg.decorate) cfg.decorate(r); } });
-        toast("已改名并同步 " + affected + " 条" + (cfg.record || "采集工单"));
+        toast("已改名并同步 " + affected + " 条" + (cfg.record || "邮箱采集工单"));
         (cfg.rerender || renderCollect)();
       } else {
         toast("已改为：" + nv + (affected ? "（历史记录保持原值）" : ""));
@@ -4075,7 +4099,7 @@
   var cnPicker = clMakePeoplePicker({ p: "cn", field: "clm-name", key: "name", col: "name", label: "提出人", placeholder: "选择提出人", keyFn: function(r){ return r.__n; }, rows: function(){ return clRows; }, decorate: clDecorate });
   var coPicker = clMakePeoplePicker({ p: "co", field: "clm-owner", key: "owner", col: "owner", label: "负责人", placeholder: "选择负责人", keyFn: function(r){ return txt(r.owner).trim(); }, rows: function(){ return clRows; }, decorate: clDecorate });
 
-  /* ---------- 采集工单弹窗（新增 / 编辑） ---------- */
+  /* ---------- 邮箱采集工单弹窗（新增 / 编辑） ---------- */
   var clEditing = null;
   var clmSnapshot = "";
   function clmState(){
@@ -4159,7 +4183,7 @@
   document.addEventListener("click", function(){ if (cdPopOpen()) cdClose(); });
   function openClModal(r){
     clEditing = r || null;
-    $("clm-title").textContent = r ? "编辑采集工单" : "新增采集工单";
+    $("clm-title").textContent = r ? "编辑邮箱采集工单" : "新增邮箱采集工单";
     $("clm-delete").style.display = r ? "inline-block" : "none";
     cnPicker.reset(); coPicker.reset();
     cnPicker.set(r ? clNormName(r.name) : "");
@@ -4192,7 +4216,7 @@
   $("clm-cancel").addEventListener("click", tryCloseClModal);
   $("clm-delete").addEventListener("click", async function(){
     if (!clEditing) return;
-    if (!window.confirm("删除这条采集工单？\n\n" + txt(clEditing.url))) return;
+    if (!window.confirm("删除这条邮箱采集工单？\n\n" + txt(clEditing.url))) return;
     var rid = clEditing.id;
     var dr = await db.from("collect_tasks").delete().eq("id", rid).select();
     if (dr.error) { toast("删除失败：" + dr.error.message); return; }
@@ -4278,10 +4302,10 @@
     var ws = XLSX.utils.json_to_sheet(rows);
     xlsxStyleSheet(ws, [{ wch: 8 }, { wch: 12 }, { wch: 60 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 50 }, { wch: 30 }]);
     var wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "采集工单");
+    XLSX.utils.book_append_sheet(wb, ws, "邮箱采集工单");
     var now = new Date();
     var stamp = now.getFullYear() + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
-    var fname = "邮箱数据采集工单_" + stamp + (list.length < clRows.length ? "_筛选" + list.length + "条" : "_全量" + list.length + "条") + ".xlsx";
+    var fname = "邮箱采集工单_" + stamp + (list.length < clRows.length ? "_筛选" + list.length + "条" : "_全量" + list.length + "条") + ".xlsx";
     xlsxDownload(wb, fname);
     toast("已导出 " + list.length + " 条");
   });
@@ -4726,7 +4750,9 @@
       };
       c0.appendChild(cb);
       var c1 = document.createElement("td"); c1.className = "ec-seq";
-      c1.textContent = seqMap[r.id] || "";
+      var seqEl = document.createElement("span"); seqEl.className = "cl-seq";
+      seqEl.textContent = seqMap[r.id] || "";
+      c1.appendChild(seqEl);
       var c2 = document.createElement("td");
       var dept = txt(r.dept).trim();
       if (dept) {
@@ -4842,7 +4868,7 @@
     $("ec-next").disabled = $("ec-last").disabled = shown >= list.length;
     if (ecSub === "stats") renderEcStats();   // 数据变化时统计子页同步刷新
   }
-  // 部门 / 姓名下拉：复用采集工单的人员选择组件（可增改删、管理模式、改名可同步云端）
+  // 部门 / 姓名下拉：复用邮箱采集工单的人员选择组件（可增改删、管理模式、改名可同步云端）
   var edPicker = clMakePeoplePicker({ p: "ed", field: "ecm-dept", key: "dept", col: "dept", label: "部门", placeholder: "选择部门", lsPrefix: "wb-contacts-", unit: " 个", record: "邮箱记录", table: "email_contacts", rows: function(){ return ecRows; }, keyFn: function(r){ return txt(r.dept).trim(); }, rerender: function(){ ecFillFilters(); renderEcTable(); }, onPick: function(){
     // 换部门：清空不属于新部门的人名，姓名下拉随即联动
     var dept = $("ecm-dept").value.trim();

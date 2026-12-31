@@ -2600,15 +2600,38 @@
       }
     }
   }
-  // 直接用 XLSX.write 生成字节并走 Blob 下载，避开第三方组件 writeFile 的兼容差异
+  // 直接用 XLSX.write 生成字节并导出：优先弹「另存为」对话框让用户自选保存位置，不支持时降级为浏览器默认下载
   function xlsxDownload(wb, fname){
     if (typeof XLSX.write === "function" && typeof Blob !== "undefined" && typeof URL !== "undefined" && URL.createObjectURL) {
+      var mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
       var data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-      var url = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-      var a = document.createElement("a");
-      a.href = url; a.download = fname; a.style.display = "none";
-      document.body.appendChild(a); a.click();
-      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+      function fallbackDownload(){
+        var url = URL.createObjectURL(new Blob([data], { type: mime }));
+        var a = document.createElement("a");
+        a.href = url; a.download = fname; a.style.display = "none";
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+      }
+      // Chrome / Edge 等（HTTPS 或 localhost）：弹系统「另存为」对话框，可改保存目录和文件名
+      if (window.isSecureContext !== false && typeof window.showSaveFilePicker === "function") {
+        try {
+          window.showSaveFilePicker({
+            suggestedName: fname,
+            types: [{ description: "Excel 工作簿", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }]
+          }).then(function(handle){
+            return handle.createWritable().then(function(w){
+              return w.write(new Blob([data], { type: mime })).then(function(){ return w.close(); });
+            });
+          }).then(function(){
+            toast("已保存：" + fname);
+          }).catch(function(err){
+            if (err && err.name === "AbortError") return;   // 用户取消另存为，不降级也不提示
+            fallbackDownload();
+          });
+          return;
+        } catch(e){ /* 弹窗不可用时降级 */ }
+      }
+      fallbackDownload();
     } else XLSX.writeFile(wb, fname);
   }
   $("btn-export").addEventListener("click", function(){

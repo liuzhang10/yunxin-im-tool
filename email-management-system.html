@@ -520,98 +520,18 @@
   .login-err.show{display:block;}
   .login-card .btn.primary{width:100%; padding:10px;}
 
-  /* 备忘录 */
-  .memo-compose{display:flex; gap:14px; align-items:stretch;}
-  .memo-compose .memo-input{flex:1; min-width:0;}
-  .memo-side{display:flex; flex-direction:column; gap:8px; justify-content:space-between; flex:none; width:210px;}
-  .memo-side .btn.primary{width:100%;}
-  .memo-side .pin-toggle{width:100%;}
-  .memo-side .color-dots{justify-content:space-between;}
-  @media (max-width:700px){
-    .memo-compose{flex-direction:column;}
-    .memo-side{width:100%; flex-direction:row; align-items:center; flex-wrap:wrap;}
-    .memo-side .btn.primary,.memo-side .pin-toggle{width:auto;}
-  }
+  /* 备忘录已拆分为独立页面 memo.html（iframe 内嵌）；主页面仅保留工具箱复用的输入框样式 */
   .memo-input{min-height:88px; border:1px solid var(--line); border-radius:10px; padding:9px 12px; background:var(--bg); transition:border-color .15s, background .15s; line-height:1.6; width:100%;}
   .memo-input:focus{background:#fff; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); outline:none;}
-  .color-dots{display:flex; gap:8px; align-items:center; padding:6px 10px; background:var(--bg); border-radius:20px;}
-  .cdot{width:22px; height:22px; border-radius:50%; border:2px solid transparent; cursor:pointer; transition:.15s; position:relative; flex:none; padding:0;}
-  .cdot:hover{transform:scale(1.15);}
-  .cdot.sel{border-color:var(--text); box-shadow:0 0 0 2px #fff inset;}
-  .cdot.sel::after{content:"✓"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:rgba(31,39,51,.75);}
-  .cdot.yellow{background:#f7c948;} .cdot.blue{background:#5b9bf5;}
-  .cdot.green{background:#4cc38a;} .cdot.red{background:#f26d6d;}
-  .cdot.purple{background:#a78bfa;} .cdot.gray{background:#c3cad4;}
-  .pin-toggle{border:1px solid var(--line); background:#fff; border-radius:16px; padding:5px 14px; font-size:12px; color:var(--sub); transition:.15s;}
-  .pin-toggle:hover{border-color:var(--warn); color:var(--warn);}
-  .pin-toggle.on{background:var(--warn-soft); border-color:var(--warn); color:var(--warn); font-weight:600;}
-  .memo-search-input{border:1px solid var(--line); border-radius:16px; padding:6px 14px; width:200px; font-size:13px; outline:none; transition:.15s;}
-  .memo-search-input:focus{border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
-
-  .memo-statbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
-  .memo-stat{background:var(--card); border-radius:10px; box-shadow:var(--shadow); padding:8px 16px; display:flex; align-items:baseline; gap:8px; font-size:12px; color:var(--sub); cursor:pointer; border:1.5px solid transparent; transition:border-color .15s, transform .15s; user-select:none;}
-  .memo-stat:hover{transform:translateY(-1px); border-color:var(--line);}
-  .memo-stat.sel{border-color:var(--brand); background:linear-gradient(180deg, rgba(47,111,237,.06), rgba(47,111,237,.02));}
-  .memo-stat.sel span{color:var(--brand); font-weight:600;}
-  .memo-stat b{font-size:18px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;}
-  .memo-stat.s-active b{color:var(--brand);}
-  .memo-stat.s-done b{color:var(--ok);}
-  .memo-stat.s-pin b{color:var(--warn);}
-  .memo-filterbar{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:14px;}
   .seg{display:inline-flex; background:#e9edf4; border-radius:9px; padding:3px; gap:2px;}
   .seg button{border:none; background:transparent; padding:5px 14px; border-radius:7px; font-size:12.5px; color:var(--sub); font-weight:500; transition:.15s;}
   .seg button.active{background:#fff; color:var(--brand); font-weight:600; box-shadow:0 1px 3px rgba(23,37,63,.12);}
-  .color-dots.small{padding:4px 8px; gap:6px;}
-  .color-dots.small .cdot{width:17px; height:17px;}
-  .color-dots.small .cdot.sel::after{font-size:9px;}
-  .cdot.all{background:conic-gradient(#f7c948,#4cc38a,#5b9bf5,#a78bfa,#f26d6d,#f7c948);}
-  .memo-sort{border:1px solid var(--line); border-radius:8px; padding:6px 10px; background:#fff; font-size:12.5px; color:var(--sub);}
-  .memo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px;}
-  .memo-card{border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; transition:.18s; position:relative; border:1px solid rgba(23,37,63,.06); box-shadow:0 1px 3px rgba(23,37,63,.05); overflow:hidden;}
-  .memo-card::before{content:""; position:absolute; top:0; left:0; right:0; height:4px;}
-  .memo-card:hover{transform:translateY(-3px); box-shadow:0 10px 24px rgba(23,37,63,.12);}
-  .memo-card.yellow{background:linear-gradient(180deg,#fffdf3,#fff8e1);} .memo-card.yellow::before{background:#f7c948;}
-  .memo-card.blue{background:linear-gradient(180deg,#f6faff,#e9f2fe);}   .memo-card.blue::before{background:#5b9bf5;}
-  .memo-card.green{background:linear-gradient(180deg,#f5fcf8,#e7f6ee);}  .memo-card.green::before{background:#4cc38a;}
-  .memo-card.red{background:linear-gradient(180deg,#fff8f8,#fdecec);}    .memo-card.red::before{background:#f26d6d;}
-  .memo-card.purple{background:linear-gradient(180deg,#faf8ff,#f1ecfe);} .memo-card.purple::before{background:#a78bfa;}
-  .memo-card.gray{background:linear-gradient(180deg,#fbfcfe,#f2f4f8);}   .memo-card.gray::before{background:#c3cad4;}
-  .memo-card .mm-head{display:flex; align-items:center; gap:8px; font-size:11px; color:var(--sub);}
-  .memo-card .mm-head .mm-date{flex:1; font-variant-numeric:tabular-nums; white-space:nowrap;}
-  .memo-card .mm-pin{font-size:12px;}
-  .memo-card .mm-done-tag{font-size:10px; background:var(--ok-soft); color:var(--ok); border-radius:8px; padding:1px 8px; font-weight:600;}
-  .memo-card .mm-text{font-size:13.5px; white-space:pre-wrap; word-break:break-all; max-height:200px; overflow-y:auto; cursor:pointer; line-height:1.7; flex:1;}
-  .memo-card .mm-text.done{color:var(--gray); text-decoration:line-through;}
-  .memo-card .mm-colors{display:flex; gap:5px; align-items:center;}
-  .memo-card .mm-colors .cdot{width:14px; height:14px; border-width:1.5px;}
-  .memo-card .mm-colors .cdot.sel::after{font-size:8px;}
-  .memo-card .mm-actions{display:flex; gap:6px; margin-top:2px; opacity:0; transition:.15s; flex-wrap:wrap; align-items:center;}
-  .memo-card .mm-actions .btn{white-space:nowrap; flex:none;}
-  .memo-card:hover .mm-actions{opacity:1;}
-  .memo-card .mm-actions .btn.small{background:rgba(255,255,255,.85); backdrop-filter:blur(2px);}
-  .memo-card .mm-actions .btn.small.primary{background:linear-gradient(135deg,#2f6fed,#4d84f7); border-color:var(--brand); color:#fff;}
-  .memo-card .mm-actions .btn.small.primary:hover{background:linear-gradient(135deg,#245cd1,#2f6fed); color:#fff;}
-  .memo-card .mm-actions .btn.small.danger{color:var(--bad);}
-  @media (hover:none){ .memo-card .mm-actions{opacity:1;} }
-  /* 备忘录编辑大弹窗 */
-  .memo-modal{width:760px; position:relative; overflow:hidden;}
-  .memo-modal::before{content:""; position:absolute; top:0; left:0; right:0; height:5px;}
-  .memo-modal.yellow{background:linear-gradient(180deg,#fffdf3,#fff9e6);} .memo-modal.yellow::before{background:#f7c948;}
-  .memo-modal.blue{background:linear-gradient(180deg,#f6faff,#edf4fe);}   .memo-modal.blue::before{background:#5b9bf5;}
-  .memo-modal.green{background:linear-gradient(180deg,#f5fcf8,#ecf8f1);}  .memo-modal.green::before{background:#4cc38a;}
-  .memo-modal.red{background:linear-gradient(180deg,#fff8f8,#fdefef);}    .memo-modal.red::before{background:#f26d6d;}
-  .memo-modal.purple{background:linear-gradient(180deg,#faf8ff,#f4effe);} .memo-modal.purple::before{background:#a78bfa;}
-  .memo-modal.gray{background:linear-gradient(180deg,#fbfcfe,#f4f6f9);}   .memo-modal.gray::before{background:#c3cad4;}
-  .memo-modal .mmo-head{display:flex; align-items:baseline; gap:12px; margin-bottom:12px;}
-  .memo-modal .mmo-head h3{margin:0;}
-  .memo-modal .mmo-time{font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums;}
-  .memo-modal textarea{width:100%; min-height:340px; border:1px solid var(--line); border-radius:10px; padding:14px 16px; font:inherit; font-size:14.5px; line-height:1.8; outline:none; resize:vertical; background:rgba(255,255,255,.85); box-shadow:none; transition:.15s;}
-  .memo-modal textarea:focus{border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); background:#fff;}
-  .memo-modal .mmo-meta{display:flex; align-items:center; gap:20px; margin-top:12px; flex-wrap:wrap;}
-  .memo-modal .mmo-colors{display:flex; align-items:center; gap:8px;}
-  .memo-modal .mmo-label{font-size:12px; color:var(--sub); margin-right:2px;}
-  .memo-modal .mmo-hint{margin-top:10px; font-size:11px; color:var(--sub); text-align:right; opacity:.8;}
-  @media (max-width:820px){ .memo-modal{width:100%;} .memo-modal textarea{min-height:240px;} }
+  /* 备忘录内嵌区域：自适应高度；弹窗打开时铺满视口居中显示 */
+  .memo-frame{width:100%; height:640px; border:0; display:block; background:transparent;}
+  .memo-frame.fs-modal{position:fixed; inset:0; width:100vw; height:100vh !important; z-index:210; background:transparent;}
+  .memo-open-head{display:inline-flex; align-items:center; gap:3px; margin-left:6px; padding:2px 10px; border:1px solid var(--line); border-radius:16px; background:#fff; color:var(--sub); font-size:12px; font-weight:400; line-height:1.6; text-decoration:none; white-space:nowrap; transition:color .15s, border-color .15s, box-shadow .15s;}
+  .memo-open-head:hover{color:var(--brand); border-color:var(--brand); box-shadow:0 2px 8px rgba(47,111,237,.12);}
+  #appView.role-pending .memo-open-head{visibility:hidden;}
 
   /* 群发系统工具 */
   .sql-box{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.6; background:#f8fafc;}
@@ -748,6 +668,7 @@
   <div class="main-col">
   <header class="top">
     <h1 id="page-title" class="page-title">待办事项</h1>
+    <a class="memo-open-head hidden" id="memo-open-link" href="./memo.html" target="_blank" rel="noopener" title="在新窗口打开独立备忘录页面">↗ 新窗口</a>
     <div class="spacer"></div>
     <button class="icon-btn" id="btn-refresh" title="刷新数据">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -899,60 +820,9 @@
     </div>
   </section>
 
-  <!-- 备忘录 -->
+  <!-- 备忘录（独立页面 memo.html，iframe 内嵌；数据经 postMessage 与主系统同步角标 / 备份） -->
   <section class="section" id="sec-memos">
-    <div class="card">
-      <h3><span class="dot"></span>快速备忘　<span class="fcount">⌘/Ctrl + Enter 快速保存</span>
-        <span class="spacer"></span>
-        <input type="text" id="memo-search" placeholder="搜索备忘…" class="memo-search-input">
-      </h3>
-      <div class="memo-compose">
-        <textarea id="memo-input" class="memo-input" placeholder="记点什么…如：周五前给或安续费 orangelogis.com 域名"></textarea>
-        <div class="memo-side">
-          <div class="color-dots" id="memo-colors">
-            <button type="button" class="cdot yellow sel" data-color="yellow" title="琥珀"></button>
-            <button type="button" class="cdot blue" data-color="blue" title="天青"></button>
-            <button type="button" class="cdot green" data-color="green" title="豆绿"></button>
-            <button type="button" class="cdot red" data-color="red" title="绯红"></button>
-            <button type="button" class="cdot purple" data-color="purple" title="黛紫"></button>
-            <button type="button" class="cdot gray" data-color="gray" title="月白"></button>
-          </div>
-          <input type="hidden" id="memo-color" value="yellow">
-          <button type="button" class="pin-toggle" id="memo-pin" title="置顶这条备忘">📌 置顶</button>
-          <button class="btn primary" id="memo-add">＋ 添加备忘</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="memo-statbar" id="memo-statbar"></div>
-
-    <div class="memo-filterbar">
-      <div class="seg" id="memo-status-seg">
-        <button class="active" data-st="active">进行中</button>
-        <button data-st="done">已完成</button>
-        <button data-st="all">全部</button>
-      </div>
-      <div class="color-dots small" id="memo-filter-colors">
-        <button type="button" class="cdot all sel" data-color="" title="全部颜色"></button>
-        <button type="button" class="cdot yellow" data-color="yellow" title="琥珀"></button>
-        <button type="button" class="cdot blue" data-color="blue" title="天青"></button>
-        <button type="button" class="cdot green" data-color="green" title="豆绿"></button>
-        <button type="button" class="cdot red" data-color="red" title="绯红"></button>
-        <button type="button" class="cdot purple" data-color="purple" title="黛紫"></button>
-        <button type="button" class="cdot gray" data-color="gray" title="月白"></button>
-      </div>
-      <div class="spacer"></div>
-      <select id="memo-sort" class="memo-sort">
-        <option value="new">最新优先</option>
-        <option value="old">最早优先</option>
-        <option value="color">按颜色分组</option>
-      </select>
-      <button class="btn small danger" id="memo-clear-done" style="display:none;">清空已完成</button>
-    </div>
-
-    <div class="memo-grid" id="memo-grid"></div>
-    <div class="empty" id="memo-empty" style="display:none;">暂无备忘录，写一条吧</div>
-    <div class="state-banner" id="memo-banner" style="display:none;"></div>
+    <iframe id="memo-frame" class="memo-frame" title="备忘录" scrolling="no" data-src="./memo.html"></iframe>
   </section>
 
   <!-- 群发系统 -->
@@ -1675,30 +1545,6 @@
   </div>
 </div>
 
-<!-- 备忘录编辑弹窗（大窗口） -->
-<div class="modal-mask" id="memo-modal">
-  <div class="modal memo-modal yellow" id="memo-modal-box">
-    <div class="mmo-head">
-      <h3 id="mmo-title">编辑备忘</h3>
-      <span class="mmo-time" id="mmo-time"></span>
-    </div>
-    <textarea id="mmo-content" placeholder="写点什么…"></textarea>
-    <div class="mmo-meta">
-      <div class="mmo-colors" id="mmo-colors">
-        <span class="mmo-label">颜色</span>
-      </div>
-      <label class="mm-check"><input type="checkbox" id="mmo-pinned"> 置顶</label>
-      <label class="mm-check"><input type="checkbox" id="mmo-done"> 已完成</label>
-    </div>
-    <div class="modal-actions">
-      <button class="btn danger" id="mmo-delete" style="margin-right:auto;">删除</button>
-      <button class="btn" id="mmo-cancel">取消</button>
-      <button class="btn primary" id="mmo-save">✓ 保存</button>
-    </div>
-    <div class="mmo-hint">⌘/Ctrl + Enter 保存 · Esc 取消 · 点击弹窗外不会关闭</div>
-  </div>
-</div>
-
 <!-- 文件在线预览弹窗（点击文件名打开；图片 / PDF / 文本 / 音视频直接预览，其他类型提供下载） -->
 <div class="fs-pv-mask" id="fs-pv-mask" role="dialog" aria-modal="true" aria-label="文件预览">
   <div class="fs-pv">
@@ -1832,6 +1678,7 @@
   window.handleLogout = async function(){
     tickets = [];
     closeTicketModal();
+    if (typeof memoFrameReset === "function") memoFrameReset();
     await db.auth.signOut();
   };
 
@@ -1871,7 +1718,7 @@
     $("banner-error").classList.toggle("hidden", noTickets);
     $("banner-created").classList.toggle("hidden", noTickets);
     if (!hasPerm("tickets")) { closeTicketModal(); $("view-modal").classList.remove("show"); }
-    if (!hasPerm("memos")) $("memo-modal").classList.remove("show");
+    if (!hasPerm("memos")) { var mb = $("memo-badge"); if (mb) mb.style.display = "none"; }
     // 当前页无权限时切到第一个有权限的页
     var act = document.querySelector(".section.active");
     var cur = act ? act.id.replace("sec-", "") : "";
@@ -2128,6 +1975,7 @@
       loadRole(session);
     } else {
       tickets = [];
+      if (typeof memoFrameReset === "function") memoFrameReset();
       userPerms = PERM_KEYS.concat(["admin"]);
       applyRoleUI();
       $("tickets-tbody").innerHTML = "";
@@ -2274,6 +2122,9 @@
     var secs = document.querySelectorAll(".section");
     for (var k = 0; k < secs.length; k++) secs[k].classList.remove("active");
     $("sec-" + name).classList.add("active");
+    if (name === "memos" && typeof memoFrameEnsure === "function") memoFrameEnsure();
+    var mol = $("memo-open-link");
+    if (mol) mol.classList.toggle("hidden", name !== "memos");
     var pt = $("page-title");
     if (pt) {
       if (name === "settings") pt.textContent = "系统设置";
@@ -3265,333 +3116,98 @@
     }, true);
   });
 
-  /* ---------- 备忘录（Supabase 表 memos；表不存在时降级 localStorage） ---------- */
-  var memos = [];
-  var memoLocal = false;                       // true=本地降级模式
-  var MEMO_LS = "wb-email-memos-local-v1";
-  var memoEditing = null;      // 当前在大弹窗中编辑的备忘对象
-  var mmoSnapshot = "";        // 打开弹窗时的内容快照（脏检查）
-  function mmoState(){
-    return JSON.stringify([$("mmo-content").value, mmoColor, $("mmo-pinned").checked, $("mmo-done").checked]);
+  /* ---------- 备忘录（独立页面 memo.html，iframe 内嵌；postMessage 桥接角标 / 备份 / 恢复） ---------- */
+  var memos = [];              // 内嵌页面同步过来的缓存（用于备份 / 本地快照）
+  var memoLocal = false;       // 内嵌页面是否处于本机降级模式
+  var memoFrameReady = false;  // iframe 是否已初始化（收到 memo-ready）
+  var memoDataLoaded = false;  // 是否已收到备忘录数据（备份快照需等待，避免写出空备忘）
+  var memoLastH = 0;           // 弹窗未打开时记录的 iframe 内容高度
+  var memoBridgeSeq = 1, memoBridgePending = {};
+  function memoPost(msg){
+    var fr = $("memo-frame");
+    if (fr && fr.contentWindow && fr.getAttribute("src")) { try { fr.contentWindow.postMessage(msg, "*"); } catch(e){} }
   }
-  var mmoColor = "yellow";
-  function openMemoModal(m){
-    memoEditing = m;
-    $("mmo-title").textContent = "编辑备忘";
-    $("mmo-time").textContent = "创建于 " + txt(m.created_at).slice(0, 16).replace("T", " ");
-    $("mmo-content").value = txt(m.content);
-    mmoColor = txt(m.color) || "yellow";
-    $("memo-modal-box").className = "modal memo-modal " + mmoColor;
-    renderMmoColors();
-    $("mmo-pinned").checked = !!m.pinned;
-    $("mmo-done").checked = !!m.done;
-    mmoSnapshot = mmoState();
-    $("memo-modal").classList.add("show");
-    setTimeout(function(){ var ta = $("mmo-content"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 0);
+  function memoFrameEnsure(){
+    var fr = $("memo-frame");
+    if (fr && !fr.getAttribute("src")) fr.setAttribute("src", fr.getAttribute("data-src"));
   }
-  function renderMmoColors(){
-    var wrap = $("mmo-colors");
-    wrap.innerHTML = '<span class="mmo-label">颜色</span>';
-    MEMO_COLORS.forEach(function(c){
-      var dot = document.createElement("button");
-      dot.type = "button";
-      dot.className = "cdot " + c + (mmoColor === c ? " sel" : "");
-      dot.title = MEMO_COLOR_NAMES[c];
-      dot.onclick = function(){
-        mmoColor = c;
-        $("memo-modal-box").className = "modal memo-modal " + c;
-        renderMmoColors();
-      };
-      wrap.appendChild(dot);
+  function memoFrameReset(){   // 退出登录时卸载内嵌页，避免残留上一个账号的数据
+    var fr = $("memo-frame");
+    if (fr) { fr.removeAttribute("src"); fr.classList.remove("fs-modal"); fr.style.height = ""; }
+    memoFrameReady = false; memoDataLoaded = false; memos = []; memoLocal = false; memoLastH = 0;
+    var b = $("memo-badge"); if (b) { b.style.display = "none"; b.textContent = "0"; }
+  }
+  function memoBridgeRequest(action, extra){
+    return new Promise(function(resolve){
+      var fr = $("memo-frame");
+      if (!fr || !memoFrameReady) { resolve(null); return; }
+      var id = memoBridgeSeq++;
+      var timer = setTimeout(function(){ delete memoBridgePending[id]; resolve(null); }, 6000);
+      memoBridgePending[id] = function(res){ clearTimeout(timer); resolve(res); };
+      var msg = { type: "memo-" + action, id: id };
+      if (extra) Object.keys(extra).forEach(function(k){ msg[k] = extra[k]; });
+      memoPost(msg);
     });
   }
-  function closeMemoModal(){ $("memo-modal").classList.remove("show"); memoEditing = null; }
-  function tryCloseMemoModal(){
-    if (mmoState() !== mmoSnapshot && !window.confirm("备忘有未保存的修改，确定放弃并关闭吗？")) return;
-    closeMemoModal();
+  function applyMemoPayload(list){
+    memos = Array.isArray(list) ? list : [];
+    memoDataLoaded = true;
+    autoSnapshot();
   }
-  async function mmoSave(){
-    if (!memoEditing) return;
-    var m = memoEditing;
-    var content = $("mmo-content").value.trim();
-    if (!content) { toast("内容不能为空"); return; }
-    var patch = { content: content, color: mmoColor, pinned: $("mmo-pinned").checked, done: $("mmo-done").checked };
-    var btn = $("mmo-save"); btn.disabled = true;
-    var ok = await memoUpdate(m, patch);
-    btn.disabled = false;
-    if (ok === false) return;   // 保存失败：弹窗保留，内容不丢
-    closeMemoModal();
-    toast("备忘已保存");
-  }
-
-  function memoBanner(msg, isErr){
-    var b = $("memo-banner");
-    if (!msg) { b.style.display = "none"; return; }
-    b.style.display = "block";
-    b.style.background = isErr ? "var(--warn-soft)" : "var(--brand-soft)";
-    b.style.color = isErr ? "var(--warn)" : "var(--brand)";
-    b.innerHTML = msg;
-  }
-  async function loadMemos(){
-    if (!hasPerm("memos")) return;   // 无备忘录权限不加载
-    var res = await db.from("memos").select("*")
-      .order("pinned", { ascending: false })
-      .order("created_at", { ascending: false });
-    if (res.error) {
-      // 表未建（PGRST205）或其他错误 → 本地模式
-      memoLocal = true;
-      try { memos = JSON.parse(localStorage.getItem(MEMO_LS)) || []; } catch (e) { memos = []; }
-      memos.sort(function(a, b){
-        if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
-        return txt(b.created_at) < txt(a.created_at) ? -1 : 1;
-      });
-      memoBanner("⚠️ 云端 memos 表尚未创建，备忘录暂存本机浏览器（换设备不同步）。在 Supabase SQL Editor 执行建表语句后刷新即可自动切换云端。", true);
-    } else {
-      memoLocal = false;
-      memos = res.data || [];
-      memoBanner("");
+  var memoBootTimer = null;
+  function loadMemos(){
+    if (!hasPerm("memos")) return Promise.resolve();
+    memoFrameEnsure();
+    if (!memoFrameReady) {
+      // 帧就绪后会自动请求数据；兜底：若内嵌页 5 秒内没响应（如文件缺失），仍允许生成快照
+      if (!memoBootTimer) memoBootTimer = setTimeout(function(){
+        if (!memoDataLoaded) { memoDataLoaded = true; autoSnapshot(); }
+      }, 5000);
+      return Promise.resolve();
     }
-    renderMemos();
-  }
-  function memoSaveLocal(){
-    try { localStorage.setItem(MEMO_LS, JSON.stringify(memos)); } catch (e) {}
-  }
-  var memoFilterSt = "active";     // active | done | all | pin
-  var memoFilterColor = "";        // ""=全部
-  var MEMO_COLORS = ["yellow", "blue", "green", "red", "purple", "gray"];
-  var MEMO_COLOR_NAMES = { yellow: "琥珀", blue: "天青", green: "豆绿", red: "绯红", purple: "黛紫", gray: "月白" };
-  function memoRelTime(v){
-    var s = txt(v); if (!s) return "";
-    var d = new Date(s); if (isNaN(d.getTime())) return s.slice(0, 10);
-    var p = function(n){ return (n < 10 ? "0" : "") + n; };
-    var now = new Date();
-    var hm = p(d.getHours()) + ":" + p(d.getMinutes());
-    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return "今天 " + hm;
-    var yest = new Date(now.getTime() - 86400000);
-    if (d.getFullYear() === yest.getFullYear() && d.getMonth() === yest.getMonth() && d.getDate() === yest.getDate()) return "昨天 " + hm;
-    var md = p(d.getMonth() + 1) + "-" + p(d.getDate());
-    if (d.getFullYear() === now.getFullYear()) return md + " " + hm;
-    return d.getFullYear() + "-" + md + " " + hm;
-  }
-  function memoSetStatus(st){
-    memoFilterSt = st;
-    Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(b){
-      b.classList.toggle("active", b.getAttribute("data-st") === st);
+    return memoBridgeRequest("request-data").then(function(res){
+      if (res && Array.isArray(res.memos)) applyMemoPayload(res.memos);
     });
-    renderMemos();
   }
-  function renderMemos(){
-    var kw = $("memo-search").value.trim().toLowerCase();
-    // 统计条
-    var total = memos.length;
-    var doneCnt = memos.filter(function(m){ return m.done; }).length;
-    var activeCnt = total - doneCnt;
-    var pinCnt = memos.filter(function(m){ return m.pinned && !m.done; }).length;
-    var sb = $("memo-statbar"); sb.innerHTML = "";
-    [["全部备忘", total, "", "all"], ["进行中", activeCnt, "s-active", "active"], ["已完成", doneCnt, "s-done", "done"], ["置顶", pinCnt, "s-pin", "pin"]].forEach(function(it){
-      var d = document.createElement("div");
-      d.className = "memo-stat " + it[2] + (memoFilterSt === it[3] ? " sel" : "");
-      d.title = "点击查看：" + it[0];
-      var b = document.createElement("b"); b.textContent = it[1];
-      var s = document.createElement("span"); s.textContent = it[0];
-      d.appendChild(b); d.appendChild(s);
-      d.onclick = function(){ memoSetStatus(it[3]); };
-      sb.appendChild(d);
+  function memoSendSession(){
+    if (!db || !db.auth || !db.auth.getSession) return;
+    db.auth.getSession().then(function(r){
+      var s = r && r.data && r.data.session;
+      if (s) memoPost({ type: "memo-session", session: { access_token: s.access_token, refresh_token: s.refresh_token } });
     });
-    $("memo-clear-done").style.display = doneCnt ? "inline-block" : "none";
-
-    var list = memos.filter(function(m){
-      if (memoFilterSt === "active" && m.done) return false;
-      if (memoFilterSt === "done" && !m.done) return false;
-      if (memoFilterSt === "pin" && (!m.pinned || m.done)) return false;
-      if (memoFilterColor && txt(m.color) !== memoFilterColor) return false;
-      return !kw || txt(m.content).toLowerCase().indexOf(kw) !== -1;
-    });
-    var sortMode = $("memo-sort").value;
-    list.sort(function(a, b){
-      if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
-      if (sortMode === "color") {
-        var ca = MEMO_COLORS.indexOf(txt(a.color)), cb = MEMO_COLORS.indexOf(txt(b.color));
-        if (ca !== cb) return ca - cb;
+  }
+  window.addEventListener("message", function(e){
+    var fr = $("memo-frame");
+    if (!fr || !fr.contentWindow || e.source !== fr.contentWindow) return;
+    var d = e.data; if (!d || typeof d !== "object") return;
+    if (d.type === "memo-ready") {
+      memoFrameReady = true;
+      memoSendSession();     // 同源时内嵌页自己能读登录态；这里再兜底传一份
+      loadMemos();
+    } else if (d.type === "memo-need-session") {
+      memoSendSession();
+    } else if (d.type === "memo-badge") {
+      var b = $("memo-badge"), n = Number(d.count) || 0;
+      if (b) { b.textContent = n; b.style.display = n ? "inline-block" : "none"; }
+    } else if (d.type === "memo-data") {
+      memoLocal = !!d.local;
+      applyMemoPayload(d.memos || []);
+    } else if (d.type === "memo-height") {
+      var h = Number(d.height) || 0;
+      if (h > 0) {
+        memoLastH = h;
+        if (!fr.classList.contains("fs-modal")) fr.style.height = Math.max(420, Math.min(20000, Math.ceil(h))) + "px";
       }
-      var ta = txt(a.created_at), tb = txt(b.created_at);
-      if (sortMode === "old") return ta < tb ? -1 : 1;
-      return ta < tb ? 1 : -1;
-    });
-    var badge = $("memo-badge");
-    badge.textContent = activeCnt;
-    badge.style.display = activeCnt ? "inline-block" : "none";
-    var grid = $("memo-grid"); grid.innerHTML = "";
-    list.forEach(function(m){
-      var card = document.createElement("div");
-      card.className = "memo-card " + (txt(m.color) || "yellow");
-      var head = document.createElement("div"); head.className = "mm-head";
-      var date = document.createElement("span"); date.className = "mm-date";
-      date.textContent = memoRelTime(m.created_at);
-      date.title = "创建时间：" + txt(m.created_at).slice(0, 19).replace("T", " ");
-      head.appendChild(date);
-      if (m.done) {
-        var tag = document.createElement("span"); tag.className = "mm-done-tag"; tag.textContent = "已完成";
-        head.appendChild(tag);
+    } else if (d.type === "memo-modal") {
+      // 编辑弹窗：让 iframe 临时铺满视口，弹窗居中显示；关闭后恢复自适应高度
+      if (d.open) fr.classList.add("fs-modal");
+      else {
+        fr.classList.remove("fs-modal");
+        if (memoLastH) fr.style.height = Math.max(420, Math.min(20000, Math.ceil(memoLastH))) + "px";
       }
-      if (m.pinned) {
-        var pin = document.createElement("span"); pin.className = "mm-pin"; pin.textContent = "📌"; pin.title = "已置顶";
-        head.appendChild(pin);
-      }
-      card.appendChild(head);
-      {
-        var body = document.createElement("div");
-        body.className = "mm-text" + (m.done ? " done" : "");
-        body.textContent = txt(m.content);
-        body.title = "点击打开大窗口编辑";
-        body.onclick = function(){ openMemoModal(m); };
-        card.appendChild(body);
-        var acts = document.createElement("div"); acts.className = "mm-actions";
-        var bDone = document.createElement("button"); bDone.className = "btn small";
-        bDone.textContent = m.done ? "↩ 恢复" : "✓ 完成";
-        bDone.onclick = function(){ memoUpdate(m, { done: !m.done }); };
-        var bPin = document.createElement("button"); bPin.className = "btn small";
-        bPin.textContent = m.pinned ? "取消置顶" : "置顶";
-        bPin.onclick = function(){ memoUpdate(m, { pinned: !m.pinned }); };
-        var bDel = document.createElement("button"); bDel.className = "btn small danger"; bDel.textContent = "删除";
-        bDel.onclick = function(){
-          if (!window.confirm("删除这条备忘？")) return;
-          memoDelete(m);
-        };
-        var bCopy = document.createElement("button"); bCopy.className = "btn small"; bCopy.textContent = "复制";
-        bCopy.title = "复制备忘内容";
-        bCopy.onclick = function(){ mmCopyText(txt(m.content)); };
-        acts.appendChild(bDone); acts.appendChild(bPin); acts.appendChild(bCopy); acts.appendChild(bDel);
-        // 换色小色点
-        var colors = document.createElement("div"); colors.className = "mm-colors";
-        colors.style.marginLeft = "auto";
-        MEMO_COLORS.forEach(function(c){
-          var dot = document.createElement("button");
-          dot.type = "button";
-          dot.className = "cdot " + c + (txt(m.color) === c ? " sel" : "");
-          dot.title = "换为" + MEMO_COLOR_NAMES[c];
-          dot.onclick = function(){ if (txt(m.color) !== c) memoUpdate(m, { color: c }); };
-          colors.appendChild(dot);
-        });
-        acts.appendChild(colors);
-        card.appendChild(acts);
-      }
-      grid.appendChild(card);
-    });
-    $("memo-empty").style.display = list.length ? "none" : "block";
-  }
-  async function memoAdd(){
-    var content = $("memo-input").value.trim();
-    if (!content) { toast("请先写点内容"); return; }
-    var row = {
-      content: content,
-      color: $("memo-color").value,
-      pinned: $("memo-pin").classList.contains("on"),
-      done: false,
-      created_at: new Date().toISOString()
-    };
-    if (memoLocal) {
-      row.id = "local-" + Date.now();
-      memos.unshift(row);
-      memos.sort(function(a, b){ return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
-      memoSaveLocal(); renderMemos();
-    } else {
-      var res = await db.from("memos").insert([row]).select();
-      if (res.error) { toast("添加失败：" + res.error.message); return; }
-      memos.unshift(res.data[0]);
-      memos.sort(function(a, b){ return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
-      renderMemos();
+    } else if (d.type === "memo-response" && memoBridgePending[d.id]) {
+      var cb = memoBridgePending[d.id]; delete memoBridgePending[d.id]; cb(d);
     }
-    $("memo-input").value = "";
-    $("memo-pin").classList.remove("on");
-    if (memoFilterSt === "done") {
-      memoFilterSt = "active";
-      Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(b){
-        b.classList.toggle("active", b.getAttribute("data-st") === "active");
-      });
-      renderMemos();
-    }
-    toast("备忘已添加");
-  }
-  async function memoUpdate(m, patch){
-    if (memoLocal) {
-      Object.keys(patch).forEach(function(k){ m[k] = patch[k]; });
-      memos.sort(function(a, b){ return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
-      memoSaveLocal(); renderMemos(); return true;
-    }
-    var res = await db.from("memos").update(patch).eq("id", m.id);
-    if (res.error) { toast("操作失败：" + res.error.message); return false; }
-    Object.keys(patch).forEach(function(k){ m[k] = patch[k]; });
-    memos.sort(function(a, b){ return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
-    renderMemos();
-    return true;
-  }
-  async function memoDelete(m){
-    if (memoLocal) {
-      memos = memos.filter(function(x){ return x.id !== m.id; });
-      memoSaveLocal(); renderMemos(); toast("已删除"); return;
-    }
-    var res = await db.from("memos").delete().eq("id", m.id);
-    if (res.error) { toast("删除失败：" + res.error.message); return; }
-    memos = memos.filter(function(x){ return x.id !== m.id; });
-    renderMemos(); toast("已删除");
-  }
-  $("mmo-save").addEventListener("click", mmoSave);
-  $("mmo-cancel").addEventListener("click", tryCloseMemoModal);
-  $("mmo-delete").addEventListener("click", async function(){
-    if (!memoEditing) return;
-    if (!window.confirm("删除这条备忘？此操作不可撤销。")) return;
-    var m = memoEditing;
-    closeMemoModal();
-    await memoDelete(m);
-  });
-  $("mmo-content").addEventListener("keydown", function(e){
-    e.stopPropagation();
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) mmoSave();
-    if (e.key === "Escape") tryCloseMemoModal();
-  });
-  // 点击弹窗外不关闭，与工单弹窗行为一致
-  $("memo-add").addEventListener("click", memoAdd);
-  $("memo-pin").addEventListener("click", function(){ this.classList.toggle("on"); });
-  Array.prototype.forEach.call(document.querySelectorAll("#memo-colors .cdot"), function(dot){
-    dot.addEventListener("click", function(){
-      Array.prototype.forEach.call(document.querySelectorAll("#memo-colors .cdot"), function(d){ d.classList.remove("sel"); });
-      this.classList.add("sel");
-      $("memo-color").value = this.getAttribute("data-color");
-      $("memo-input").focus();
-    });
-  });
-  $("memo-input").addEventListener("keydown", function(e){
-    e.stopPropagation();
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) memoAdd();
-  });
-  $("memo-search").addEventListener("input", renderMemos);
-  Array.prototype.forEach.call(document.querySelectorAll("#memo-status-seg button"), function(btn){
-    btn.addEventListener("click", function(){ memoSetStatus(this.getAttribute("data-st")); });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll("#memo-filter-colors .cdot"), function(dot){
-    dot.addEventListener("click", function(){
-      Array.prototype.forEach.call(document.querySelectorAll("#memo-filter-colors .cdot"), function(d){ d.classList.remove("sel"); });
-      this.classList.add("sel");
-      memoFilterColor = this.getAttribute("data-color");
-      renderMemos();
-    });
-  });
-  $("memo-sort").addEventListener("change", renderMemos);
-  $("memo-clear-done").addEventListener("click", async function(){
-    var doneList = memos.filter(function(m){ return m.done; });
-    if (!doneList.length) return;
-    if (!window.confirm("清空全部 " + doneList.length + " 条已完成备忘？此操作不可撤销。")) return;
-    if (memoLocal) {
-      memos = memos.filter(function(m){ return !m.done; });
-      memoSaveLocal(); renderMemos(); toast("已清空 " + doneList.length + " 条");
-      return;
-    }
-    var ids = doneList.map(function(m){ return m.id; });
-    var res = await db.from("memos").delete().in("id", ids);
-    if (res.error) { toast("清空失败：" + res.error.message); return; }
-    memos = memos.filter(function(m){ return !m.done; });
-    renderMemos(); toast("已清空 " + doneList.length + " 条");
   });
 
   /* ---------- 群发系统（开户 / 批量删除 SQL；后端 localhost:3000 不在线时仅生成） ---------- */
@@ -3746,6 +3362,8 @@
     try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || []; } catch (e) { return []; }
   }
   function autoSnapshot(){
+    // 有备忘录权限但内嵌页数据尚未到位时不写快照，避免把备忘数记成 0
+    if (hasPerm("memos") && !memoDataLoaded) { updateBackupStatus(); return; }
     try {
       var snaps = snapLoad();
       var payload = backupPayload();
@@ -3827,15 +3445,10 @@
       }
     }
     var memoAdded = 0;
-    if (!memoLocal && memoRows.length) {
-      var existMemo = {};
-      memos.forEach(function(m){ existMemo[m.id] = 1; });
-      var newMemos = memoRows.filter(function(m){ return m && !existMemo[m.id]; })
-        .map(function(m){ return { content: m.content, color: m.color || "yellow", pinned: !!m.pinned, done: !!m.done, created_at: m.created_at || new Date().toISOString() }; });
-      if (newMemos.length) {
-        var mr = await db.from("memos").insert(newMemos);
-        if (!mr.error) memoAdded = newMemos.length;
-      }
+    if (memoRows.length) {
+      // 备忘录在独立页面内：交给内嵌页按 id 去重后补录
+      var mr = await memoBridgeRequest("restore", { rows: memoRows });
+      if (mr && typeof mr.added === "number") memoAdded = mr.added;
     }
     toast("恢复完成：补入工单 " + added + " 条" + (memoAdded ? "、备忘 " + memoAdded + " 条" : ""));
     loadRecords();
@@ -4677,7 +4290,6 @@
     if (ttPopOpen()) { ttClose(); return; }
     if ($("ec-modal").classList.contains("show")) { closeEcModal(); return; }
     if ($("cl-modal").classList.contains("show")) { tryCloseClModal(); return; }
-    if ($("memo-modal").classList.contains("show")) { tryCloseMemoModal(); return; }
     if ($("view-modal").classList.contains("show")) { $("view-modal").classList.remove("show"); return; }
     if ($("ticket-modal").classList.contains("show")) tryCloseTicketModal();
   });
@@ -6464,7 +6076,7 @@
 
   /* ---------- 筛选下拉统一样式（渐进增强，原生 select 的 value/change 语义不变） ---------- */
   (function(){
-    var compactIds = { "memo-sort": 1, "fs-ttl": 1 };
+    var compactIds = { "fs-ttl": 1 };
     var formIds = { "clm-status": 1, "tm-status": 1 };
     var opened = null;
     function closeOpen(){ if (opened){ opened.trig.classList.remove("open"); opened.pop.classList.remove("show"); opened = null; } }

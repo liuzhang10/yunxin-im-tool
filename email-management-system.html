@@ -387,6 +387,8 @@
   .fs-drop{border:1.5px dashed var(--line); border-radius:10px; padding:9px 14px; text-align:center; color:var(--sub); font-size:12.5px; margin-bottom:12px; transition:.15s; cursor:pointer;}
   .fs-drop:hover, .fs-drop.over{border-color:var(--brand); background:var(--brand-soft); color:var(--brand);}
   #fs-tbody .fs-name{font-weight:500; word-break:break-all;}
+  #fs-tbody .fs-name-cell{cursor:pointer;}
+  #fs-tbody .fs-name-cell:hover .fs-name{color:var(--brand); text-decoration:underline;}
   #fs-tbody .fs-meta{color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;}
   #fs-tbody .cl-ops{white-space:nowrap; text-align:right;}
   #fs-tbody .fs-icon{display:inline-flex; width:26px; height:26px; border-radius:7px; background:var(--brand-soft); color:var(--brand); align-items:center; justify-content:center; font-size:11px; font-weight:700; margin-right:8px; vertical-align:middle; flex:none;}
@@ -411,6 +413,28 @@
   .fs-drop.uploading{border-style:solid; border-color:var(--brand); background:var(--brand-soft); cursor:default;}
   .fs-drop.uploading.done{border-color:var(--ok); background:var(--ok-soft);}
   .fs-drop.uploading.err{border-color:var(--bad); background:var(--bad-soft);}
+  /* 文件在线预览弹窗 */
+  .fs-pv-mask{display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:70; align-items:center; justify-content:center; padding:22px 16px;}
+  .fs-pv-mask.show{display:flex;}
+  .fs-pv{background:var(--card); border-radius:14px; width:1000px; max-width:100%; max-height:94vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(15,23,42,.35); overflow:hidden; animation:pop .18s ease-out;}
+  .fs-pv-head{display:flex; align-items:center; gap:10px; padding:11px 16px; border-bottom:1px solid var(--line); flex:none; background:var(--card);}
+  .fs-pv-head .fs-icon{display:inline-flex; width:28px; height:28px; border-radius:8px; background:var(--brand-soft); color:var(--brand); align-items:center; justify-content:center; font-size:11px; font-weight:700; flex:none;}
+  .fs-pv-title{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .fs-pv-title b{display:block; font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .fs-pv-title span{display:block; font-size:12px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .fs-pv-head .btn{flex:none;}
+  .fs-pv-body{flex:1; min-height:260px; overflow:auto; background:#f8fafc; display:flex; align-items:center; justify-content:center; position:relative;}
+  .fs-pv-body img{display:block; max-width:100%; max-height:78vh; margin:auto; object-fit:contain; background:#fff;}
+  .fs-pv-body iframe{display:block; width:100%; height:78vh; border:none; background:#fff; align-self:stretch;}
+  .fs-pv-body video{display:block; max-width:100%; max-height:76vh; background:#000;}
+  .fs-pv-body audio{width:min(540px, 90%); margin:48px auto;}
+  .fs-pv-text{margin:0; padding:16px 18px; width:100%; height:78vh; overflow:auto; align-self:stretch; font:12.5px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-word; color:var(--text); background:#fff;}
+  .fs-pv-empty{text-align:center; padding:44px 24px; color:var(--sub); font-size:13px; max-width:520px;}
+  .fs-pv-empty .big{font-size:38px; margin-bottom:10px; line-height:1;}
+  .fs-pv-empty b{display:block; color:var(--text); font-size:14px; margin-bottom:6px; word-break:break-all;}
+  .fs-pv-empty .btn{margin-top:14px;}
+  .fs-pv-spin{display:inline-block; width:16px; height:16px; border:2px solid var(--line); border-top-color:var(--brand); border-radius:50%; animation:fs-pv-rot .8s linear infinite; vertical-align:-3px; margin-right:7px;}
+  @keyframes fs-pv-rot{to{transform:rotate(360deg);}}
 
   .pill{display:inline-block; font-size:12px; line-height:20px; padding:0 10px; border-radius:10px; white-space:nowrap; font-weight:500;}
   .pill.done{background:var(--ok-soft); color:var(--ok);}
@@ -1632,6 +1656,19 @@
       <button class="btn primary" id="mmo-save">✓ 保存</button>
     </div>
     <div class="mmo-hint">⌘/Ctrl + Enter 保存 · Esc 取消 · 点击弹窗外不会关闭</div>
+  </div>
+</div>
+
+<!-- 文件在线预览弹窗（点击文件名打开；图片 / PDF / 文本 / 音视频直接预览，其他类型提供下载） -->
+<div class="fs-pv-mask" id="fs-pv-mask" role="dialog" aria-modal="true" aria-label="文件预览">
+  <div class="fs-pv">
+    <div class="fs-pv-head">
+      <span class="fs-icon" id="fs-pv-ext">FILE</span>
+      <div class="fs-pv-title"><b id="fs-pv-name"></b><span id="fs-pv-sub"></span></div>
+      <button class="btn small" id="fs-pv-dl">⬇ 下载</button>
+      <button class="btn small" id="fs-pv-close">关闭</button>
+    </div>
+    <div class="fs-pv-body" id="fs-pv-body"></div>
   </div>
 </div>
 
@@ -4559,6 +4596,7 @@
   });
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape") return;
+    if ($("fs-pv-mask").classList.contains("show")) { fsPvClose(); return; }
     if (userPopOpen()) { userPopClose(); return; }
     if (dpPopOpen()) { dpClose(); return; }   // 先关浮层，再关弹窗
     if (cdPopOpen()) { cdClose(); return; }
@@ -5689,8 +5727,9 @@
       var ic = document.createElement("span"); ic.className = "fs-icon"; ic.textContent = fsExt(disp).slice(0, 4);
       var nm = document.createElement("span"); nm.className = "fs-name"; nm.textContent = disp;
       c2.appendChild(ic); c2.appendChild(nm);
-      c2.style.cursor = "pointer"; c2.title = "点击下载";
-      c2.onclick = function(){ fsDownload(f); };
+      c2.className = "fs-name-cell";
+      c2.title = "点击预览";
+      c2.onclick = function(){ fsPreview(f); };
       var c3 = document.createElement("td"); c3.className = "fs-meta";
       c3.textContent = fsFmtSize(meta.size);
       var c4 = document.createElement("td"); c4.className = "fs-meta";
@@ -5711,6 +5750,7 @@
         bx.disabled = true;
         var dr = await db.storage.from(FS_BUCKET).remove([f.name]);
         if (dr.error) { bx.disabled = false; toast("删除失败：" + dr.error.message); return; }
+        if (fsPvF && fsPvF.name === f.name) fsPvClose();
         fsRows = fsRows.filter(function(x){ return x.name !== f.name; });
         renderFs(); toast("已删除：" + disp);
       };
@@ -5755,6 +5795,7 @@
     // 以云端返回为准清本地；返回为空时按请求名单清（部分 SDK 版本 data 为对象数组）
     var gone = Object.keys(removed).length ? removed : null;
     fsRows = fsRows.filter(function(f){ return gone ? !gone[f.name] : names.indexOf(f.name) === -1; });
+    if (fsPvF && names.indexOf(fsPvF.name) !== -1) fsPvClose();
     fsSelected = {};
     renderFs();
     toast("已删除 " + names.length + " 个文件");
@@ -5823,10 +5864,17 @@
     var el = $("fs-drop-text");
     if (el) el.textContent = "拖文件到这里上传，或点右上「⬆ 上传文件」· 单文件 ≤50MB · 私有桶，仅登录成员可访问 · 下载链接 " + fsTtlLabel(fsTtl()) + "有效";
   }
-  function fsSignedUrl(f, cb){
+  function fsSignedUrl(f, cb, errCb){
     db.storage.from(FS_BUCKET).createSignedUrl(f.name, fsTtl()).then(function(res){
-      if (res.error || !res.data) { toast("生成下载链接失败：" + (res.error ? res.error.message : "未知错误")); return; }
+      if (res.error || !res.data) {
+        var msg = res.error ? res.error.message : "未知错误";
+        if (errCb) errCb(msg); else toast("生成下载链接失败：" + msg);
+        return;
+      }
       cb(res.data.signedUrl);
+    }).catch(function(e){
+      var msg = String(e && e.message || e);
+      if (errCb) errCb(msg); else toast("生成下载链接失败：" + msg);
     });
   }
   function fsDownload(f){
@@ -5836,6 +5884,106 @@
       document.body.appendChild(a); a.click(); a.remove();
     });
   }
+  /* ---------- 文件在线预览：点击文件名预览（图片 / PDF / 文本 / 音视频），其余类型提示下载 ---------- */
+  var FS_PV_TEXT_MAX = 200 * 1024;   // 文本预览最多读取 200 KB
+  var fsPvF = null, fsPvKind = "";
+  function fsPreviewKind(name){
+    var m = txt(name).toLowerCase().match(/\.([a-z0-9]+)$/);
+    var ext = m ? m[1] : "";
+    if (/^(png|jpe?g|gif|webp|bmp|svg|ico|avif)$/.test(ext)) return "image";
+    if (ext === "pdf") return "pdf";
+    if (/^(mp4|webm|mov|m4v|ogv)$/.test(ext)) return "video";
+    if (/^(mp3|wav|ogg|m4a|flac|aac)$/.test(ext)) return "audio";
+    if (/^(txt|csv|tsv|md|markdown|json|xml|log|ini|conf|yml|yaml|js|css|html?|sql|sh|py|java|ts)$/.test(ext)) return "text";
+    return "";
+  }
+  function fsPvClose(){
+    var mask = $("fs-pv-mask");
+    if (mask) mask.classList.remove("show");
+    var body = $("fs-pv-body");
+    if (body) body.innerHTML = "";
+    fsPvF = null; fsPvKind = "";
+  }
+  function fsPvFallback(body, f, disp, msg){
+    body.innerHTML = "";
+    var box = document.createElement("div"); box.className = "fs-pv-empty";
+    var ic = document.createElement("div"); ic.className = "big"; ic.textContent = "📄";
+    var b = document.createElement("b"); b.textContent = disp;
+    var p = document.createElement("div"); p.textContent = msg;
+    var btn = document.createElement("button"); btn.className = "btn primary"; btn.textContent = "⬇ 下载查看";
+    btn.onclick = function(){ fsDownload(f); };
+    box.appendChild(ic); box.appendChild(b); box.appendChild(p); box.appendChild(btn);
+    body.appendChild(box);
+  }
+  function fsPvRender(body, f, disp, kind, url){
+    if (kind === "image") {
+      var img = document.createElement("img");
+      img.alt = disp;
+      img.onerror = function(){ if (fsPvF === f) fsPvFallback(body, f, disp, "图片加载失败，可能文件已失效，请下载后查看"); };
+      img.src = url;
+      body.appendChild(img);
+    } else if (kind === "pdf") {
+      var fr = document.createElement("iframe");
+      fr.src = url; fr.title = disp;
+      body.appendChild(fr);
+    } else if (kind === "video") {
+      var v = document.createElement("video");
+      v.controls = true; v.preload = "metadata"; v.src = url;
+      body.appendChild(v);
+    } else if (kind === "audio") {
+      var au = document.createElement("audio");
+      au.controls = true; au.preload = "metadata"; au.src = url;
+      body.appendChild(au);
+    } else if (kind === "text") {
+      var pre = document.createElement("pre");
+      pre.className = "fs-pv-text"; pre.textContent = "加载中…";
+      body.appendChild(pre);
+      fetch(url).then(function(r){
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.blob();
+      }).then(function(b){
+        if (fsPvF !== f) return null;
+        var cut = b.size > FS_PV_TEXT_MAX;
+        return (cut ? b.slice(0, FS_PV_TEXT_MAX) : b).text().then(function(t){
+          if (fsPvF !== f) return;
+          pre.textContent = cut ? (t + "\n\n…（文件较大，仅预览前 200 KB，完整内容请下载查看）") : (t || "（空文件）");
+        });
+      }).catch(function(e){
+        if (fsPvF === f) fsPvFallback(body, f, disp, "文本加载失败：" + (e && e.message || "网络错误") + "，请下载后查看");
+      });
+    } else {
+      fsPvFallback(body, f, disp, "该类型文件暂不支持在线预览，请下载后查看");
+    }
+  }
+  function fsPreview(f){
+    if (!f) return;
+    var disp = fsDisplayName(f);
+    var kind = fsPreviewKind(disp);
+    fsPvF = f; fsPvKind = kind;
+    $("fs-pv-ext").textContent = fsExt(disp).slice(0, 4);
+    $("fs-pv-name").textContent = disp;
+    var meta = f.metadata || {};
+    $("fs-pv-sub").textContent = fsExt(disp) + (meta.size ? " · " + fsFmtSize(meta.size) : "") + (meta.uploader ? " · " + meta.uploader : "") + (f.created_at ? " · " + fmtDateOnly(f.created_at) : "");
+    var body = $("fs-pv-body");
+    body.innerHTML = "";
+    var tip = document.createElement("div"); tip.className = "fs-pv-empty";
+    var sp = document.createElement("span"); sp.className = "fs-pv-spin";
+    tip.appendChild(sp); tip.appendChild(document.createTextNode("正在加载预览…"));
+    body.appendChild(tip);
+    $("fs-pv-mask").classList.add("show");
+    fsSignedUrl(f, function(url){
+      if (fsPvF !== f) return;
+      body.innerHTML = "";
+      fsPvRender(body, f, disp, kind, url);
+    }, function(msg){
+      if (fsPvF !== f) return;
+      fsPvFallback(body, f, disp, "获取预览链接失败：" + msg);
+    });
+  }
+  window.fsPreview = fsPreview;
+  $("fs-pv-close").addEventListener("click", fsPvClose);
+  $("fs-pv-dl").addEventListener("click", function(){ if (fsPvF) fsDownload(fsPvF); });
+  $("fs-pv-mask").addEventListener("click", function(e){ if (e.target === this) fsPvClose(); });
   async function fsUploadFiles(files){
     if (fsUploading) { toast("正在上传中，请稍候"); return; }
     var arr = Array.prototype.slice.call(files).filter(Boolean);

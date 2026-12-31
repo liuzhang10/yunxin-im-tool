@@ -5169,12 +5169,14 @@
       }
     }
     var insertedAfter = !ecEditing && ecInsertAfter;
+    var wasEditing = !!ecEditing;   // closeEcModal 会清空 ecEditing，这里先记住是不是编辑态
     closeEcModal();
     ecFillFilters();
     renderEcTable();
     ecTouchUpdate();
-    if (!ecEditing && res.data && res.data.length) ecLogAction("insert", res.data);
-    toast(ecEditing ? "已保存" : (emailLines.length > 1 ? "已新增 " + emailLines.length + " 个邮箱（每行一个）" : (insertedAfter ? "已在该行后新增" : "已新增")));
+    // 只有新增才写「新增」操作记录；编辑备注/姓名/部门等不写操作记录
+    if (!wasEditing && res.data && res.data.length) ecLogAction("insert", res.data);
+    toast(wasEditing ? "已保存" : (emailLines.length > 1 ? "已新增 " + emailLines.length + " 个邮箱（每行一个）" : (insertedAfter ? "已在该行后新增" : "已新增")));
   });
   /* ---------- 邮箱操作记录：新增 / 删除留痕（email_contacts_log），删除项可恢复 ---------- */
   var ECT_SQL = "do $$\ndeclare need_migrate boolean;\nbegin\n  need_migrate := to_regclass('public.email_contacts_log') is null and to_regclass('public.email_contacts_trash') is not null;\n  create table if not exists public.email_contacts_log (\n    id bigint generated always as identity primary key,\n    action text not null check (action in ('insert','delete')),\n    orig_id bigint,\n    dept text,\n    name text,\n    email text,\n    vendor text,\n    note text,\n    op_at timestamptz default now()\n  );\n  if need_migrate then\n    insert into public.email_contacts_log (action, orig_id, dept, name, email, vendor, note, op_at)\n    select 'delete', orig_id, dept, name, email, vendor, note, coalesce(deleted_at, now())\n    from public.email_contacts_trash;\n  end if;\nend $$;\ngrant select, insert, update, delete on public.email_contacts_log to authenticated;\nalter table public.email_contacts_log enable row level security;\ndrop policy if exists \"email_contacts_log_perm\" on public.email_contacts_log;\ncreate policy \"email_contacts_log_perm\" on public.email_contacts_log\n  for all to authenticated using (public.has_perm('contacts')) with check (public.has_perm('contacts'));";

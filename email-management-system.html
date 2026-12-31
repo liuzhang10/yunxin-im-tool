@@ -260,13 +260,28 @@
   #role-admin-card .role-ops{display:flex; gap:6px;}
   #role-admin-card .role-ops .btn.small{padding:3px 9px; font-size:12px;}
 
-  /* 工单记录列表：未处理=浅红底+红竖条，待处理=浅橙底+橙竖条（与状态徽章同色系） */
-  #tickets-tbody tr.tk-pending td{background:var(--bad-soft);}
-  #tickets-tbody tr.tk-pending td:first-child{box-shadow:inset 3px 0 0 var(--bad);}
-  #tickets-tbody tr.tk-pending:hover td{background:#fadcdc;}
-  #tickets-tbody tr.tk-waiting td{background:var(--warn-soft);}
-  #tickets-tbody tr.tk-waiting td:first-child{box-shadow:inset 3px 0 0 var(--warn);}
-  #tickets-tbody tr.tk-waiting:hover td{background:#fbe9cb;}
+  /* 工单记录列表：浅色斑马纹 + 状态行轻量着色（左侧状态条 + 极浅底色），表头与整体更清爽 */
+  #sec-tickets .table-scroll{border-color:#e4e9f1; border-radius:12px; background:#fff;}
+  #sec-tickets table{min-width:860px;}
+  #sec-tickets thead th{background:linear-gradient(180deg,#f8fafd 0%,#f1f5fb 100%); color:#51607a; font-size:12px; letter-spacing:.2px; padding:11px 14px; border-bottom:1px solid #e1e8f2;}
+  #sec-tickets thead th:last-child{text-align:right;}
+  #tickets-tbody td{padding:12px 14px; vertical-align:top; font-size:13px; color:#344256; line-height:1.6; border-bottom:1px solid #eef2f7;}
+  #tickets-tbody tr:last-child td{border-bottom:none;}
+  #tickets-tbody tr:nth-child(even):not(.tk-pending):not(.tk-waiting) td{background:#fafcfe;}
+  #tickets-tbody tr:not(.tk-pending):not(.tk-waiting):hover td{background:#f1f6ff;}
+  #tickets-tbody td:first-child{color:#2c3a4f; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  #tickets-tbody tr.tk-pending td{background:#fff5f5; border-bottom-color:#fbe2e2;}
+  #tickets-tbody tr.tk-pending:nth-child(even) td{background:#fff1f1;}
+  #tickets-tbody tr.tk-pending td:first-child{box-shadow:inset 3px 0 0 #f06464;}
+  #tickets-tbody tr.tk-pending:hover td{background:#ffe9e9;}
+  #tickets-tbody tr.tk-waiting td{background:#fff9f0; border-bottom-color:#f8e3c6;}
+  #tickets-tbody tr.tk-waiting:nth-child(even) td{background:#fff5e6;}
+  #tickets-tbody tr.tk-waiting td:first-child{box-shadow:inset 3px 0 0 #e8963c;}
+  #tickets-tbody tr.tk-waiting:hover td{background:#ffeed6;}
+  #tickets-tbody .pill{display:inline-block; min-width:54px; text-align:center; font-size:11.5px; line-height:22px; padding:0 10px; border-radius:999px; white-space:nowrap;}
+  #tickets-tbody td.clamp2{color:#4b5a70;}
+  #tickets-tbody td.clamp2:hover{color:var(--brand);}
+  #tickets-tbody .cl-person .ava{width:24px; height:24px; font-size:11.5px; background:linear-gradient(135deg,#e9f2ff,#d8e6ff); color:#2f5fb3;}
   /* 工单记录列表：悬停行才显示操作按钮（与采集列表一致） */
   #tickets-tbody .cl-ops{white-space:nowrap; text-align:right;}
   #tickets-tbody .cl-ops .btn{opacity:0; transition:.12s;}
@@ -474,16 +489,35 @@
   .pill.act-del{background:var(--bad-soft); color:var(--bad); font-size:11.5px; font-weight:500;}
   .pill.type{background:var(--brand-soft); color:var(--brand);}
 
-  .todo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px;}
-  .todo-card{border:1px solid var(--line); border-radius:10px; padding:14px; background:#fffefb; display:flex; flex-direction:column; gap:8px; transition:.15s;}
-  .todo-card:hover{transform:translateY(-2px); box-shadow:0 6px 16px rgba(23,37,63,.08);}
-  .todo-card.red{background:var(--bad-soft); border-color:#f3c6c6; border-left:4px solid var(--bad);}
-  .todo-card .tc-top{display:flex; justify-content:space-between; align-items:center; gap:8px;}
-  .todo-card .tc-title{font-weight:600; font-size:13px;}
-  .todo-card .tc-time{font-size:11px; color:var(--sub); display:flex; align-items:center; gap:5px; font-variant-numeric:tabular-nums; margin-top:-4px;}
-  .todo-card .tc-time svg{flex:none; opacity:.7;}
-  .todo-card .tc-detail{font-size:12px; color:var(--sub); max-height:88px; overflow:hidden; white-space:pre-wrap; word-break:break-all;}
-  .todo-card .tc-actions{display:flex; gap:8px; margin-top:2px;}
+  .todo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; align-items:start;}
+  .todo-card{--tc:#a9b3c1; --tc-soft:#f7f9fc; --tc-line:#e4e9f1; --tc-ink:#58657a;
+    position:relative; overflow:hidden; display:flex; flex-direction:column; gap:9px;
+    padding:15px 16px 12px; border:1px solid var(--tc-line); border-radius:14px;
+    background:linear-gradient(180deg,#ffffff 0%, var(--tc-soft) 100%);
+    box-shadow:0 1px 2px rgba(23,37,63,.04), 0 3px 10px rgba(23,37,63,.04);
+    transition:transform .18s, box-shadow .18s, border-color .18s;}
+  .todo-card::before{content:""; position:absolute; top:0; left:0; right:0; height:3px; background:var(--tc);}
+  .todo-card:hover{transform:translateY(-3px); border-color:var(--tc); box-shadow:0 2px 4px rgba(23,37,63,.05), 0 12px 26px rgba(23,37,63,.1);}
+  .todo-card.red{--tc:#f26d6d; --tc-soft:#fff7f7; --tc-line:#f6d6d6; --tc-ink:#a83a3a;}
+  .todo-card.orange{--tc:#e8963c; --tc-soft:#fffaf3; --tc-line:#f4dfc2; --tc-ink:#95601c;}
+  .todo-card .tc-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .todo-card .tc-title{font-weight:600; font-size:13.5px; line-height:1.5; color:var(--text); display:inline-flex; align-items:center; gap:6px; padding-left:1px;}
+  .todo-card .tc-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--tc); flex:none;}
+  .todo-card .tc-top .pill{flex:none; margin-top:1px;}
+  .todo-card .tc-time{display:inline-flex; align-self:flex-start; align-items:center; gap:5px; font-size:11px; line-height:1.6; color:var(--tc-ink);
+    background:rgba(255,255,255,.72); border:1px solid var(--tc-line); border-radius:999px; padding:1px 9px; font-variant-numeric:tabular-nums; margin-top:-3px;}
+  .todo-card .tc-time svg{flex:none; opacity:.75;}
+  .todo-card .tc-detail{display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#51607a; line-height:1.7;
+    background:rgba(255,255,255,.82); border:1px solid var(--tc-line); border-radius:10px; padding:8px 10px;
+    transition:border-color .15s, background .15s, color .15s;}
+  .todo-card .tc-detail:hover{border-color:#c9d8f5; background:#fff; color:var(--text);}
+  .todo-card .tc-text{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; overflow:hidden; white-space:pre-wrap; word-break:break-word;}
+  .todo-card .tc-detail.expanded .tc-text{display:block; -webkit-line-clamp:unset; overflow:visible;}
+  .todo-card .tc-more{align-self:flex-end; border:none; background:transparent; color:var(--brand); font-size:11.5px; font-weight:500; line-height:1.4; padding:1px 2px; border-radius:4px; cursor:pointer; transition:color .12s;}
+  .todo-card .tc-more:hover{color:#245cd1; text-decoration:underline;}
+  .todo-card .tc-more[hidden]{display:none;}
+  .todo-card .tc-actions{display:flex; gap:8px; margin-top:2px; padding-top:10px; border-top:1px dashed var(--tc-line);}
+  .todo-card .tc-actions .btn.small{flex:1; text-align:center; padding:5px 10px; border-radius:8px; font-size:12px;}
 
   .empty{color:var(--sub); text-align:center; padding:36px 12px; font-size:13px;}
   .state-banner{display:none; padding:12px 16px; border-radius:10px; margin-bottom:14px; font-size:13px;}
@@ -718,7 +752,7 @@
   <!-- 待办 -->
   <section class="section active" id="sec-todo">
     <div class="card">
-      <h3><span class="dot"></span>待处理工单（含状态未填写的历史记录）</h3>
+      <h3><span class="dot"></span>待处理工单</h3>
       <div class="todo-grid" id="todo-grid"></div>
       <div class="empty" id="todo-empty" style="display:none;">🎉 当前没有待办工单</div>
     </div>
@@ -753,9 +787,9 @@
       <div class="table-scroll" style="max-height:560px; overflow-y:auto;">
         <table>
           <thead><tr>
-            <th style="width:96px;">日期</th><th style="width:160px;">提出人</th>
-            <th style="width:96px;">类型</th><th>详情</th><th style="width:130px;">备注</th>
-            <th style="width:80px;">状态</th><th style="width:130px;">操作</th>
+            <th style="width:106px;">日期</th><th style="width:168px;">提出人</th>
+            <th style="width:104px;">类型</th><th>详情</th><th style="width:108px;">备注</th>
+            <th style="width:92px;">状态</th><th style="width:132px;">操作</th>
           </tr></thead>
           <tbody id="tickets-tbody"></tbody>
         </table>
@@ -2290,6 +2324,7 @@
   }
 
   /* ---------- 待办 ---------- */
+  var todoExpanded = {};   // 已展开全文的待办（按工单 id 记住，重渲染后保持展开）
   function renderTodo(){
     var list = tickets.filter(function(t){ return t.__status !== "done"; });
     var badge = $("todo-badge");
@@ -2298,7 +2333,7 @@
     var grid = $("todo-grid"); grid.innerHTML = "";
     list.forEach(function(t){
       var card = document.createElement("div");
-      card.className = "todo-card" + (t.__status === "pending" ? " red" : "");
+      card.className = "todo-card" + (t.__status === "pending" ? " red" : (t.__status === "waiting" ? " orange" : ""));
       var top = document.createElement("div"); top.className = "tc-top";
       var title = document.createElement("div"); title.className = "tc-title";
       title.textContent = (txt(t.issue_type).trim() || "未分类") + " · " + (txt(t.requester).trim() || "未填写");
@@ -2315,7 +2350,20 @@
         time.title = "历史工单无提交时刻；在 Supabase 为 email_records 加 created_at 字段后，新建工单会自动记录";
       }
       var det = document.createElement("div"); det.className = "tc-detail";
-      det.textContent = maskText(txt(t.details)).slice(0, 200) || "（无详情）";
+      var detText = document.createElement("div"); detText.className = "tc-text";
+      detText.textContent = maskText(txt(t.details)) || "（无详情）";
+      det.appendChild(detText);
+      if (todoExpanded[t.id]) det.classList.add("expanded");
+      var more = document.createElement("button"); more.type = "button"; more.className = "tc-more";
+      more.textContent = det.classList.contains("expanded") ? "收起 ▴" : "展开全文 ▾";
+      more.title = "展开 / 收起完整内容";
+      more.onclick = function(e){
+        e.stopPropagation();
+        var ex = det.classList.toggle("expanded");
+        if (ex) todoExpanded[t.id] = 1; else delete todoExpanded[t.id];
+        more.textContent = ex ? "收起 ▴" : "展开全文 ▾";
+      };
+      det.appendChild(more);
       det.style.cursor = "pointer"; det.title = "点击查看/编辑";
       det.onclick = function(){ if (hasTextSelection()) return; openTicketModal(t); };
       var acts = document.createElement("div"); acts.className = "tc-actions";
@@ -2326,6 +2374,8 @@
       acts.appendChild(b1); acts.appendChild(b2);
       card.appendChild(top); card.appendChild(time); card.appendChild(det); card.appendChild(acts);
       grid.appendChild(card);
+      // 追加到页面后按实际行数判断是否折叠：未超出 6 行不显示「展开全文」
+      if (!det.classList.contains("expanded") && detText.scrollHeight <= detText.clientHeight + 1) more.hidden = true;
     });
     $("todo-empty").style.display = list.length ? "none" : "block";
   }

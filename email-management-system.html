@@ -413,6 +413,11 @@
   .fs-drop.uploading{border-style:solid; border-color:var(--brand); background:var(--brand-soft); cursor:default;}
   .fs-drop.uploading.done{border-color:var(--ok); background:var(--ok-soft);}
   .fs-drop.uploading.err{border-color:var(--bad); background:var(--bad-soft);}
+  .fs-drop.uploading.canceled{border-color:var(--line); background:var(--gray-soft);}
+  .fs-prog-fill.canceled{background:var(--gray);}
+  #fs-prog-cancel{padding:2px 9px; font-size:12px; border-radius:6px; color:var(--sub);}
+  #fs-prog-cancel:hover{color:var(--bad); border-color:#f3c6c6; background:var(--bad-soft);}
+  #fs-prog-cancel:disabled{color:var(--gray); border-color:var(--line); background:transparent;}
   /* 文件在线预览弹窗 */
   .fs-pv-mask{display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:70; align-items:center; justify-content:center; padding:22px 16px;}
   .fs-pv-mask.show{display:flex;}
@@ -1168,6 +1173,7 @@
           <span class="fs-prog-bar"><span class="fs-prog-fill" id="fs-prog-fill"></span></span>
           <span id="fs-prog-pct"></span>
           <span class="fs-prog-sub" id="fs-prog-sub"></span>
+          <button class="btn small" id="fs-prog-cancel" style="display:none; flex:none;" title="取消剩余文件上传（已上传完成的文件保留）">取消上传</button>
         </div>
       </div>
       <div class="filters">
@@ -5548,6 +5554,7 @@
   var FS_BUCKET = "email-files";
   var FS_MAX = 50 * 1024 * 1024;   // 单文件 50MB（Supabase 免费版全局上限也是 50MB）
   var fsRows = [], fsLoaded = false, fsUploading = false;
+  var fsUploadCancel = false, fsCurXhr = null, fsProgTimer = null;
   function fsBanner(msg, isErr){
     var el = $("fs-banner");
     if (!msg) { el.style.display = "none"; return; }
@@ -5996,6 +6003,8 @@
     var quota = fsQuotaBytes();
     if (usedNow + addSize > quota && !window.confirm("本次上传 " + fsFmtSize(addSize) + " 将超出设定容量（已用 " + fsFmtSize(usedNow) + " / " + fsFmtSize(quota) + "）。\n仍要尝试上传吗？（云端实际限额以 Supabase 套餐为准）")) return;
     fsUploading = true;
+    fsUploadCancel = false;
+    fsCurXhr = null;
     $("fs-upload-btn").disabled = true;
     var okCnt = 0, failCnt = 0, setupNeeded = false, failDetails = [];
     var sess = await db.auth.getSession();
@@ -6004,17 +6013,21 @@
     var token = session.access_token || SUPABASE_ANON_KEY;
     var totalBytes = arr.reduce(function(s, f){ return s + f.size; }, 0);
     var doneBytes = 0;
+    var canceled = false;
     var t0 = Date.now();
     fsProgShow(arr.length, totalBytes);
     for (var i = 0; i < arr.length; i++) {
+      if (fsUploadCancel) { canceled = true; break; }
       var f = arr[i];
       // key 仅含安全 ASCII；原文件名编码在 key 中，列表会还原显示
       var path = fsSafeKey(f.name);
       var baseDone = doneBytes;
       fsProgUpdate(i, arr.length, f, 0, doneBytes, totalBytes, t0);
       var res = await fsUploadOne(path, f, token, uploader, function(loaded){
+        if (fsUploadCancel) return;   // 取消后忽略在途进度回调
         fsProgUpdate(i, arr.length, f, loaded, baseDone + loaded, totalBytes, t0);
       });
+      if (fsUploadCancel || (res.error && res.error.canceled)) { canceled = true; break; }
       if (res.error) {
         failCnt++;
         failDetails.push(esc(f.name) + "（" + fsFmtSize(f.size) + " · " + esc(f.type || "未知类型") + " · HTTP " + (res.error.status || "?") + "）：" + esc(res.error.message));
@@ -6023,8 +6036,14 @@
       } else { okCnt++; doneBytes += f.size; }
     }
     fsUploading = false;
+    fsUploadCancel = false;
+    fsCurXhr = null;
     $("fs-upload-btn").disabled = false;
-    if (setupNeeded) fsSetupBanner("上传失败：云端存储桶未建或访问策略缺失/已过期（RLS 拒绝），请联系管理员在 Supabase 控制台检查存储配置。");
+    if (canceled) {
+      fsProgEnd("cancel", "已取消上传" + (okCnt ? "（已上传 " + okCnt + " / " + arr.length + " 个，其余未上传）" : ""));
+      toast("已取消上传" + (okCnt ? "，已上传 " + okCnt + " 个" : ""));
+    }
+    else if (setupNeeded) fsSetupBanner("上传失败：云端存储桶未建或访问策略缺失/已过期（RLS 拒绝），请联系管理员在 Supabase 控制台检查存储配置。");
     else {
       if (failDetails.length) fsBanner("上传失败诊断：" + failDetails.join("；") + ' <button class="btn small" onclick="fsBanner(\'\')">关闭</button>', true);
       else fsBanner("");
@@ -6036,35 +6055,56 @@
   /* 单文件上传：XHR 走 Supabase Storage REST（与 supabase-js 相同的 FormData 协议），带真实字节级进度 */
   function fsUploadOne(path, file, token, uploader, onProgress){
     return new Promise(function(resolve){
+      var done = false, xhr = null;
+      function finish(r){
+        if (done) return;
+        done = true;
+        if (fsCurXhr === xhr) fsCurXhr = null;
+        resolve(r);
+      }
       try {
-        var xhr = new XMLHttpRequest();
+        xhr = new XMLHttpRequest();
+        fsCurXhr = xhr;
         var url = SUPABASE_URL + "/storage/v1/object/" + FS_BUCKET + "/" + encodeURIComponent(path).replace(/%2F/g, "/");
         xhr.open("POST", url, true);
         xhr.setRequestHeader("Authorization", "Bearer " + token);
         xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
         xhr.setRequestHeader("x-upsert", "false");
-        xhr.upload.onprogress = function(e){ if (e.lengthComputable && onProgress) onProgress(e.loaded); };
+        xhr.upload.onprogress = function(e){ if (!fsUploadCancel && e.lengthComputable && onProgress) onProgress(e.loaded); };
         xhr.onload = function(){
-          if (xhr.status >= 200 && xhr.status < 300) { if (onProgress) onProgress(file.size); resolve({ error: null }); }
+          if (xhr.status >= 200 && xhr.status < 300) { if (onProgress) onProgress(file.size); finish({ error: null }); }
           else {
             var msg = "HTTP " + xhr.status, raw = "";
             try { raw = xhr.responseText || ""; var j = JSON.parse(raw); msg = j.message || j.error || msg; } catch(e){}
             if (xhr.status === 413) msg = "文件超过服务端上传大小限制（413）";
             else if (xhr.status === 415 || /mime|content.type|invalid type/i.test(msg)) msg = "文件类型不被存储桶允许（" + (file.type || "未知类型") + "）：" + msg;
-            resolve({ error: { message: msg, status: xhr.status, detail: raw.slice(0, 400) } });
+            finish({ error: { message: msg, status: xhr.status, detail: raw.slice(0, 400) } });
           }
         };
-        xhr.onerror = function(){ resolve({ error: { message: "网络错误，上传中断" } }); };
-        xhr.ontimeout = function(){ resolve({ error: { message: "上传超时" } }); };
+        xhr.onerror = function(){ finish({ error: { message: "网络错误，上传中断" } }); };
+        xhr.ontimeout = function(){ finish({ error: { message: "上传超时" } }); };
+        xhr.onabort = function(){ finish({ error: { message: "已取消上传", canceled: true } }); };
         xhr.timeout = 10 * 60 * 1000;   // 单文件 10 分钟
         var fd = new FormData();
         fd.append("cacheControl", "3600");
         fd.append("metadata", JSON.stringify({ uploader: uploader, origName: file.name }));
         fd.append("", file, path);   // multipart 文件名也用安全 ASCII key，避免中文触发服务端校验
         xhr.send(fd);
-      } catch (e) { resolve({ error: { message: String(e && e.message || e) } }); }
+      } catch (e) { finish({ error: { message: String(e && e.message || e) } }); }
     });
   }
+  /* 取消上传：中断在途请求并跳过剩余文件，已上传完成的文件保留 */
+  function fsCancelUpload(){
+    if (!fsUploading) return;
+    fsUploadCancel = true;
+    var btn = $("fs-prog-cancel");
+    if (btn) { btn.disabled = true; btn.textContent = "正在取消…"; }
+    var tt = $("fs-prog-title");
+    if (tt) tt.textContent = "正在取消上传…";
+    var xhr = fsCurXhr;
+    if (xhr) { try { xhr.abort(); } catch(e){} }
+  }
+  $("fs-prog-cancel").addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); fsCancelUpload(); });
   /* 进度面板 */
   function fsFmtDur(ms){
     var s = Math.round(ms / 1000);
@@ -6073,16 +6113,20 @@
   }
   function fsProgShow(n, totalBytes){
     // 内嵌拖拽区：隐藏提示文案、显示进度行（同一行，不新增高度）
+    if (fsProgTimer) { clearTimeout(fsProgTimer); fsProgTimer = null; }
     $("fs-drop-text").style.display = "none";
     var p = $("fs-progress");
     p.style.display = "flex";
     var dz = $("fs-dropzone");
-    dz.classList.add("uploading"); dz.classList.remove("done", "err");
+    dz.classList.add("uploading"); dz.classList.remove("done", "err", "canceled");
     $("fs-prog-fill").className = "fs-prog-fill";
     $("fs-prog-fill").style.width = "0%";
     $("fs-prog-pct").textContent = "0%";
     $("fs-prog-title").textContent = "准备上传 " + n + " 个文件（共 " + fsFmtSize(totalBytes) + "）…";
     $("fs-prog-sub").textContent = "";
+    $("fs-prog-sub").title = "";
+    var cb = $("fs-prog-cancel");
+    cb.style.display = ""; cb.disabled = false; cb.textContent = "取消上传";
   }
   function fsProgUpdate(i, n, f, loaded, doneBytes, totalBytes, t0){
     var pct = totalBytes ? Math.min(100, doneBytes / totalBytes * 100) : 0;
@@ -6102,19 +6146,27 @@
     $("fs-prog-sub").title = "本文件 " + fsFmtSize(loaded) + " / " + fsFmtSize(f.size) + " · 总计 " + fsFmtSize(doneBytes) + " / " + fsFmtSize(totalBytes);
   }
   function fsProgEnd(ok, msg){
+    var canceled = ok === "cancel";
+    var state = canceled ? "canceled" : (ok ? "done" : "err");
     $("fs-prog-title").textContent = msg;
-    $("fs-prog-pct").textContent = ok ? "100%" : "";
+    $("fs-prog-pct").textContent = ok === true ? "100%" : "";
     var fill = $("fs-prog-fill");
-    fill.className = "fs-prog-fill " + (ok ? "done" : "err");
-    if (ok) fill.style.width = "100%";
+    fill.className = "fs-prog-fill " + state;
+    if (ok === true) fill.style.width = "100%";
     $("fs-prog-sub").textContent = "";
+    $("fs-prog-sub").title = "";
+    $("fs-prog-cancel").style.display = "none";
     var dz = $("fs-dropzone");
-    dz.classList.add(ok ? "done" : "err");
-    setTimeout(function(){
+    dz.classList.remove("done", "err", "canceled");
+    dz.classList.add(state === "done" ? "done" : (canceled ? "canceled" : "err"));
+    if (fsProgTimer) clearTimeout(fsProgTimer);
+    fsProgTimer = setTimeout(function(){
+      fsProgTimer = null;
+      if (fsUploading) return;   // 已开始新一轮上传，不收起
       $("fs-progress").style.display = "none";
       $("fs-drop-text").style.display = "";
-      dz.classList.remove("uploading", "done", "err");
-    }, ok ? 2500 : 6000);
+      dz.classList.remove("uploading", "done", "err", "canceled");
+    }, ok === true ? 2500 : (canceled ? 2500 : 6000));
   }
   $("fs-upload-btn").addEventListener("click", function(){ $("fs-file-input").click(); });
   $("fs-file-input").addEventListener("change", function(){ fsUploadFiles(this.files); this.value = ""; });

@@ -391,7 +391,20 @@
   #fs-tbody .fs-name-cell:hover .fs-name{color:var(--brand); text-decoration:underline;}
   #fs-tbody .fs-meta{color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;}
   #fs-tbody .cl-ops{white-space:nowrap; text-align:right;}
-  #fs-tbody .fs-icon{display:inline-flex; width:26px; height:26px; border-radius:7px; background:var(--brand-soft); color:var(--brand); align-items:center; justify-content:center; font-size:11px; font-weight:700; margin-right:8px; vertical-align:middle; flex:none;}
+  .fs-icon{display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; border:1px solid transparent; margin-right:9px; vertical-align:middle; flex:none; box-sizing:border-box; transition:.15s;}
+  .fs-icon svg{width:16px; height:16px; display:block;}
+  /* 文件类型配色：淡色底 + 同色系描边与线性图标（PDF 红 / 文档蓝 / 表格绿 / 演示橙 / 图片紫 / 视频玫红 / 音频青 / 压缩包琥珀 / 文本灰 / 代码靛蓝） */
+  .fs-ic-pdf{background:#fdecec; color:#d13c3c; border-color:#f7d0d0;}
+  .fs-ic-doc{background:#eaf1fe; color:#2f6fed; border-color:#d2e0fc;}
+  .fs-ic-sheet{background:#e6f6ed; color:#158a4b; border-color:#c5e9d4;}
+  .fs-ic-ppt{background:#fdf3e3; color:#c96a05; border-color:#f5dfb8;}
+  .fs-ic-image{background:#f0ebff; color:#6b4de6; border-color:#dcd2fb;}
+  .fs-ic-video{background:#fdeaf5; color:#c8328f; border-color:#f8cfe6;}
+  .fs-ic-audio{background:#e3f6f8; color:#0b8a98; border-color:#c2eaee;}
+  .fs-ic-archive{background:#fef3e2; color:#b45309; border-color:#f7e0b8;}
+  .fs-ic-text{background:#f1f5f9; color:#5b6b7f; border-color:#dee6ef;}
+  .fs-ic-code{background:#eef0ff; color:#4f46e5; border-color:#d7dbfb;}
+  .fs-ic-file{background:#f1f5f9; color:#7b8796; border-color:#e0e7ef;}
   /* 空间使用：与搜索框同一行的紧凑用量条 */
   .fs-quota{display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--sub); white-space:nowrap;}
   .fs-quota b{color:var(--text); font-weight:600;}
@@ -423,7 +436,8 @@
   .fs-pv-mask.show{display:flex;}
   .fs-pv{background:var(--card); border-radius:14px; width:1000px; max-width:100%; max-height:94vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(15,23,42,.35); overflow:hidden; animation:pop .18s ease-out;}
   .fs-pv-head{display:flex; align-items:center; gap:10px; padding:11px 16px; border-bottom:1px solid var(--line); flex:none; background:var(--card);}
-  .fs-pv-head .fs-icon{display:inline-flex; width:28px; height:28px; border-radius:8px; background:var(--brand-soft); color:var(--brand); align-items:center; justify-content:center; font-size:11px; font-weight:700; flex:none;}
+  .fs-pv-head .fs-icon{width:34px; height:34px; border-radius:9px; margin-right:0;}
+  .fs-pv-head .fs-icon svg{width:18px; height:18px;}
   .fs-pv-title{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .fs-pv-title b{display:block; font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .fs-pv-title span{display:block; font-size:12px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -1669,7 +1683,7 @@
 <div class="fs-pv-mask" id="fs-pv-mask" role="dialog" aria-modal="true" aria-label="文件预览">
   <div class="fs-pv">
     <div class="fs-pv-head">
-      <span class="fs-icon" id="fs-pv-ext">FILE</span>
+      <span class="fs-icon" id="fs-pv-ext"></span>
       <div class="fs-pv-title"><b id="fs-pv-name"></b><span id="fs-pv-sub"></span></div>
       <button class="btn small" id="fs-pv-dl">⬇ 下载</button>
       <button class="btn small" id="fs-pv-close">关闭</button>
@@ -5654,6 +5668,47 @@
     var m = txt(name).match(/\.([A-Za-z0-9]{1,5})$/);
     return m ? m[1].toUpperCase() : "FILE";
   }
+  /* 文件类型线性图标（16×16 stroke 风格），按扩展名映射到分类色块 */
+  var FS_ICONS = {
+    pdf: '<path d="M4 1.8h5l4 4v7.9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M9 1.9v3.9h3.9"/><path d="M5.6 9.4h4.8M5.6 11.8h3.2"/>',
+    doc: '<path d="M4 1.8h5l4 4v7.9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M9 1.9v3.9h3.9"/><path d="M5.6 9.4h4.8M5.6 11.8h3.2"/>',
+    sheet: '<rect x="2" y="2.6" width="12" height="10.8" rx="1.8"/><path d="M2 6.2h12M6.2 6.2v7.2M10.2 6.2v7.2"/>',
+    ppt: '<rect x="2" y="2.6" width="12" height="10.8" rx="1.8"/><path d="M5.4 10.6V8.2M8 10.6V5.4M10.6 10.6V6.8"/>',
+    image: '<rect x="2" y="2.6" width="12" height="10.8" rx="2"/><circle cx="5.7" cy="6.1" r="1.1"/><path d="M2.4 11.6 6 8.3l2.2 2 2-1.7 3.4 3"/>',
+    video: '<circle cx="8" cy="8" r="6"/><path d="M6.6 5.5 10.8 8l-4.2 2.5Z" fill="currentColor" stroke="none"/>',
+    audio: '<path d="M6.4 12V4.8l5.8-1.3v7.2"/><circle cx="4.8" cy="12" r="1.6"/><circle cx="10.6" cy="10.7" r="1.6"/>',
+    archive: '<rect x="2" y="3" width="12" height="10.4" rx="1.8"/><path d="M2 6.2h12"/><path d="M8 6.2v1.3M8 8.6v1.3M8 11v.8"/>',
+    text: '<path d="M3.2 4.2h9.6M3.2 8h9.6M3.2 11.8h5.8"/>',
+    code: '<path d="M5.6 4.4 2.2 8l3.4 3.6M10.4 4.4 13.8 8l-3.4 3.6M9.2 3 6.8 13"/>',
+    file: '<path d="M4 1.8h5l4 4v7.9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M9 1.9v3.9h3.9"/>'
+  };
+  var FS_CAT_OF_EXT = {
+    pdf: "pdf",
+    doc: "doc", docx: "doc", wps: "doc", rtf: "doc", odt: "doc", dot: "doc", dotx: "doc",
+    xls: "sheet", xlsx: "sheet", xlsm: "sheet", xlsb: "sheet", csv: "sheet", tsv: "sheet", et: "sheet", ods: "sheet", numbers: "sheet",
+    ppt: "ppt", pptx: "ppt", pps: "ppt", ppsx: "ppt", dps: "ppt", odp: "ppt", key: "ppt",
+    png: "image", jpg: "image", jpeg: "image", gif: "image", webp: "image", bmp: "image", svg: "image", ico: "image", avif: "image", tif: "image", tiff: "image", psd: "image", heic: "image",
+    mp4: "video", webm: "video", mov: "video", m4v: "video", ogv: "video", avi: "video", mkv: "video", flv: "video", wmv: "video",
+    mp3: "audio", wav: "audio", ogg: "audio", m4a: "audio", flac: "audio", aac: "audio", wma: "audio", opus: "audio",
+    zip: "archive", rar: "archive", "7z": "archive", tar: "archive", gz: "archive", bz2: "archive", xz: "archive", iso: "archive", dmg: "archive",
+    txt: "text", md: "text", markdown: "text", log: "text", ini: "text", conf: "text", cfg: "text", env: "text", yml: "text", yaml: "text",
+    json: "code", xml: "code", js: "code", mjs: "code", ts: "code", jsx: "code", tsx: "code", html: "code", htm: "code", css: "code", scss: "code", sql: "code", sh: "code", bash: "code", zsh: "code", py: "code", java: "code", go: "code", rs: "code", c: "code", cpp: "code", h: "code", cs: "code", php: "code", rb: "code"
+  };
+  function fsIconCat(v){
+    v = txt(v).toLowerCase();
+    var m = v.match(/\.([a-z0-9]+)$/);
+    var ext = m ? m[1] : v.replace(/^\./, "");
+    return FS_CAT_OF_EXT[ext] || "file";
+  }
+  function fsSetIcon(el, name){
+    var ext = fsExt(name);
+    var cat = fsIconCat(name);
+    el.className = "fs-icon fs-ic-" + cat;
+    // 图标内容来自固定白名单，不含用户输入
+    el.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + FS_ICONS[cat] + "</svg>";
+    el.title = (ext === "FILE" ? "文件" : ext + " 文件");
+    el.setAttribute("data-ext", ext);
+  }
   async function fsLoad(){
     if (!hasPerm("files")) return;
     var res;
@@ -5731,7 +5786,8 @@
       c1.style.cssText = "color:var(--sub); font-size:12px;";
       var c2 = document.createElement("td");
       var disp = fsDisplayName(f);
-      var ic = document.createElement("span"); ic.className = "fs-icon"; ic.textContent = fsExt(disp).slice(0, 4);
+      var ic = document.createElement("span");
+      fsSetIcon(ic, disp);
       var nm = document.createElement("span"); nm.className = "fs-name"; nm.textContent = disp;
       c2.appendChild(ic); c2.appendChild(nm);
       c2.className = "fs-name-cell";
@@ -5967,7 +6023,7 @@
     var disp = fsDisplayName(f);
     var kind = fsPreviewKind(disp);
     fsPvF = f; fsPvKind = kind;
-    $("fs-pv-ext").textContent = fsExt(disp).slice(0, 4);
+    fsSetIcon($("fs-pv-ext"), disp);
     $("fs-pv-name").textContent = disp;
     var meta = f.metadata || {};
     $("fs-pv-sub").textContent = fsExt(disp) + (meta.size ? " · " + fsFmtSize(meta.size) : "") + (meta.uploader ? " · " + meta.uploader : "") + (f.created_at ? " · " + fmtDateOnly(f.created_at) : "");

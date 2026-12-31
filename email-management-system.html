@@ -140,6 +140,8 @@
   .kpi .label{color:var(--sub); font-size:12px; margin-bottom:6px;}
   .kpi .value{font-size:28px; font-weight:700; letter-spacing:-.5px; font-variant-numeric:tabular-nums;}
   .kpi .hint{font-size:12px; color:var(--sub); margin-top:4px;}
+  .kpi.clickable{cursor:pointer;}
+  .kpi.clickable:active{transform:translateY(0);}
   .kpi.accent-red .value{color:var(--bad);}   .kpi.accent-red::before{background:var(--bad);}
   .kpi.accent-blue .value{color:var(--brand);} .kpi.accent-blue::before{background:var(--brand);}
   .kpi.accent-green .value{color:var(--ok);}   .kpi.accent-green::before{background:var(--ok);}
@@ -313,7 +315,7 @@
   #ec-tbody .ec-seq{color:var(--gray); font-size:12px; font-variant-numeric:tabular-nums;}
   #ec-tbody .ec-none{color:var(--gray);}
   /* 部门标签：柔和实底 + 白字全圆角药丸，色块辨识度高 */
-  .ec-dept-tag{display:inline-block; box-sizing:border-box; height:22px; font-size:12px; line-height:22px; padding:0 10px; border-radius:999px; background:#9aa5b4; color:#fff; white-space:nowrap; max-width:124px; overflow:hidden; text-overflow:ellipsis; cursor:pointer; transition:filter .12s; font-weight:600; vertical-align:middle;}
+  .ec-dept-tag{display:inline-block; box-sizing:border-box; height:22px; font-size:12px; line-height:22px; padding:0 10px; border-radius:999px; background:#9aa5b4; color:#fff; white-space:nowrap; max-width:124px; overflow:hidden; text-overflow:ellipsis; cursor:pointer; transition:filter .12s; font-weight:400; vertical-align:middle;}
   .ec-dept-tag:hover{filter:brightness(.94);}
   /* 部门配色：按部门出现顺序固定分配，同名部门永远同色；柔和实底 + 加粗白字 */
   .ec-dept-tag.c0{background:#5585f0;}
@@ -4711,10 +4713,31 @@
     btn.addEventListener("click", function(){ ecSwitchSub(this.getAttribute("data-sub")); });
   });
   function ecSetFilter(id, v){
-    $(id).value = v; ecPage = 1;
+    var sel = $(id);
+    sel.value = v; ecPage = 1;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));   // 同步自定义下拉标签并重渲染列表
+    ecSwitchSub("list");
+    var card = $("ec-tbody").closest(".card");
+    if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function ecStatGo(selId){
+    ecPage = 1;
+    if (!selId) {
+      // 邮箱总数：清空全部筛选，展示完整台账
+      $("ec-search").value = "";
+      ["ec-dept", "ec-person", "ec-domain"].forEach(function(id){
+        var s = $(id);
+        if (s.value) { s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); }
+      });
+    }
     ecSwitchSub("list");
     renderEcTable();
-    $("ec-tbody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+    var card = $("ec-search").closest(".card");
+    if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (selId) {
+      var sel = $(selId);
+      if (sel && sel.__fsOpen) setTimeout(function(){ if (document.body.contains(sel)) sel.__fsOpen(); }, 320);
+    }
   }
   function renderEcStats(){
     var kb = $("ec-kpis"); kb.innerHTML = "";
@@ -4726,13 +4749,15 @@
     var leftCnt = ecRows.filter(function(r){ return /离职/.test(txt(r.note)); }).length;
     var fmtN = function(n){ return n.toLocaleString("zh-CN"); };
     [
-      ["邮箱总数", fmtN(total), "accent-blue", "全部台账记录", null],
-      ["部门数", fmtN(gDept.order.length), "accent-green", "点击查看各部门分布", null],
-      ["人员数", fmtN(gPerson.order.length), "accent-orange", "人均 " + (total / Math.max(1, gPerson.order.length)).toFixed(1) + " 个邮箱", null],
-      ["域名数", fmtN(gDom.order.length), "accent-red", leftCnt ? "含离职备注 " + leftCnt + " 条" : "在用域名", null]
+      ["邮箱总数", fmtN(total), "accent-blue", "全部台账记录", "", "点击查看全部邮箱"],
+      ["部门数", fmtN(gDept.order.length), "accent-green", "点击按部门筛选", "ec-dept", "点击跳到列表并按部门筛选"],
+      ["人员数", fmtN(gPerson.order.length), "accent-orange", "人均 " + (total / Math.max(1, gPerson.order.length)).toFixed(1) + " 个邮箱", "ec-person", "点击跳到列表并按人员筛选"],
+      ["域名数", fmtN(gDom.order.length), "accent-red", leftCnt ? "含离职备注 " + leftCnt + " 条" : "在用域名", "ec-domain", "点击跳到列表并按域名筛选"]
     ].forEach(function(it){
-      var d = document.createElement("div"); d.className = "kpi " + it[2];
+      var d = document.createElement("div"); d.className = "kpi clickable " + it[2];
+      d.title = it[5];
       d.innerHTML = '<div class="label">' + it[0] + '</div><div class="value">' + it[1] + '</div><div class="hint">' + it[3] + '</div>';
+      d.onclick = function(){ ecStatGo(it[4]); };
       kb.appendChild(d);
     });
     // 部门分布（全量，按数量排序）
@@ -4915,7 +4940,9 @@
         dt.onclick = function(e){
           if (ecEditMode) return;   // 编辑模式下点整行统一勾选
           e.stopPropagation();
-          $("ec-dept").value = dept; ecPage = 1; renderEcTable();
+          var s = $("ec-dept");
+          s.value = dept; ecPage = 1;
+          s.dispatchEvent(new Event("change", { bubbles: true }));
         };
         c2.appendChild(dt);
       } else { c2.textContent = "—"; c2.className = "ec-none"; }
@@ -4970,7 +4997,9 @@
         }
         dg.onclick = function(e){
           e.stopPropagation();
-          $("ec-domain").value = active ? "" : dm; ecPage = 1; renderEcTable();
+          var s = $("ec-domain");
+          s.value = active ? "" : dm; ecPage = 1;
+          s.dispatchEvent(new Event("change", { bubbles: true }));
         };
         c5.appendChild(dg);
       } else { c5.textContent = "—"; c5.className = "ec-none"; }
@@ -5440,7 +5469,11 @@
     $(id).addEventListener("change", function(){ ecPage = 1; renderEcTable(); });
   });
   $("ec-clear-filter").addEventListener("click", function(){
-    $("ec-search").value = ""; $("ec-dept").value = ""; $("ec-person").value = ""; $("ec-domain").value = "";
+    $("ec-search").value = "";
+    ["ec-dept", "ec-person", "ec-domain"].forEach(function(id){
+      var s = $(id);
+      if (s.value) { s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
     ecPage = 1; renderEcTable();
   });
   $("ec-first").addEventListener("click", function(){ $("ec-tbody").closest(".table-scroll").scrollTo({ top: 0, behavior: "smooth" }); });
@@ -6139,6 +6172,8 @@
       var pop = document.createElement("div"); pop.className = "fs-pop";
       wrap.appendChild(trig); wrap.appendChild(pop);
       var s = { select: sel, wrap: wrap, trig: trig, label: label, pop: pop, compact: compact };
+      // 供外部（如统计卡片）以程序方式展开下拉
+      sel.__fsOpen = function(){ closeOpen(); sync(s); trig.classList.add("open"); pop.classList.add("show"); opened = s; };
       trig.addEventListener("click", function(e){
         e.stopPropagation();
         e.preventDefault();   // 防止 label 包裹时触发原生 select

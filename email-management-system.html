@@ -315,6 +315,11 @@
   #ec-tbody .ec-seq{color:var(--gray); font-size:12px; font-variant-numeric:tabular-nums;}
   #ec-tbody .ec-none{color:var(--gray);}
   /* 部门标签：柔和实底 + 白字全圆角药丸，色块辨识度高 */
+  /* 邮箱台账「最近更新」胶囊：小圆点 + 文案 + 时间（今天/昨天带时分，更早显示日期） */
+  #ec-updated{display:none; align-items:center; gap:6px; height:24px; padding:0 10px 0 9px; border-radius:999px; background:#f3f7ff; border:1px solid #e0eafc; color:#6b7e9e; font-size:12px; font-weight:400; line-height:1; white-space:nowrap; cursor:default; flex:none;}
+  #ec-updated .ico{width:6px; height:6px; border-radius:50%; background:#3d8bfd; box-shadow:0 0 0 3px rgba(61,139,253,.16); flex:none;}
+  #ec-updated .k{color:#6b7e9e;}
+  #ec-updated .v{color:#2f5fb3; font-weight:600; font-variant-numeric:tabular-nums;}
   .ec-dept-tag{display:inline-block; box-sizing:border-box; height:22px; font-size:12px; line-height:22px; padding:0 10px; border-radius:999px; background:#9aa5b4; color:#fff; white-space:nowrap; max-width:124px; overflow:hidden; text-overflow:ellipsis; cursor:pointer; transition:filter .12s; font-weight:400; vertical-align:middle;}
   .ec-dept-tag:hover{filter:brightness(.94);}
   /* 部门配色：按部门出现顺序固定分配，同名部门永远同色；柔和实底 + 加粗白字 */
@@ -381,6 +386,11 @@
   #tools-lower-tbody .arr{color:var(--gray); padding:0 6px;}
   #tools-lower-tbody .new{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--ok);}
   #tools-lower-tbody .conflict{color:var(--bad); font-size:11px; margin-left:8px;}
+  /* 工具箱 · PDF 转图片（独立页面 pdf-to-image.html，iframe 嵌入） */
+  .tools-pdf-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0 10px;}
+  .tools-pdf-bar .tools-intro{margin:0; flex:1; min-width:240px;}
+  .tools-pdf-open{display:inline-flex; align-items:center; gap:4px; text-decoration:none; white-space:nowrap;}
+  .tools-pdf-frame{width:100%; height:560px; border:1px solid var(--line); border-radius:12px; background:var(--card); display:block;}
   @media(max-width:760px){ .tools-io{grid-template-columns:1fr;} }
 
   /* 文件存储：拖拽上传区 + 文件行 */
@@ -1101,7 +1111,7 @@
         <button class="btn small primary" id="ec-new-btn">＋ 新增邮箱</button>
         <button class="btn small" id="ec-edit-mode" title="进入编辑模式后可勾选多行批量删除">✎ 编辑</button>
         <button class="btn small" id="ec-trash-btn" title="查看邮箱新增与删除的操作记录">🕘 操作记录</button>
-        <span class="fcount" id="ec-updated" title="最近一次新增 / 编辑 / 删除 / 恢复的时间" style="margin-right:6px;"></span>
+        <span id="ec-updated" title="最近一次新增 / 编辑 / 删除 / 恢复的时间"></span>
         <button class="btn small" id="ec-export-btn" title="按原 Excel 格式导出当前筛选结果">⬇ 导出 Excel</button>
       </h3>
       <div class="state-banner" id="ec-banner" style="display:none;"><span id="ec-banner-text"></span></div>
@@ -1237,6 +1247,7 @@
       <div class="seg" id="tools-subtabs">
         <button class="active" data-sub="lower">邮箱台账转小写</button>
         <button data-sub="text">文本转小写</button>
+        <button data-sub="pdf">PDF 转图片</button>
       </div>
 
       <!-- 工具 1：邮箱台账批量转小写 -->
@@ -1286,6 +1297,15 @@
           <span class="spacer"></span>
           <span class="fcount" id="tools-text-msg"></span>
         </div>
+      </div>
+
+      <!-- 工具 3：PDF 转图片（独立页面 pdf-to-image.html，首次打开时才加载） -->
+      <div id="tools-sub-pdf" class="hidden">
+        <div class="tools-pdf-bar">
+          <div class="tools-intro">PDF 转为 PNG / JPG 图片，支持 1×–3× 清晰度、单页下载与打包 ZIP；文件只在本机浏览器内处理，不会上传。需要与「pdf-to-image.html」放在同一目录。</div>
+          <a class="btn small tools-pdf-open" id="tools-pdf-open" href="./pdf-to-image.html" target="_blank" rel="noopener" title="若下方未显示，可在新窗口打开该工具">↗ 新窗口打开</a>
+        </div>
+        <iframe id="tools-pdf-frame" class="tools-pdf-frame" title="PDF 转图片" scrolling="no" data-src="./pdf-to-image.html"></iframe>
       </div>
     </div>
   </section>
@@ -1715,6 +1735,13 @@
 
   /* ---------- 通用工具 ---------- */
   function $(id){ return document.getElementById(id); }
+  // 程序化设置 <select> 的值并派发 change：让自定义下拉（.fs-trigger 标签 / 选中态）与原生 select 保持同步
+  function setSelectVal(id, v){
+    var s = typeof id === "string" ? $(id) : id;
+    if (!s) return;
+    s.value = v;
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  }
   function txt(v){ return v == null ? "" : String(v); }
   function toast(msg){
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
@@ -2260,8 +2287,8 @@
   }
   function gotoTickets(filters){
     $("f-search").value = filters.kw || "";
-    $("f-status").value = filters.status || "";
-    $("f-month").value = filters.month || "";
+    setSelectVal("f-status", filters.status || "");
+    setSelectVal("f-month", filters.month || "");
     // 类型/提出人下拉选项若不存在（如"未分类"），先补一个临时选项
     [["f-type", filters.type], ["f-person", filters.person]].forEach(function(pair){
       var sel = $(pair[0]), v = pair[1] || "";
@@ -2270,7 +2297,7 @@
         o.textContent = v === "__empty__" ? (pair[0] === "f-type" ? "未分类（类型为空）" : "未填写（提出人为空）") : v;
         sel.appendChild(o);
       }
-      sel.value = v;
+      setSelectVal(sel, v);
     });
     switchTab("tickets");
     tkSwitchSub("list");
@@ -3135,7 +3162,7 @@
     setPersonValue(t ? txt(t.requester) : "");
     ttManage = false; ttClose();
     setTypeValue(t ? txt(t.issue_type) : "");
-    $("tm-status").value = t ? (txt(t.status).trim() || "未处理") : "未处理";
+    setSelectVal("tm-status", t ? (txt(t.status).trim() || "未处理") : "未处理");
     $("tm-detail").value = t ? txt(t.details) : "";
     $("tm-remark").value = t ? txt(t.remarks) : "";
     if (!t) restoreDraft();
@@ -3975,7 +4002,7 @@
     if (sel.selectedIndex === -1) sel.value = "";
   }
   function clSetFilter(id, v){
-    $(id).value = v; clPage = 1;
+    setSelectVal(id, v); clPage = 1;
     clSwitchSub("orders");
     renderClTable();
     $("cl-tbody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -4158,7 +4185,10 @@
     $(id).addEventListener("change", function(){ clPage = 1; renderClTable(); });
   });
   $("cl-clear-filter").addEventListener("click", function(){
-    $("cl-search").value = ""; $("cl-status").value = ""; $("cl-person").value = ""; $("cl-owner").value = "";
+    $("cl-search").value = "";
+    ["cl-status", "cl-person", "cl-owner"].forEach(function(id){
+      if ($(id).value) setSelectVal(id, "");
+    });
     clPage = 1; renderClTable();
   });
   $("cl-first").addEventListener("click", function(){ $("cl-tbody").closest(".table-scroll").scrollTo({ top: 0, behavior: "smooth" }); });
@@ -4477,7 +4507,7 @@
     if (!Array.prototype.some.call(sel.options, function(o){ return o.value === st; })) {
       var o = document.createElement("option"); o.value = st; o.textContent = st; sel.appendChild(o);
     }
-    sel.value = st;
+    setSelectVal(sel, st);
     cdClose();
     if (r) cdSetFromISO(r.created_at);          // 编辑：历史无时间则保持空
     else {                                       // 新增：默认此刻
@@ -4762,11 +4792,26 @@
     if ($("sec-tools").classList.contains("active") && typeof toolsScanLower === "function") toolsScanLower();
   }
   window.ecLoad = ecLoad;
+  window.ecShowUpdate = ecShowUpdate;
   /* ---------- 邮箱台账更新时间：本地记每次变更 + 云端数据最新创建时间兜底 ---------- */
   var EC_UPD_KEY = "wb-contacts-updated-v1";
   function ecTouchUpdate(){
     try { localStorage.setItem(EC_UPD_KEY, new Date().toISOString()); } catch(e){}
     ecShowUpdate();
+  }
+  function ecUpdWhen(v, isLocal){
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return isLocal ? fmtDateTime(v, true) : fmtDateOnly(v);
+    if (!isLocal) return fmtDateOnly(v);   // 云端兜底只有日期可靠，不显示时分
+    var p = function(n){ return (n < 10 ? "0" : "") + n; };
+    var hm = p(d.getHours()) + ":" + p(d.getMinutes());
+    var now = new Date();
+    var day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var dd = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var diff = Math.round((day0 - dd) / 86400000);
+    if (diff === 0) return "今天 " + hm;
+    if (diff === 1) return "昨天 " + hm;
+    return fmtDateTime(v, false);
   }
   function ecShowUpdate(){
     var el = $("ec-updated"); if (!el) return;
@@ -4774,10 +4819,17 @@
     // 兜底：云端记录里最新的创建时间（换设备/清缓存后仍能显示大致更新时间）
     var cloud = "";
     ecRows.forEach(function(r){ var s = txt(r.created_at); if (s && s > cloud) cloud = s; });
-    var v = (local && local >= cloud) ? local : cloud;
-    if (!v) { el.textContent = ""; return; }
-    el.textContent = "最近更新 " + fmtDateOnly(v);   // 只显示到天；悬停可看完整时刻
-    el.title = "最近一次新增 / 编辑 / 删除 / 恢复：" + fmtDateTime(v, true) + (local ? "（本机记录）" : "（按云端最新创建时间估算）");
+    var useLocal = !!(local && local >= cloud);
+    var v = useLocal ? local : cloud;
+    if (!v) { el.style.display = "none"; el.innerHTML = ""; el.title = ""; return; }
+    // 重新构建节点，避免拼接 HTML
+    el.innerHTML = "";
+    var ico = document.createElement("span"); ico.className = "ico";
+    var k = document.createElement("span"); k.className = "k"; k.textContent = "最近更新";
+    var t = document.createElement("span"); t.className = "v"; t.textContent = ecUpdWhen(v, useLocal);
+    el.appendChild(ico); el.appendChild(k); el.appendChild(t);
+    el.style.display = "inline-flex";
+    el.title = "最近一次新增 / 编辑 / 删除 / 恢复：" + fmtDateTime(v, true) + (useLocal ? "（本机记录）" : "（按云端最新创建时间估算）");
   }
   /* ---------- 邮箱统计子页 ---------- */
   var ecSub = "list";
@@ -6277,8 +6329,20 @@
     });
     $("tools-sub-lower").classList.toggle("hidden", sub !== "lower");
     $("tools-sub-text").classList.toggle("hidden", sub !== "text");
+    $("tools-sub-pdf").classList.toggle("hidden", sub !== "pdf");
     if (sub === "lower") toolsScanLower();
+    if (sub === "pdf") {
+      var fr = $("tools-pdf-frame");
+      if (fr && !fr.getAttribute("src")) fr.setAttribute("src", fr.getAttribute("data-src"));
+    }
   }
+  // 内嵌的 PDF 转图片页面会自动上报内容高度，据此自适应 iframe 高度
+  window.addEventListener("message", function(e){
+    var d = e.data, fr = $("tools-pdf-frame");
+    if (!d || d.type !== "pdf-tool-height" || !fr || e.source !== fr.contentWindow) return;
+    var h = Number(d.height) || 0;
+    if (h > 0) fr.style.height = Math.max(420, Math.min(2000, Math.ceil(h))) + "px";
+  });
   function toolsScanLower(){
     var stat = $("tools-lower-stat"), tb = $("tools-lower-tbody"), empty = $("tools-lower-empty");
     stat.innerHTML = ""; tb.innerHTML = "";

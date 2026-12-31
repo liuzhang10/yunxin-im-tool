@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF 转图片</title>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  *{box-sizing:border-box; margin:0; padding:0;}
+  :root{
+    --bg:#f4f6fa; --card:#ffffff; --line:#e5e9f0; --text:#1f2733; --sub:#6b7686;
+    --brand:#2f6fed; --brand-soft:#eaf1fe; --ok:#229a16; --warn:#c77700; --bad:#d64545;
+  }
+  html,body{height:auto;}
+  body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:13.5px; color:var(--text); background:var(--bg); padding:22px 16px 28px;}
+  html.embedded body{background:transparent; padding:0;}
+  button{font:inherit; cursor:pointer;}
+  select{font:inherit; color:var(--text);}
+  a{color:inherit; text-decoration:none;}
+
+  .wrap{max-width:960px; margin:0 auto; background:var(--card); border-radius:16px; box-shadow:0 10px 28px rgba(15,23,42,.06); padding:22px 22px 24px;}
+  html.embedded .wrap{max-width:none; background:transparent; box-shadow:none; padding:0;}
+
+  .head{margin-bottom:14px;}
+  .head-t{font-size:17px; font-weight:700; display:flex; align-items:center; gap:8px;}
+  .head-t .dot{width:8px; height:8px; border-radius:50%; background:var(--brand); flex:none;}
+  .head-s{font-size:12px; color:var(--sub); margin-top:5px;}
+  html.embedded .head{display:none;}
+
+  /* 拖拽上传区 */
+  .drop{border:1.5px dashed #c3ccd9; border-radius:12px; padding:22px 16px; text-align:center; background:#fafbfd; cursor:pointer; transition:border-color .16s, background .16s, box-shadow .16s; outline:none;}
+  .drop:hover,.drop:focus-visible,.drop.dragover{border-color:var(--brand); background:var(--brand-soft); box-shadow:0 0 0 3px rgba(47,111,237,.08);}
+  .drop-ico{width:38px; height:38px; margin:0 auto 8px; border-radius:11px; background:linear-gradient(135deg,#2f6fed,#7aa5ff); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px;}
+  .drop-t{font-size:14px; font-weight:600; color:var(--text); word-break:break-all;}
+  .drop-h{font-size:12px; color:var(--sub); margin-top:4px;}
+
+  /* 设置栏 */
+  .bar{display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:space-between; margin-top:12px; padding:10px 12px; background:#f7f9fc; border:1px solid var(--line); border-radius:11px;}
+  .opts{display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+  .opt{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--sub); white-space:nowrap;}
+  .opt select{height:32px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:#fff; outline:none; transition:border-color .15s, box-shadow .15s;}
+  .opt select:focus{border-color:var(--brand); box-shadow:0 0 0 3px rgba(47,111,237,.12);}
+
+  .btn{border:1px solid var(--line); background:#fff; color:var(--text); border-radius:8px; padding:7px 14px; font-size:13px; transition:border-color .15s, color .15s, box-shadow .15s, transform .12s;}
+  .btn:hover{border-color:var(--brand); color:var(--brand); box-shadow:0 2px 8px rgba(47,111,237,.12);}
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{background:linear-gradient(135deg,#2f6fed,#4d84f7); border-color:var(--brand); color:#fff; font-weight:600; box-shadow:0 2px 8px rgba(47,111,237,.25);}
+  .btn.primary:hover{background:linear-gradient(135deg,#245cd1,#2f6fed); color:#fff;}
+  .btn:disabled{opacity:.5; cursor:not-allowed; box-shadow:none; transform:none;}
+
+  /* 进度与状态 */
+  .prog{display:none; height:7px; border-radius:99px; background:var(--brand-soft); margin-top:12px; overflow:hidden;}
+  .prog i{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#2f6fed,#7aa5ff); transition:width .18s;}
+  .status{font-size:12.5px; color:var(--sub); margin-top:8px; min-height:18px;}
+  .status.ok{color:var(--ok);}
+  .status.err{color:var(--bad);}
+
+  /* 预览网格 */
+  .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:14px; margin-top:14px; max-height:430px; overflow-y:auto; padding-right:4px;}
+  .grid:empty{display:none;}
+  .item{border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fafbfd; display:flex; flex-direction:column; box-shadow:0 2px 6px rgba(15,23,42,.04);}
+  .item img{width:100%; height:auto; display:block; background:#fff;}
+  .item-info{display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; background:#fff; border-top:1px solid var(--line); font-size:12px; color:var(--sub);}
+  .item-info .pg{font-weight:600; color:var(--text); white-space:nowrap;}
+  .item-info .sz{color:var(--gray, #9aa3b2); font-size:11px; margin-left:5px; font-weight:400;}
+  .dl{border:none; background:#eef3fb; color:#2f5fb3; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:600; transition:background .14s;}
+  .dl:hover{background:#dbe7fb;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="head">
+    <div class="head-t"><span class="dot"></span>PDF 转图片</div>
+    <div class="head-s">本地解析渲染 · 支持 PNG / JPG · 1×–3× 清晰度 · 可单页下载或打包 ZIP</div>
+  </div>
+
+  <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="选择或拖入 PDF 文件">
+    <div class="drop-ico">⬆</div>
+    <div class="drop-t" id="dropText">点击选择，或将 PDF 拖到这里</div>
+    <div class="drop-h">文件只在本机浏览器内解析，不会上传服务器</div>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf" style="display:none;">
+  </div>
+
+  <div class="bar">
+    <div class="opts">
+      <label class="opt">图片格式
+        <select id="formatSelect">
+          <option value="png">PNG（无损高清）</option>
+          <option value="jpeg">JPG（体积更小）</option>
+        </select>
+      </label>
+      <label class="opt">清晰度
+        <select id="scaleSelect">
+          <option value="1">1.0×（标准）</option>
+          <option value="2" selected>2.0×（推荐 / 清晰）</option>
+          <option value="3">3.0×（超清 / 适合打印）</option>
+        </select>
+      </label>
+    </div>
+    <button class="btn primary" id="downloadZipBtn" disabled>打包下载 ZIP</button>
+  </div>
+
+  <div class="prog" id="progressBox"><i id="progressBar"></i></div>
+  <div class="status" id="statusText"></div>
+  <div class="grid" id="previewGrid"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var EMBEDDED = window.self !== window.top;
+  var $ = function(id){ return document.getElementById(id); };
+  var dropZone = $("dropZone"), fileInput = $("fileInput"), grid = $("previewGrid");
+  var zipBtn = $("downloadZipBtn"), progBox = $("progressBox"), progBar = $("progressBar");
+  var statusEl = $("statusText"), dropText = $("dropText");
+  var fmtSel = $("formatSelect"), scaleSel = $("scaleSelect");
+
+  if (typeof pdfjsLib !== "undefined") {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  var currentFile = null, images = [], renderToken = 0, zipping = false;
+
+  /* ---------- 嵌入模式：把内容高度告诉父页面（自适应 iframe 高度） ---------- */
+  function postHeight(){
+    if (!EMBEDDED) return;
+    var h = Math.ceil(Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
+    try { window.parent.postMessage({ type: "pdf-tool-height", height: h }, "*"); } catch(e){}
+  }
+  if (EMBEDDED) {
+    window.addEventListener("load", postHeight);
+    window.addEventListener("resize", postHeight);
+    if (window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+    setTimeout(postHeight, 60);
+  }
+
+  function setStatus(msg, kind){
+    statusEl.textContent = msg || "";
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+  function fmtSize(n){
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return Math.round(n / 1024) + " KB";
+    return (n / 1024 / 1024).toFixed(1) + " MB";
+  }
+  function revokeImages(){
+    images.forEach(function(it){ try { URL.revokeObjectURL(it.url); } catch(e){} });
+    images = [];
+  }
+
+  /* ---------- 保存：优先弹出「另存为」自选位置，不支持时走默认下载 ---------- */
+  function hasPicker(){ return window.isSecureContext !== false && typeof window.showSaveFilePicker === "function"; }
+  function downloadBlob(blob, fname){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = fname; a.style.display = "none";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+  }
+  // 返回 Promise<FileSystemFileHandle|null>；用户取消时 reject AbortError
+  function pickHandle(fname, desc, mime, ext){
+    if (!hasPicker()) return Promise.resolve(null);
+    var acc = {}; acc[mime] = [ext];
+    try {
+      return window.showSaveFilePicker({ suggestedName: fname, types: [{ description: desc, accept: acc }] });
+    } catch(e){ return Promise.resolve(null); }
+  }
+  async function writeHandle(handle, blob){
+    var w = await handle.createWritable();
+    await w.write(blob);
+    await w.close();
+  }
+
+  /* ---------- 文件选择 / 拖拽 ---------- */
+  dropZone.addEventListener("click", function(){ fileInput.click(); });
+  dropZone.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+  dropZone.addEventListener("dragover", function(e){ e.preventDefault(); dropZone.classList.add("dragover"); });
+  dropZone.addEventListener("dragleave", function(){ dropZone.classList.remove("dragover"); });
+  dropZone.addEventListener("drop", function(e){
+    e.preventDefault(); dropZone.classList.remove("dragover");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener("change", function(e){
+    if (e.target.files && e.target.files.length) handleFile(e.target.files[0]);
+    fileInput.value = "";
+  });
+  fmtSel.addEventListener("change", reRender);
+  scaleSel.addEventListener("change", reRender);
+  function reRender(){ if (currentFile) processPdf(currentFile); }
+
+  function handleFile(file){
+    if (!file) return;
+    var isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+    if (!isPdf) { setStatus("请选择 PDF 格式的文件", "err"); return; }
+    currentFile = file;
+    dropText.textContent = file.name;
+    processPdf(file);
+  }
+
+  function toBlob(canvas, mime){
+    return new Promise(function(resolve){
+      if (canvas.toBlob) {
+        canvas.toBlob(function(b){
+          if (b) { resolve(b); return; }
+          // 极少数环境 toBlob 失败：退回 dataURL 转 Blob
+          resolve(dataUrlToBlob(canvas.toDataURL(mime, 0.92)));
+        }, mime, 0.92);
+      } else resolve(dataUrlToBlob(canvas.toDataURL(mime, 0.92)));
+    });
+  }
+  function dataUrlToBlob(dataUrl){
+    var parts = dataUrl.split(","), bin = atob(parts[1]), len = bin.length, arr = new Uint8Array(len);
+    for (var i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: (parts[0].match(/:(.*?);/) || [])[1] || "application/octet-stream" });
+  }
+
+  /* ---------- 核心：PDF 逐页渲染为图片 ---------- */
+  async function processPdf(file){
+    var token = ++renderToken;
+    revokeImages();
+    grid.innerHTML = "";
+    zipBtn.disabled = true;
+    progBox.style.display = "block";
+    progBar.style.width = "0%";
+    setStatus("正在读取 PDF 文件…");
+    postHeight();
+
+    if (typeof pdfjsLib === "undefined") {
+      progBox.style.display = "none";
+      setStatus("PDF 解析组件未加载，请检查网络后刷新页面", "err");
+      return;
+    }
+    try {
+      var buf = await file.arrayBuffer();
+      if (token !== renderToken) return;
+      var pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+      if (token !== renderToken) return;
+
+      var totalPages = pdfDoc.numPages;
+      var format = fmtSel.value;
+      var scale = parseFloat(scaleSel.value) || 2;
+      var ext = format === "jpeg" ? "jpg" : "png";
+      var mime = format === "jpeg" ? "image/jpeg" : "image/png";
+
+      for (var pageNum = 1; pageNum <= totalPages; pageNum++) {
+        if (token !== renderToken) return;
+        setStatus("正在渲染第 " + pageNum + " / " + totalPages + " 页…");
+        var page = await pdfDoc.getPage(pageNum);
+        var viewport = page.getViewport({ scale: scale });
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        var ctx = canvas.getContext("2d");
+        // JPG 不支持透明，先铺白底，避免透明区域变黑
+        if (format === "jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+        if (token !== renderToken) return;
+
+        var blob = await toBlob(canvas, mime);
+        if (token !== renderToken) return;
+        // 尽早释放大画布内存
+        canvas.width = canvas.height = 0;
+
+        var url = URL.createObjectURL(blob);
+        var item = { pageNum: pageNum, blob: blob, url: url, ext: ext, size: blob.size };
+        images.push(item);
+        addCard(item);
+        progBar.style.width = Math.round(pageNum / totalPages * 100) + "%";
+        postHeight();
+      }
+
+      setStatus("转换完成，共生成 " + totalPages + " 张图片", "ok");
+      zipBtn.disabled = false;
+      postHeight();
+    } catch (err) {
+      if (token !== renderToken) return;
+      console.error(err);
+      setStatus("PDF 解析失败，可能文件已加密或损坏", "err");
+      postHeight();
+    } finally {
+      if (token === renderToken) setTimeout(function(){ if (token === renderToken) { progBox.style.display = "none"; postHeight(); } }, 900);
+    }
+  }
+
+  function addCard(it){
+    var card = document.createElement("div"); card.className = "item";
+    var img = document.createElement("img");
+    img.src = it.url; img.alt = "第 " + it.pageNum + " 页"; img.title = "第 " + it.pageNum + " 页";
+    img.onload = postHeight;
+    var info = document.createElement("div"); info.className = "item-info";
+    var pg = document.createElement("span"); pg.className = "pg";
+    pg.textContent = "第 " + it.pageNum + " 页";
+    var sz = document.createElement("span"); sz.className = "sz"; sz.textContent = fmtSize(it.size);
+    pg.appendChild(sz);
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "dl"; btn.textContent = "下载";
+    btn.title = "下载第 " + it.pageNum + " 页";
+    btn.onclick = async function(){
+      if (btn.disabled) return;
+      var base = currentFile ? currentFile.name.replace(/\.[^/.]+$/, "") : "pdf";
+      var fname = base + "_第" + it.pageNum + "页." + it.ext;
+      var mime = it.ext === "jpg" ? "image/jpeg" : "image/png";
+      var desc = it.ext === "jpg" ? "JPG 图片" : "PNG 图片";
+      btn.disabled = true;
+      try {
+        var handle = await pickHandle(fname, desc, mime, "." + it.ext);
+        if (handle) { await writeHandle(handle, it.blob); setStatus("已保存：" + fname, "ok"); }
+        else downloadBlob(it.blob, fname);
+      } catch (err) {
+        if (!err || err.name !== "AbortError") downloadBlob(it.blob, fname);
+      }
+      btn.disabled = false;
+    };
+    info.appendChild(pg); info.appendChild(btn);
+    card.appendChild(img); card.appendChild(info);
+    grid.appendChild(card);
+  }
+
+  /* ---------- 打包 ZIP ---------- */
+  zipBtn.addEventListener("click", async function(){
+    if (zipping || !images.length) return;
+    var base = currentFile ? currentFile.name.replace(/\.[^/.]+$/, "") : "pdf_images";
+    var fname = base + "_图片导出.zip";
+
+    // 先弹「另存为」（需要在用户点击的有效激活期内），再生成压缩包
+    var handle = null;
+    if (hasPicker()) {
+      try { handle = await pickHandle(fname, "ZIP 压缩包", "application/zip", ".zip"); }
+      catch (err) { if (err && err.name === "AbortError") return; handle = null; }
+    }
+
+    zipping = true;
+    zipBtn.disabled = true;
+    zipBtn.textContent = "打包中…";
+    try {
+      if (typeof JSZip === "undefined") { setStatus("打包组件未加载，请检查网络后刷新页面", "err"); return; }
+      var zip = new JSZip();
+      images.forEach(function(it){
+        zip.file(base + "_第" + it.pageNum + "页." + it.ext, it.blob);
+      });
+      var content = await zip.generateAsync({ type: "blob" });
+      if (handle) { await writeHandle(handle, content); setStatus("已保存：" + fname, "ok"); }
+      else downloadBlob(content, fname);
+    } catch (err) {
+      console.error(err);
+      if (!err || err.name !== "AbortError") setStatus("打包下载失败：" + (err && err.message ? err.message : "未知错误"), "err");
+    } finally {
+      zipping = false;
+      zipBtn.disabled = !images.length;
+      zipBtn.textContent = "打包下载 ZIP";
+    }
+  });
+})();
+</script>
+</body>
+</html>
